@@ -1,4 +1,7 @@
 import { defineConfig, type UserConfig } from 'vite'
+// Gives `test` its vitest typing in this config.
+/// <reference types="vitest/config" />
+import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa'
 
@@ -43,6 +46,8 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1200,
     },
     server: { fs: { allow: [here('.')] } },
+    // The browser scenarios in e2e/ are Playwright's, not vitest's.
+    test: { exclude: [...configDefaults.exclude, 'e2e/**', '.qwen/**'] },
     resolve: {
       alias: {
         '@shared': pkg('shared'),
