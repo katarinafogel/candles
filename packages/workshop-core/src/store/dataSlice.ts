@@ -78,6 +78,10 @@ export function nextId(s: DataState, prefix: keyof Counters) {
   return `${prefix}-${pad(s.counters[prefix], prefix === 'M' ? 3 : 4)}`
 }
 
+/** The number the next `nextId` will hand out, without spending it — for a screen that dispatches a create action and needs the id back (to undo what it just made). */
+export const peekId = (s: DataState, prefix: keyof Counters) =>
+  `${prefix}-${pad(s.counters[prefix] + 1, prefix === 'M' ? 3 : 4)}`
+
 /** Takes a material amount from stock (qty > 0) and returns the consumption record. */
 function take(
   s: DataState,

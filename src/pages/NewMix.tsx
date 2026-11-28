@@ -1,7 +1,7 @@
-import { SimpleGrid, Stack, Table, Text } from '@chakra-ui/react'
+import { Button, Flex, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Chips, DateInput, Field, FormActions, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
+import { Chips, DateInput, Field, FormActions, Modal, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { MoldPicker } from '../components/MoldPicker'
 import { StepBar } from '../components/StepBar'
 import { StockHint } from '../components/StockHint'
@@ -9,7 +9,7 @@ import { calcPlaster, fmt, round2 } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
 import { materialOptions, sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
-import { actions } from '@workshop-core/store/dataSlice'
+import { actions, peekId } from '@workshop-core/store/dataSlice'
 import { isPlaster, plasterPurposes } from '@workshop-core/lib/labels'
 import type { MixPart } from '@workshop-core/types'
 
@@ -53,6 +53,8 @@ export default function NewMix() {
   // ----- шаг 3: формы, долитые из остатков -----
   const [extra, setExtra] = useState<Record<string, number>>({})
   const [comment, setComment] = useState('')
+  // The mix just saved: the dialog lets her undo it without leaving the step.
+  const [saved, setSaved] = useState<{ id: string; items: number } | undefined>()
 
   const picked = molds.filter((m) => counts[m.id])
   // Only the step-1 forms make the batch: what is cast from the leftovers shares its mass.
@@ -159,9 +161,17 @@ export default function NewMix() {
         },
       }),
     )
-    notify(`Замес сохранён: изделий ${moldIds.length}`)
-    nav('/holders?stage=drying')
+    // No navigation: the dialog decides whether the batch stands or goes back on the shelf.
+    setSaved({ id: peekId(d, 'G'), items: moldIds.length })
   }
+
+  function cancelSaved() {
+    if (!saved) return
+    dispatch(actions.cancelMix({ id: saved.id, date: toIso(date) }))
+    setSaved(undefined)
+  }
+
+  const toItems = () => nav('/holders?stage=drying')
 
   return (
     <>
@@ -325,6 +335,28 @@ export default function NewMix() {
             </Field>
           </Section>
         </>
+      )}
+
+      {saved && (
+        <Modal
+          open
+          onClose={toItems}
+          title={`Замес сохранён · изделий: ${saved.items}`}
+          footer={
+            <Flex w="100%" justify="space-between">
+              <Button variant="ghost" onClick={cancelSaved}>
+                Отменить
+              </Button>
+              <Button onClick={toItems}>К изделиям</Button>
+            </Flex>
+          }
+        >
+          <Text fontSize="sm" color="fg.muted">
+            {saved.id} · со склада списано по факту замеса. «Отменить» вернёт материалы и уберёт изделия,
+            которые ещё сохнут, — форма останется здесь, на шаге 3, со всеми данными. Номера изделий
+            при этом останутся пропущенными, как после удаления.
+          </Text>
+        </Modal>
       )}
 
       <FormActions
