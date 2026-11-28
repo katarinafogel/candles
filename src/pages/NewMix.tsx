@@ -1,8 +1,9 @@
-import { Button, Flex, Input, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react'
+import { SimpleGrid, Stack, Table, Text } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Chips, DateInput, Field, FormActions, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { MoldPicker } from '../components/MoldPicker'
+import { StepBar } from '../components/StepBar'
 import { StockHint } from '../components/StockHint'
 import { calcPlaster, fmt, round2 } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
@@ -14,6 +15,13 @@ import type { MixPart } from '@workshop-core/types'
 
 type PartKey = 'water' | 'plaster' | 'plasticizer' | 'defoamer' | 'dye'
 
+const STEPS = ['Формы', 'Замес', 'Остатки']
+const LAST = STEPS.length - 1
+
+/** A mold list is a count per form; a mix stores one entry per cast, so counts unfold into ids. */
+const idsOf = (counts: Record<string, number>) =>
+  Object.entries(counts).flatMap(([id, n]) => Array<string>(n > 0 ? n : 0).fill(id))
+
 export default function NewMix() {
   const d = useData()
   const dispatch = useAppDispatch()
@@ -24,7 +32,14 @@ export default function NewMix() {
     Object.values(d.molds).filter((m) => !m.archived && isPlaster(m.purpose)),
   )
 
+  const [step, setStep] = useState(0)
+  // How far the wizard is open: only «Далее» opens the next step, an edit closes the ones after it.
+  const [open, setOpen] = useState(0)
+
+  // ----- шаг 1: формы, из которых считается замес -----
   const [counts, setCounts] = useState<Record<string, number>>({})
+
+  // ----- шаг 2: фактические параметры замеса -----
   const [date, setDate] = useState(nowLocal())
   const [waterPct, setWaterPct] = useState<number | undefined>(s.plasterWaterPct)
   const [lossPct, setLossPct] = useState<number | undefined>(s.plasterLossPct)
@@ -33,9 +48,13 @@ export default function NewMix() {
   const [dyeColor, setDyeColor] = useState('')
   const [dyeForm, setDyeForm] = useState<'liquid' | 'solid' | undefined>('liquid')
   const [fact, setFact] = useState<Partial<Record<PartKey, number>>>({})
+
+  // ----- шаг 3: формы, долитые из остатков -----
+  const [extra, setExtra] = useState<Record<string, number>>({})
   const [comment, setComment] = useState('')
 
   const picked = molds.filter((m) => counts[m.id])
+  // Only the step-1 forms make the batch: what is cast from the leftovers shares its mass.
   const volume = picked.reduce((a, m) => a + m.waterVolumeMl * counts[m.id], 0)
 
   const calc = useMemo(
@@ -67,9 +86,49 @@ export default function NewMix() {
     { key: 'dye', label: 'Краситель', cats: ['plasterDye'], pctKey: 'dye' },
   ]
 
+  const mainIds = idsOf(counts)
+  const extraIds = idsOf(extra)
+  const items = mainIds.length + extraIds.length
+  // Forms the batch has no room for are the ones worth pouring the leftovers into.
+  const freeMolds = molds.filter((m) => !counts[m.id])
+
+  function resetStep2() {
+    setWaterPct(s.plasterWaterPct)
+    setLossPct(s.plasterLossPct)
+    setPct({ plasticizer: s.plasticizerPct, defoamer: s.defoamerPct, dye: s.plasterDyePct })
+    setMat({})
+    setDyeColor('')
+    setDyeForm('liquid')
+    setFact({})
+  }
+
+  function resetStep3() {
+    setExtra({})
+  }
+
+  // Other amounts hang off the forms, so a change here clears both steps below — quietly.
+  function pickMolds(c: Record<string, number>) {
+    setCounts(c)
+    resetStep2()
+    resetStep3()
+    setOpen(0)
+  }
+
+  // The leftovers are what is left of this batch, so any change here re-opens step 3 empty.
+  function touchStep2() {
+    resetStep3()
+    setOpen((o) => Math.min(o, 1))
+  }
+
+  function next() {
+    const to = Math.min(LAST, step + 1)
+    setStep(to)
+    setOpen((o) => Math.max(o, to))
+  }
+
   function save() {
-    const moldIds = picked.flatMap((m) => Array(counts[m.id]).fill(m.id) as string[])
-    if (!moldIds.length) return notify('Отметьте хотя бы одну форму', 'warning')
+    const moldIds = [...mainIds, ...extraIds]
+    if (!mainIds.length) return notify('Отметьте хотя бы одну форму', 'warning')
     const part = (k: PartKey, p: number): MixPart => ({
       materialId: mat[k],
       pct: p,
@@ -99,103 +158,169 @@ export default function NewMix() {
   return (
     <>
       <PageHeader title="Создать подсвечники" back="/" />
-      <Section>
-        <MoldPicker molds={molds} kinds={plasterPurposes} counts={counts} onChange={setCounts} limitCopies />
-        <Text mt="3" fontSize="sm" color="fg.muted">
-          Объём по воде: <b>{fmt(volume)} мл</b> · масса замеса: <b>{fmt(calc.totalG)} г</b>
-        </Text>
-      </Section>
+      <StepBar names={STEPS} current={step} open={open} onGo={setStep} />
 
-      <Section title="Рецепт и расчёт">
-        <SimpleGrid columns={{ base: 1, md: 3 }} gap="4" mb="4">
-          <Field label="Дата и время">
-            <DateInput kind="datetime-local" value={date} onChange={setDate} />
-          </Field>
-          <Field label="% воды">
-            <NumInput value={waterPct} onChange={setWaterPct} suffix="%" />
-          </Field>
-          <Field label="% раствора на потери">
-            <NumInput value={lossPct} onChange={setLossPct} suffix="%" />
-          </Field>
-        </SimpleGrid>
+      {step === 0 && (
+        <Section>
+          <MoldPicker molds={molds} kinds={plasterPurposes} counts={counts} onChange={pickMolds} limitCopies showVolume={false} />
+        </Section>
+      )}
 
-        <Table.ScrollArea>
-          <Table.Root size="sm" variant="line">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeader>Компонент</Table.ColumnHeader>
-                <Table.ColumnHeader>Материал</Table.ColumnHeader>
-                <Table.ColumnHeader>%</Table.ColumnHeader>
-                <Table.ColumnHeader textAlign="end">Расчёт, г</Table.ColumnHeader>
-                <Table.ColumnHeader>Факт, г</Table.ColumnHeader>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {rows.map((r) => (
-                <Table.Row key={r.key}>
-                  <Table.Cell fontWeight="medium">{r.label}</Table.Cell>
-                  <Table.Cell minW="180px">
-                    {r.cats.length ? (
-                      <Stack gap="1">
-                        <Select
+      {step === 1 && (
+        <Section title="Фактические параметры замеса">
+          <SimpleGrid columns={{ base: 1, md: 3 }} gap="4" mb="4">
+            <Field label="Дата и время">
+              <DateInput
+                kind="datetime-local"
+                value={date}
+                onChange={(v) => {
+                  setDate(v)
+                  touchStep2()
+                }}
+              />
+            </Field>
+            <Field label="% воды">
+              <NumInput
+                value={waterPct}
+                onChange={(v) => {
+                  setWaterPct(v)
+                  touchStep2()
+                }}
+                suffix="%"
+              />
+            </Field>
+            <Field label="% раствора на потери">
+              <NumInput
+                value={lossPct}
+                onChange={(v) => {
+                  setLossPct(v)
+                  touchStep2()
+                }}
+                suffix="%"
+              />
+            </Field>
+          </SimpleGrid>
+
+          <Table.ScrollArea>
+            <Table.Root size="sm" variant="line">
+              <Table.Header>
+                <Table.Row>
+                  <Table.ColumnHeader>Компонент</Table.ColumnHeader>
+                  <Table.ColumnHeader>Материал</Table.ColumnHeader>
+                  <Table.ColumnHeader>%</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="end">Расчёт, г</Table.ColumnHeader>
+                  <Table.ColumnHeader>Факт, г</Table.ColumnHeader>
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
+                {rows.map((r) => (
+                  <Table.Row key={r.key}>
+                    <Table.Cell fontWeight="medium">{r.label}</Table.Cell>
+                    <Table.Cell minW="180px">
+                      {r.cats.length ? (
+                        <Stack gap="1">
+                          <Select
+                            size="sm"
+                            value={mat[r.key]}
+                            onChange={(v) => {
+                              setMat({ ...mat, [r.key]: v || undefined })
+                              touchStep2()
+                            }}
+                            placeholder="— не списывать —"
+                            options={materialOptions(d, ...r.cats)}
+                          />
+                          <StockHint materialId={mat[r.key]} need={factOf(r.key)} />
+                        </Stack>
+                      ) : (
+                        <Text color="fg.subtle" fontSize="xs">
+                          не учитывается на складе
+                        </Text>
+                      )}
+                    </Table.Cell>
+                    <Table.Cell minW="90px">
+                      {r.pctKey ? (
+                        <NumInput
                           size="sm"
-                          value={mat[r.key]}
-                          onChange={(v) => setMat({ ...mat, [r.key]: v || undefined })}
-                          placeholder="— не списывать —"
-                          options={materialOptions(d, ...r.cats)}
+                          value={pct[r.pctKey]}
+                          onChange={(v) => {
+                            setPct({ ...pct, [r.pctKey!]: v ?? 0 })
+                            touchStep2()
+                          }}
                         />
-                        <StockHint materialId={mat[r.key]} need={factOf(r.key)} />
-                      </Stack>
-                    ) : (
-                      <Text color="fg.subtle" fontSize="xs">
-                        не учитывается на складе
-                      </Text>
-                    )}
-                  </Table.Cell>
-                  <Table.Cell minW="90px">
-                    {r.pctKey ? (
+                      ) : r.key === 'water' ? (
+                        `${waterPct ?? '—'}`
+                      ) : (
+                        ''
+                      )}
+                    </Table.Cell>
+                    <Table.Cell textAlign="end">{fmt(calcOf[r.key])}</Table.Cell>
+                    <Table.Cell minW="100px">
                       <NumInput
                         size="sm"
-                        value={pct[r.pctKey]}
-                        onChange={(v) => setPct({ ...pct, [r.pctKey!]: v ?? 0 })}
+                        value={factOf(r.key)}
+                        onChange={(v) => {
+                          setFact({ ...fact, [r.key]: v })
+                          touchStep2()
+                        }}
                       />
-                    ) : r.key === 'water' ? (
-                      `${waterPct ?? '—'}`
-                    ) : (
-                      ''
-                    )}
-                  </Table.Cell>
-                  <Table.Cell textAlign="end">{fmt(calcOf[r.key])}</Table.Cell>
-                  <Table.Cell minW="100px">
-                    <NumInput size="sm" value={factOf(r.key)} onChange={(v) => setFact({ ...fact, [r.key]: v })} />
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </Table.ScrollArea>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Root>
+          </Table.ScrollArea>
 
-        <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" mt="4">
-          <Field label="Цвет красителя">
-            <TextInput value={dyeColor} onChange={setDyeColor} placeholder="например, терракота" />
-          </Field>
-          <Field label="Краситель">
-            <Chips
-              value={dyeForm}
-              onChange={(v) => setDyeForm(v as typeof dyeForm)}
-              options={[
-                { value: 'liquid', label: 'жидкий' },
-                { value: 'solid', label: 'твёрдый' },
-              ]}
-            />
-          </Field>
-        </SimpleGrid>
-        <Field label="Комментарий" mt="4">
-          <TextArea value={comment} onChange={setComment} rows={2} />
-        </Field>
-      </Section>
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" mt="4">
+            <Field label="Цвет красителя">
+              <TextInput
+                value={dyeColor}
+                onChange={(v) => {
+                  setDyeColor(v)
+                  touchStep2()
+                }}
+                placeholder="например, терракота"
+              />
+            </Field>
+            <Field label="Краситель">
+              <Chips
+                value={dyeForm}
+                onChange={(v) => {
+                  setDyeForm(v as typeof dyeForm)
+                  touchStep2()
+                }}
+                options={[
+                  { value: 'liquid', label: 'жидкий' },
+                  { value: 'solid', label: 'твёрдый' },
+                ]}
+              />
+            </Field>
+          </SimpleGrid>
+        </Section>
+      )}
 
-      <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!picked.length} saveLabel={`Сохранить · ${picked.reduce((a, m) => a + counts[m.id], 0)} подсвечн.`} />
+      {step === 2 && (
+        <>
+          <Section title="Формы на остатки">
+            <Text fontSize="sm" color="fg.muted" mb="3">
+              Масса замеса делится на все изделия: и на те, что по расчёту, и на долитые из остатков.
+            </Text>
+            <MoldPicker molds={freeMolds} kinds={plasterPurposes} counts={extra} onChange={setExtra} limitCopies showVolume={false} />
+          </Section>
+          <Section>
+            <Field label="Комментарий">
+              <TextArea value={comment} onChange={setComment} rows={2} />
+            </Field>
+          </Section>
+        </>
+      )}
+
+      <FormActions
+        onCancel={() => nav(-1)}
+        onBack={step ? () => setStep(step - 1) : undefined}
+        onSave={step === LAST ? save : next}
+        saveLabel={step === LAST ? `Сохранить · ${items} подсвечн.` : 'Далее'}
+        disabled={step === 0 ? !mainIds.length : false}
+      />
     </>
   )
 }
