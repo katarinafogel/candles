@@ -46,8 +46,9 @@ export default function NewMix() {
   const [pct, setPct] = useState({ plasticizer: s.plasticizerPct, defoamer: s.defoamerPct, dye: s.plasterDyePct })
   const [mat, setMat] = useState<Partial<Record<PartKey, string>>>({})
   const [dyeColor, setDyeColor] = useState('')
-  const [dyeForm, setDyeForm] = useState<'liquid' | 'solid' | undefined>('liquid')
-  const [fact, setFact] = useState<Partial<Record<PartKey, number>>>({})
+  const [dyeForm, setDyeForm] = useState<'liquid' | 'solid' | undefined>('solid')
+  // null means «wiped by hand»: an empty fact field stays empty instead of taking the calculation back.
+  const [fact, setFact] = useState<Partial<Record<PartKey, number | null>>>({})
 
   // ----- шаг 3: формы, долитые из остатков -----
   const [extra, setExtra] = useState<Record<string, number>>({})
@@ -76,7 +77,14 @@ export default function NewMix() {
     defoamer: calc.defoamerG,
     dye: calc.dyeG,
   }
+  /** What the mix stores: an empty fact field (null, or never filled in) means «take the calculation». */
   const factOf = (k: PartKey) => fact[k] ?? calcOf[k]
+  /** What the field shows: unlike factOf, a field wiped by hand stays empty. */
+  const factInput = (k: PartKey) => (fact[k] === null ? undefined : factOf(k))
+
+  // A dye that is part of the recipe has to say which colour it gave the batch.
+  const dyeInMix = !!mat.dye || pct.dye > 0
+  const colorMissing = dyeInMix && !dyeColor.trim()
 
   const rows: { key: PartKey; label: string; cats: Parameters<typeof materialOptions>[1][]; pctKey?: keyof typeof pct }[] = [
     { key: 'water', label: 'Вода', cats: [] },
@@ -98,7 +106,7 @@ export default function NewMix() {
     setPct({ plasticizer: s.plasticizerPct, defoamer: s.defoamerPct, dye: s.plasterDyePct })
     setMat({})
     setDyeColor('')
-    setDyeForm('liquid')
+    setDyeForm('solid')
     setFact({})
   }
 
@@ -257,9 +265,9 @@ export default function NewMix() {
                     <Table.Cell minW="100px">
                       <NumInput
                         size="sm"
-                        value={factOf(r.key)}
+                        value={factInput(r.key)}
                         onChange={(v) => {
-                          setFact({ ...fact, [r.key]: v })
+                          setFact({ ...fact, [r.key]: v ?? null })
                           touchStep2()
                         }}
                       />
@@ -271,7 +279,7 @@ export default function NewMix() {
           </Table.ScrollArea>
 
           <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" mt="4">
-            <Field label="Цвет красителя">
+            <Field label="Цвет красителя" invalid={colorMissing} error="Краситель в замесе — укажите цвет">
               <TextInput
                 value={dyeColor}
                 onChange={(v) => {
@@ -295,6 +303,11 @@ export default function NewMix() {
               />
             </Field>
           </SimpleGrid>
+          {colorMissing && (
+            <Text color="orange.300" fontSize="sm" mt="3">
+              Без цвета дальше не уйти. Обнулите % красителя в таблице, если в этом замесе его нет.
+            </Text>
+          )}
         </Section>
       )}
 
@@ -319,7 +332,7 @@ export default function NewMix() {
         onBack={step ? () => setStep(step - 1) : undefined}
         onSave={step === LAST ? save : next}
         saveLabel={step === LAST ? `Сохранить · ${items} подсвечн.` : 'Далее'}
-        disabled={step === 0 ? !mainIds.length : false}
+        disabled={step === 0 ? !mainIds.length : colorMissing}
       />
     </>
   )
