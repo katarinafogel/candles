@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './chrome'
 import { appUrl } from './creds'
 import { addMold, archiveMold, row, rowY, searchBox } from './fields'
 

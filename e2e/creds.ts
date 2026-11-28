@@ -32,5 +32,5 @@ export const e2eUser = {
 /** Signed-in browser state, so the login runs once instead of in every test. */
 export const authFile = resolve(process.cwd(), '.auth/user.json')
 
-/** The workshop is served under /workshop/ and routes with a hash router. */
-export const appUrl = (route: string) => `/workshop/#${route}`
+/** Routing is path-based: BrowserRouter with basename `/workshop` (src/boot.tsx), not a hash. */
+export const appUrl = (route: string) => `/workshop${route}`

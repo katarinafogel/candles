@@ -7,3 +7,5 @@ dev-dist
 .auth
 test-results
 playwright-report
+# Agent scratch space
+.qwen/
