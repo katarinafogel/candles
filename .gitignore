@@ -3,3 +3,7 @@ dist
 dev-dist
 *.local
 .DS_Store
+# Playwright: the saved login (it is a live session) and its reports
+.auth
+test-results
+playwright-report

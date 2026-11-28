@@ -9,7 +9,10 @@
     "dev:showcase": "vite --mode showcase",
     "build": "tsc -b && vite build --mode showcase && vite build --mode workshop && vite build --mode grimoire && node scripts/site.mjs",
     "preview": "vite preview --outDir dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:login": "playwright test --project=login --no-deps",
+    "e2e:typecheck": "tsc -p tsconfig.e2e.json"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.37.0",
@@ -26,6 +29,7 @@
     "redux-persist": "^6.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "18.3",
     "@types/react-dom": "18.3",
