@@ -383,6 +383,23 @@ const slice = createSlice({
       s.mixes[id] = { ...mix, id, date, moldIds, holderIds }
     },
 
+    /**
+     * Undoes a saved mix: the mortar goes back on the shelf and the holders cast from it
+     * disappear — but only those still standing to dry untouched, so a card that already moved
+     * on keeps its history and its spent materials. Item numbers stay spent, as after a deletion.
+     */
+    cancelMix(s, a: PayloadAction<{ id: string; date: string }>) {
+      const mix = s.mixes[a.payload.id]
+      if (!mix) return
+      for (const hid of mix.holderIds) {
+        const h = s.holders[hid]
+        if (!h || h.stage !== 'drying' || h.history.length > 1) continue
+        giveBack(s, h.history[h.history.length - 1].consumption, a.payload.date, h.id)
+        delete s.holders[hid]
+      }
+      delete s.mixes[mix.id]
+    },
+
     advanceHolders(s, a: PayloadAction<{ ids: string[]; date: string; params: HolderStepParams; comment?: string }>) {
       const { ids, date, params, comment } = a.payload
       const eventId = nanoid()
