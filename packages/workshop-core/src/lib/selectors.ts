@@ -1,4 +1,4 @@
-import type { Candle, DataState, Holder, Material, MaterialCategory, Mold, Review } from '../types'
+import type { Candle, DataState, Holder, Material, MaterialCategory, Mold, MoldPurpose, Review } from '../types'
 import { calcPlaster, calcWax, isLow, stockOf } from './calc'
 
 export const byId = <T extends { id: string }>(r: Record<string, T>) =>
@@ -117,6 +117,18 @@ export function moldUses(d: DataState): Map<string, number> {
   for (const h of Object.values(d.holders)) bump(h.moldId)
   for (const c of Object.values(d.candles)) if (!c.holderId) bump(c.moldId)
   return uses
+}
+
+/**
+ * Rows of the mold picker. A search shows only the matches — picked forms hide with
+ * the rest, but the caller keeps their counts, so a hidden pick is still saved.
+ * Without a search the picked forms come first; the incoming order (sortMolds)
+ * decides everything else.
+ */
+export function visibleMolds(molds: Mold[], counts: Record<string, number>, kind: MoldPurpose | 'all', query: string): Mold[] {
+  if (!query) return [...molds.filter((m) => counts[m.id]), ...molds.filter((m) => !counts[m.id])]
+  const q = normalize(query)
+  return molds.filter((m) => (kind === 'all' || m.purpose === kind) && normalize(m.name).includes(q))
 }
 
 /** More stars first, then the most used, then by name. */

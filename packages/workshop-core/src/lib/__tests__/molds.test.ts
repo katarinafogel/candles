@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import reducer, { actions, initialData } from '../../store/dataSlice'
-import { sortMolds } from '../selectors'
+import { sortMolds, visibleMolds } from '../selectors'
+import type { Mold, MoldPurpose } from '../../types'
 
 const mold = (name: string, rating?: number) =>
   actions.upsertMold({ name, rating, purpose: 'holder', copies: 1, waterVolumeMl: 100, waterPct: 25, waxCapacityG: 50, fragrancePct: 7, comment: '' })
@@ -14,6 +15,46 @@ describe('sortMolds', () => {
     const mix = { plaster: part, water: part, plasticizer: part, defoamer: part, dye: part, density: 1.82, comment: '' }
     s = reducer(s, actions.createMix({ date: '2026-10-25T10:00:00.000Z', moldIds: ['M-005', 'M-005', 'M-002'], mix }))
     expect(sortMolds(s, Object.values(s.molds)).map((m) => m.name)).toEqual(['Шкатулка', 'Книжка', 'Кит', 'Абрикос', 'Вишня'])
+  })
+})
+
+describe('visibleMolds', () => {
+  const m = (id: string, name: string, purpose: MoldPurpose = 'holder'): Mold => ({
+    id,
+    name,
+    purpose,
+    copies: 1,
+    waterVolumeMl: 100,
+    waterPct: 25,
+    waxCapacityG: 50,
+    fragrancePct: 7,
+    comment: '',
+  })
+  const list = [m('M-001', 'Книжка'), m('M-002', 'Шкатулка'), m('M-003', 'Тарелка', 'decor'), m('M-004', 'Кит', 'candle')]
+  const names = (xs: Mold[]) => xs.map((x) => x.name)
+
+  it('without a search puts the picked forms first, keeping the incoming order', () => {
+    expect(names(visibleMolds(list, { 'M-003': 1, 'M-001': 2 }, 'all', ''))).toEqual(['Книжка', 'Тарелка', 'Шкатулка', 'Кит'])
+    expect(names(visibleMolds(list, { 'M-004': 1, 'M-002': 1 }, 'all', ''))).toEqual(['Шкатулка', 'Кит', 'Книжка', 'Тарелка'])
+  })
+
+  it('a search shows only the name matches, even picked ones, and the input is untouched', () => {
+    const counts = { 'M-001': 1 }
+    expect(names(visibleMolds(list, counts, 'all', 'ит'))).toEqual(['Кит'])
+    expect(names(list)).toEqual(['Книжка', 'Шкатулка', 'Тарелка', 'Кит'])
+    expect(counts).toEqual({ 'M-001': 1 })
+  })
+
+  it('a search combines with the type filter and ignores case', () => {
+    // 'Ка' is in Книжка, Шкатулка and Тарелка, but not in Кит.
+    expect(names(visibleMolds(list, { 'M-002': 1 }, 'candle', 'Ка'))).toEqual([])
+    expect(names(visibleMolds(list, {}, 'candle', 'Ит'))).toEqual(['Кит'])
+    expect(names(visibleMolds(list, {}, 'holder', 'КА'))).toEqual(['Книжка', 'Шкатулка'])
+    expect(visibleMolds(list, {}, 'holder', 'мол')).toEqual([])
+  })
+
+  it('an empty search lists everything, whatever the type filter', () => {
+    expect(names(visibleMolds(list, {}, 'decor', ''))).toEqual(names(list))
   })
 })
 
