@@ -2,7 +2,7 @@ import { Box, CloseButton, Flex, Heading, HStack, IconButton, Input, InputGroup,
 import { useState } from 'react'
 import { LuMinus, LuPlus, LuSearch } from 'react-icons/lu'
 import { moldPurposeLabel, moldPurposePlural } from '@workshop-core/lib/labels'
-import { normalize } from '@workshop-core/lib/selectors'
+import { visibleMolds } from '@workshop-core/lib/selectors'
 import type { Mold, MoldPurpose } from '@workshop-core/types'
 import { Chips, LeafMark } from '@shared/components/ui'
 
@@ -22,9 +22,11 @@ export function MoldPicker({
 }) {
   const [kind, setKind] = useState<MoldPurpose | 'all'>('all')
   const [query, setQuery] = useState('')
-  const q = normalize(query.trim())
-  // A picked form stays in the list whatever the filter, so it can be seen and taken back.
-  const visible = molds.filter((m) => counts[m.id] || ((kind === 'all' || m.purpose === kind) && (!q || normalize(m.name).includes(q))))
+  // visibleMolds lowercases the query itself; here we only need to know whether one is typed.
+  const searching = !!query.trim()
+  const visible = visibleMolds(molds, counts, kind, query.trim())
+  // Picks hidden by the search still count towards the mix — say so instead of leaving them silent.
+  const hiddenPicks = searching ? Object.keys(counts).filter((id) => counts[id] && !visible.some((m) => m.id === id)).length : 0
   return (
     <>
       <Flex justify="space-between" align="center" gap="2" wrap="wrap" mb="3">
@@ -54,9 +56,14 @@ export function MoldPicker({
           Нет форм типа «{moldPurposeLabel[kind]}» в работе. Поменять тип или вернуть форму из архива можно в разделе «Формы».
         </Text>
       )}
-      {q && !visible.length && (
+      {searching && !visible.length && (
         <Text color="fg.muted" fontSize="sm" mb="2">
           Ничего не найдено.
+        </Text>
+      )}
+      {!!hiddenPicks && (
+        <Text color="fg.muted" fontSize="sm" mb="2">
+          Скрыто поиском выбранных форм: {hiddenPicks} — они всё равно будут учтены.
         </Text>
       )}
       <Stack gap="1" maxH="296px" overflowY="auto">
