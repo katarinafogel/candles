@@ -133,7 +133,8 @@ export const syncMiddleware: Middleware = (api) => (next) => (action) => {
   // Workshop rows go out for a master, or from a device that already holds a workshop (its roles may
   // not be refreshed yet). Others' devices keep no workshop: the server will refuse it without the role.
   if (a.type.startsWith('data/') && state.data !== before.data && (state.local.roles?.includes('master') || hasLocalData(before.data)))
-    enqueue(diff(before.data, state.data, actions.deleteItem.match(a) ? a.payload.date : undefined))
+    // A cancelled mix drops rows like a deleted item: they die on the other devices too.
+    enqueue(diff(before.data, state.data, actions.deleteItem.match(a) || actions.cancelMix.match(a) ? a.payload.date : undefined))
   // Without the witch role the server refuses grimoire rows, and one refused row would fail the whole batch.
   if (a.type.startsWith('grimoire/') && state.grimoire !== before.grimoire && state.local.roles?.includes('witch'))
     enqueue(diffGrimoire(before.grimoire, state.grimoire))
