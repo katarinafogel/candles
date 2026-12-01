@@ -261,6 +261,22 @@ function lastVarnish(s: DataState, step: 'varnishIn' | 'varnishOut') {
   return best
 }
 
+/** A cast nobody has touched since it came off the mold — the state a form may still leave the mix in. */
+export const untouchedCast = (h: Holder) => h.stage === 'drying' && h.history.length === 1
+
+/** What each holder of a mix keeps as its copy of the recipe; the id, the date and the lists stay on the mix. */
+const recipeOf = ({ id: _id, date: _date, moldIds: _molds, holderIds: _holders, ...recipe }: PlasterMix): Holder['mix'] => recipe
+
+/** Takes a cast's trace out of its mix: its holder id and one mold entry for it. Stock is not touched. */
+function detachFromMix(s: DataState, h: Holder | undefined) {
+  if (!h?.mixId) return
+  const mix = s.mixes[h.mixId]
+  if (!mix) return
+  mix.holderIds = mix.holderIds.filter((x) => x !== h.id)
+  const at = mix.moldIds.indexOf(h.moldId)
+  if (at >= 0) mix.moldIds.splice(at, 1)
+}
+
 const slice = createSlice({
   name: 'data',
   initialState: initialData,
@@ -397,11 +413,65 @@ const slice = createSlice({
       if (!mix) return
       for (const hid of mix.holderIds) {
         const h = s.holders[hid]
-        if (!h || h.stage !== 'drying' || h.history.length > 1) continue
+        if (!h || !untouchedCast(h)) continue
         giveBack(s, h.history[h.history.length - 1].consumption, a.payload.date, h.id)
         delete s.holders[hid]
       }
       delete s.mixes[mix.id]
+    },
+
+    /**
+     * Corrects a saved mix: the journal only, stock movements stay as they were. Holders carry a
+     * copy of the recipe, so the snapshot travels with every edit; a moved mix date takes the
+     * drying start with it for all its casts, even those long since past the drying stage.
+     */
+    updateMix(s, a: PayloadAction<{ id: string; patch: Partial<Omit<PlasterMix, 'id' | 'moldIds' | 'holderIds'>> }>) {
+      const mix = s.mixes[a.payload.id]
+      if (!mix) return
+      const date = a.payload.patch.date
+      Object.assign(mix, a.payload.patch)
+      const recipe = recipeOf(mix)
+      for (const hid of mix.holderIds) {
+        const h = s.holders[hid]
+        if (!h) continue
+        h.mix = recipe
+        if (!date) continue
+        h.dryStart = date
+        for (const e of h.history)
+          if (e.stage === 'drying' && (e.params as { mixId?: string } | undefined)?.mixId === mix.id) e.date = date
+      }
+    },
+
+    /** More casts from a saved mix, the way the wizard's leftovers step does it: the batch is what it is, so nothing is taken from stock and the recipe is only copied. */
+    addMixForms(s, a: PayloadAction<{ id: string; moldIds: string[] }>) {
+      const mix = s.mixes[a.payload.id]
+      if (!mix) return
+      const recipe = recipeOf(mix)
+      for (const moldId of a.payload.moldIds) {
+        const mold = s.molds[moldId]
+        if (!mold) continue
+        const hid = nextId(s, 'P')
+        s.holders[hid] = {
+          id: hid,
+          moldId,
+          mixId: mix.id,
+          purpose: isPlaster(mold.purpose) ? mold.purpose : 'holder',
+          mix: recipe,
+          dryStart: mix.date,
+          stage: 'drying',
+          history: [{ stage: 'drying', date: mix.date, consumption: [], params: { mixId: mix.id } }],
+        }
+        mix.moldIds.push(moldId)
+        mix.holderIds.push(hid)
+      }
+    },
+
+    /** Takes an untouched cast out of the mix for good: its share of the mortar stays spent. */
+    removeMixForm(s, a: PayloadAction<{ id: string }>) {
+      const h = s.holders[a.payload.id]
+      if (!h || !untouchedCast(h)) return
+      detachFromMix(s, h)
+      delete s.holders[h.id]
     },
 
     advanceHolders(s, a: PayloadAction<{ ids: string[]; date: string; params: HolderStepParams; comment?: string }>) {
@@ -724,7 +794,10 @@ const slice = createSlice({
       const { kind, id } = a.payload
       const c = kind === 'candle' ? s.candles[id] : s.candles[s.holders[id]?.candleId ?? '']
       const hid = kind === 'holder' ? id : c?.holderId
-      if (hid) delete s.holders[hid]
+      if (hid) {
+        detachFromMix(s, s.holders[hid])
+        delete s.holders[hid]
+      }
       if (!c) return
       delete s.candles[c.id]
       if (c.pourId && s.pours[c.pourId]) s.pours[c.pourId].candleIds = s.pours[c.pourId].candleIds.filter((x) => x !== c.id)

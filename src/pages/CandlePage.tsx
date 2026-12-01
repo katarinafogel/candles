@@ -15,7 +15,7 @@ import { moldOfCandle, reviewsOf } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { ReviewAnswers } from '@workshop-core/types'
-import { MixRecipe } from './HolderPage'
+import { MixRecipe } from '../components/MixRecipe'
 import { ReadyDialog } from './Candles'
 import { withUndo } from '../lib/undo'
 
@@ -229,7 +229,7 @@ export default function CandlePage() {
         </Row>
         <Row label="Подсвечник">
           {h ? (
-            <Link to={`/holders/${h.id}`}>
+            <Link to={`/holders/${h.id}`} state={{ back: `/candles/${id}` }}>
               {h.id} · {mold?.name}
             </Link>
           ) : (

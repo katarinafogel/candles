@@ -40,7 +40,7 @@ export default function NewMix() {
   const [counts, setCounts] = useState<Record<string, number>>({})
 
   // ----- шаг 2: фактические параметры замеса -----
-  const [date, setDate] = useState(nowLocal())
+  const [date, setDate] = useState(() => nowLocal().slice(0, 10))
   const [waterPct, setWaterPct] = useState<number | undefined>(s.plasterWaterPct)
   const [lossPct, setLossPct] = useState<number | undefined>(s.plasterLossPct)
   const [pct, setPct] = useState({ plasticizer: s.plasticizerPct, defoamer: s.defoamerPct, dye: s.plasterDyePct })
@@ -187,9 +187,9 @@ export default function NewMix() {
       {step === 1 && (
         <Section title="Фактические параметры замеса">
           <SimpleGrid columns={{ base: 1, md: 3 }} gap="4" mb="4">
-            <Field label="Дата и время">
+            <Field label="Дата">
               <DateInput
-                kind="datetime-local"
+                kind="date"
                 value={date}
                 onChange={(v) => {
                   setDate(v)

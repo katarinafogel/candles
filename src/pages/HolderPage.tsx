@@ -5,44 +5,12 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { History } from '../components/History'
 import { DefectDialog, HolderStepDialog } from '../components/StepDialogs'
 import { confirmAction, Empty, IdBadge, Link, notify, PageHeader, Row, Section, Select } from '@shared/components/ui'
-import { daysBetween, fmt, fmtDateTime } from '@workshop-core/lib/calc'
+import { daysBetween, fmt, fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
 import { candleStageLabel, defectReasonLabel, holderNextTitle, holderStageLabel, moldPurposeLabel, varnishKindLabel } from '@workshop-core/lib/labels'
 import { holderTitle } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions, nextHolderStage } from '@workshop-core/store/dataSlice'
-import type { MixPart } from '@workshop-core/types'
-
-export function MixRecipe({ mix }: { mix: { water: MixPart; plaster: MixPart; plasticizer: MixPart; defoamer: MixPart; dye: MixPart & { color?: string; form?: string }; lossPct?: number; comment: string } }) {
-  const d = useData()
-  const mat = (p: MixPart) => (p.materialId ? d.materials[p.materialId]?.name : undefined)
-  const line = (label: string, p: MixPart, showPct = true) => (
-    <Row label={label}>
-      {fmt(p.factG)} г{showPct && !!p.pct ? ` · ${fmt(p.pct)}%` : ''}
-      {mat(p) ? ` · ${mat(p)}` : ''}
-      {p.factG !== p.calcG && (
-        <Text as="span" color="fg.muted">
-          {' '}
-          (расчёт {fmt(p.calcG)})
-        </Text>
-      )}
-    </Row>
-  )
-  return (
-    <>
-      {line('Вода', mix.water)}
-      {line('Гипс', mix.plaster, false)}
-      {line('Пластификатор', mix.plasticizer)}
-      {line('Пеногаситель', mix.defoamer)}
-      <Row label="Краситель">
-        {fmt(mix.dye.factG)} г{mix.dye.pct ? ` · ${fmt(mix.dye.pct)}%` : ''}{mat(mix.dye) ? ` · ${mat(mix.dye)}` : ''}
-        {mix.dye.color ? ` · ${mix.dye.color}` : ''}
-        {mix.dye.form ? ` · ${mix.dye.form === 'liquid' ? 'жидкий' : 'твёрдый'}` : ''}
-      </Row>
-      {!!mix.lossPct && <Row label="Запас на потери">{fmt(mix.lossPct)}%</Row>}
-      {mix.comment && <Row label="Комментарий">{mix.comment}</Row>}
-    </>
-  )
-}
+import { MixRecipe } from '../components/MixRecipe'
 
 export default function HolderPage() {
   const { id = '' } = useParams()
@@ -121,7 +89,7 @@ export default function HolderPage() {
         ) : (
           <>
             <Row label="Замес">
-              {h.mixId} · {fmtDateTime(h.dryStart)}
+              {d.mixes[h.mixId ?? ''] ? <Link to={`/mixes/${h.mixId}`} state={{ back: `/holders/${id}` }}>{h.mixId}</Link> : h.mixId} · {fmtDate(h.dryStart)}
             </Row>
             <Row label="Сушка">
               {fmtDateTime(h.dryStart)} → {h.dryEnd ? fmtDateTime(h.dryEnd) : 'сохнет'}
@@ -164,7 +132,7 @@ export default function HolderPage() {
           <Row label="Свеча">
             {candle ? (
               <HStack>
-                <IdBadge id={candle.id} to={`/candles/${candle.id}`} />
+                <IdBadge id={candle.id} to={`/candles/${candle.id}`} state={{ back: `/holders/${id}` }} />
                 <Text>
                   {candle.name} · {candleStageLabel[candle.stage]}
                 </Text>

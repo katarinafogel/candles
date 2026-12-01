@@ -14,6 +14,9 @@ import Holders from '../pages/Holders'
 import Home from '../pages/Home'
 const Instructions = lazy(() => import('../pages/Instructions'))
 const MaterialPage = lazy(() => import('../pages/MaterialPage'))
+const MixPage = lazy(() => import('../pages/MixPage'))
+const Mixes = lazy(() => import('../pages/Mixes'))
+const EditMix = lazy(() => import('../pages/EditMix'))
 const MoldPage = lazy(() => import('../pages/MoldPage'))
 import { AddCandles, AddHolders, EditCandle, EditHolder } from '../pages/ItemForms'
 const Molds = lazy(() => import('../pages/Molds'))
@@ -61,7 +64,10 @@ export default function WorkshopApp() {
             <Route path="candles/new" element={<AddCandles />} />
             <Route path="candles/:id" element={<CandlePage />} />
             <Route path="candles/:id/edit" element={<EditCandle />} />
+            <Route path="mixes" element={<Mixes />} />
             <Route path="mixes/new" element={<NewMix />} />
+            <Route path="mixes/:id" element={<MixPage />} />
+            <Route path="mixes/:id/edit" element={<EditMix />} />
             <Route path="pours/new" element={<NewPour />} />
             <Route path="molds" element={<Molds />} />
             <Route path="molds/:id" element={<MoldPage />} />
