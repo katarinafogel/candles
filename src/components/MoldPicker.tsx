@@ -6,19 +6,21 @@ import { visibleMolds } from '@workshop-core/lib/selectors'
 import type { Mold, MoldPurpose } from '@workshop-core/types'
 import { Chips, LeafMark } from '@shared/components/ui'
 
-/** Picks forms with a count each. `limitCopies` is for casting: a form can't be filled more times than there are copies of it. */
+/** Picks forms with a count each. `limitCopies` is for casting: a form can't be filled more times than there are copies of it. `showVolume` is off where the water volume isn't a working number (a plaster mix). */
 export function MoldPicker({
   molds,
   kinds,
   counts,
   onChange,
   limitCopies,
+  showVolume = true,
 }: {
   molds: Mold[]
   kinds: MoldPurpose[]
   counts: Record<string, number>
   onChange: (counts: Record<string, number>) => void
   limitCopies?: boolean
+  showVolume?: boolean
 }) {
   const [kind, setKind] = useState<MoldPurpose | 'all'>('all')
   const [query, setQuery] = useState('')
@@ -71,6 +73,13 @@ export function MoldPicker({
           const n = counts[m.id] ?? 0
           const max = limitCopies ? m.copies : Infinity
           const set = (v: number) => onChange({ ...counts, [m.id]: Math.max(0, Math.min(max, v)) })
+          const caption = [
+            showVolume ? `${m.waterVolumeMl} мл` : '',
+            m.purpose !== 'holder' ? moldPurposeLabel[m.purpose] : '',
+            limitCopies && m.copies > 1 ? `копий: ${m.copies}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')
           return (
             <Flex
               key={m.id}
@@ -91,11 +100,7 @@ export function MoldPicker({
                     </Text>
                   )}
                 </HStack>
-                <Text fontSize="xs" color="fg.muted">
-                  {m.waterVolumeMl} мл
-                  {m.purpose !== 'holder' ? ` · ${moldPurposeLabel[m.purpose]}` : ''}
-                  {limitCopies && m.copies > 1 ? ` · копий: ${m.copies}` : ''}
-                </Text>
+                {caption && <Text fontSize="xs" color="fg.muted">{caption}</Text>}
               </Box>
               {max > 1 && n > 0 ? (
                 <HStack onClick={(e) => e.stopPropagation()}>

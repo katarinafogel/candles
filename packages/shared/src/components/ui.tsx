@@ -460,8 +460,12 @@ function useVisualViewport(on: boolean) {
   }, [on])
 }
 
-/** Cancel on the left, save on the right, always on screen while a long form scrolls. */
-export function FormActions({ onCancel, onSave, saveLabel = 'Сохранить', disabled }: { onCancel: () => void; onSave: () => void; saveLabel?: string; disabled?: boolean }) {
+/**
+ * Cancel on the left, save on the right, always on screen while a long form scrolls.
+ * `onBack` turns the left button into «← Назад» — for a step of a wizard, where cancelling
+ * means walking back to the first step.
+ */
+export function FormActions({ onCancel, onBack, onSave, saveLabel = 'Сохранить', disabled }: { onCancel: () => void; onBack?: () => void; onSave: () => void; saveLabel?: string; disabled?: boolean }) {
   return (
     <>
       <Box h="72px" />
@@ -479,9 +483,15 @@ export function FormActions({ onCancel, onSave, saveLabel = 'Сохранить'
         borderColor="emerald.700"
         borderRadius="l3"
       >
-        <Button variant="ghost" onClick={onCancel}>
-          Отмена
-        </Button>
+        {onBack ? (
+          <Button variant="ghost" onClick={onBack}>
+            ← Назад
+          </Button>
+        ) : (
+          <Button variant="ghost" onClick={onCancel}>
+            Отмена
+          </Button>
+        )}
         <Button onClick={onSave} disabled={disabled}>
           {saveLabel}
         </Button>
