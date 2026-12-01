@@ -15,7 +15,7 @@ import { moldOfCandle, reviewsOf } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { ReviewAnswers } from '@workshop-core/types'
-import { MixRecipe } from './HolderPage'
+import { MixRecipe } from '../components/MixRecipe'
 import { ReadyDialog } from './Candles'
 import { withUndo } from '../lib/undo'
 

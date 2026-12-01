@@ -1,5 +1,5 @@
-import type { Candle, DataState, Holder, Material, MaterialCategory, Mold, MoldPurpose, Review } from '../types'
-import { calcPlaster, calcWax, isLow, stockOf } from './calc'
+import type { Candle, DataState, Holder, Material, MaterialCategory, Mold, MoldPurpose, PlasterMix, Review } from '../types'
+import { calcPlaster, calcWax, fmtDate, isLow, stockOf } from './calc'
 
 export const byId = <T extends { id: string }>(r: Record<string, T>) =>
   Object.values(r).sort((a, b) => b.id.localeCompare(a.id, 'ru', { numeric: true }))
@@ -105,6 +105,18 @@ export const materialOptions = (d: DataState, ...cats: MaterialCategory[]) =>
   materialsOf(d, ...cats).map((m) => ({ value: m.id, label: `${m.name}${m.maker ? ` · ${m.maker}` : ''} (ост. ${stockOf(m)})` }))
 
 export const holderTitle = (d: DataState, h: Holder) => `${h.id} · ${d.molds[h.moldId]?.name ?? 'форма?'}`
+
+/** The mixes screen finds a batch by its own number, by a live item's number, or by the date as printed. */
+export function mixMatches(d: DataState, m: PlasterMix, query: string) {
+  const q = normalize(query.trim())
+  if (!q) return true
+  if (normalize(m.id).includes(q)) return true
+  if (m.holderIds.some((h) => d.holders[h] && normalize(h).includes(q))) return true
+  return normalize(fmtDate(m.date)).includes(q) || normalize(m.date.slice(0, 10)).includes(q)
+}
+
+export const sortMixes = (list: PlasterMix[], dir: 'new' | 'old') =>
+  [...list].sort((a, b) => (dir === 'new' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)))
 
 export const unreadReviews = (d: DataState) => Object.values(d.reviews).filter((r) => !r.read)
 

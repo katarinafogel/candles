@@ -1,6 +1,6 @@
 import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import { useEffect, type ReactNode, Suspense } from 'react'
-import { LuBox, LuEllipsis, LuFlame, LuHouse, LuLayers, LuLayoutGrid, LuMessageSquare, LuScrollText, LuSettings, LuSparkles, LuUsers, LuWarehouse } from 'react-icons/lu'
+import { LuBox, LuBeaker, LuEllipsis, LuFlame, LuHouse, LuLayers, LuLayoutGrid, LuMessageSquare, LuScrollText, LuSettings, LuSparkles, LuUsers, LuWarehouse } from 'react-icons/lu'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { GoApp } from '../lib/apps'
 import { Eucalyptus, MoonPhases, Sparkle } from '@shared/components/Magic'
@@ -21,6 +21,7 @@ const primary: NavItem[] = [
   { to: '/', label: 'Главная', icon: <LuHouse /> },
   { to: '/holders', label: 'Подсвечники', icon: <LuBox /> },
   { to: '/candles', label: 'Свечи', icon: <LuFlame /> },
+  { to: '/mixes', label: 'Замесы', icon: <LuBeaker /> },
   { to: '/materials', label: 'Склад', icon: <LuWarehouse /> },
 ]
 
