@@ -341,7 +341,7 @@ export default function NewMix() {
         <Modal
           open
           onClose={toItems}
-          title={`Замес сохранён · изделий: ${saved.items}`}
+          title={`Замес ${saved.id} сохранён · изделий: ${saved.items}`}
           footer={
             <Flex w="100%" justify="space-between">
               <Button variant="ghost" onClick={cancelSaved}>
@@ -352,9 +352,9 @@ export default function NewMix() {
           }
         >
           <Text fontSize="sm" color="fg.muted">
-            {saved.id} · со склада списано по факту замеса. «Отменить» вернёт материалы и уберёт изделия,
-            которые ещё сохнут, — форма останется здесь, на шаге 3, со всеми данными. Номера изделий
-            при этом останутся пропущенными, как после удаления.
+            «Отменить» вернёт материалы и уберёт изделия, которые ещё сохнут, — форма останется здесь,
+            на шаге 3, со всеми данными. Номера изделий при этом останутся пропущенными, как после
+            удаления.
           </Text>
         </Modal>
       )}
