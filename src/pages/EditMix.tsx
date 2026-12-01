@@ -23,7 +23,7 @@ function EditForm({ mix }: { mix: PlasterMix }) {
   const d = useData()
   const dispatch = useAppDispatch()
   const nav = useNavigate()
-  const [date, setDate] = useState(toLocal(mix.date))
+  const [date, setDate] = useState(toLocal(mix.date).slice(0, 10))
   const [waterPct, setWaterPct] = useState<number | undefined>(mix.water.pct)
   const [lossPct, setLossPct] = useState<number | undefined>(mix.lossPct)
   const [pct, setPct] = useState({ plasticizer: mix.plasticizer.pct, defoamer: mix.defoamer.pct, dye: mix.dye.pct })
@@ -84,8 +84,8 @@ function EditForm({ mix }: { mix: PlasterMix }) {
       </Text>
       <Section>
         <SimpleGrid columns={{ base: 1, md: 3 }} gap="4" mb="4">
-          <Field label="Дата и время">
-            <DateInput kind="datetime-local" value={date} onChange={setDate} />
+          <Field label="Дата">
+            <DateInput kind="date" value={date} onChange={setDate} />
           </Field>
           <Field label="% воды">
             <NumInput value={waterPct} onChange={setWaterPct} suffix="%" />

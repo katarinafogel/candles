@@ -229,7 +229,7 @@ export default function CandlePage() {
         </Row>
         <Row label="Подсвечник">
           {h ? (
-            <Link to={`/holders/${h.id}`}>
+            <Link to={`/holders/${h.id}`} state={{ back: `/candles/${id}` }}>
               {h.id} · {mold?.name}
             </Link>
           ) : (

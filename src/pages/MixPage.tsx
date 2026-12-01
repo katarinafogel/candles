@@ -5,7 +5,7 @@ import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import { MixRecipe } from '../components/MixRecipe'
 import { MoldPicker } from '../components/MoldPicker'
 import { confirmAction, Empty, IdBadge, Link, Modal, notify, PageHeader, Row, Section } from '@shared/components/ui'
-import { fmtDateTime } from '@workshop-core/lib/calc'
+import { fmtDate } from '@workshop-core/lib/calc'
 import { holderStageLabel, isPlaster, plasterPurposes } from '@workshop-core/lib/labels'
 import { sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
@@ -77,13 +77,10 @@ export default function MixPage() {
             <LuPencil /> Редактировать
           </RouterLink>
         </Button>
-        <Button size="sm" onClick={() => setAdding(true)}>
-          <LuPlus /> Добавить формы
-        </Button>
       </PageHeader>
 
       <Section title="Замес">
-        <Row label="Дата">{fmtDateTime(mix.date)}</Row>
+        <Row label="Дата">{fmtDate(mix.date)}</Row>
         <Row label="Формы">
           {counts.size ? (
             <Wrap gap="2">
@@ -101,7 +98,14 @@ export default function MixPage() {
         <MixRecipe mix={mix} />
       </Section>
 
-      <Section title="Изделия">
+      <Section
+        title="Изделия"
+        actions={
+          <Button size="xs" onClick={() => setAdding(true)}>
+            <LuPlus /> Добавить формы
+          </Button>
+        }
+      >
         <Text fontSize="sm" color="fg.muted" mb="2">
           всего {holders.length} · сохнет {drying} · брак {defect}
         </Text>
@@ -109,7 +113,7 @@ export default function MixPage() {
         <Stack gap="1">
           {holders.map((h) => (
             <Flex key={h.id} align="center" gap="3" py="1.5" px="2" borderWidth="1px" borderColor="border" borderRadius="l2">
-              <IdBadge id={h.id} to={`/holders/${h.id}`} />
+              <IdBadge id={h.id} to={`/holders/${h.id}`} state={{ back: `/mixes/${mix.id}` }} />
               <Text flex="1" minW="0" truncate>
                 {d.molds[h.moldId]?.name ?? 'форма?'}
               </Text>

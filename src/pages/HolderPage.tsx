@@ -5,7 +5,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { History } from '../components/History'
 import { DefectDialog, HolderStepDialog } from '../components/StepDialogs'
 import { confirmAction, Empty, IdBadge, Link, notify, PageHeader, Row, Section, Select } from '@shared/components/ui'
-import { daysBetween, fmt, fmtDateTime } from '@workshop-core/lib/calc'
+import { daysBetween, fmt, fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
 import { candleStageLabel, defectReasonLabel, holderNextTitle, holderStageLabel, moldPurposeLabel, varnishKindLabel } from '@workshop-core/lib/labels'
 import { holderTitle } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
@@ -89,7 +89,7 @@ export default function HolderPage() {
         ) : (
           <>
             <Row label="Замес">
-              {d.mixes[h.mixId ?? ''] ? <Link to={`/mixes/${h.mixId}`}>{h.mixId}</Link> : h.mixId} · {fmtDateTime(h.dryStart)}
+              {d.mixes[h.mixId ?? ''] ? <Link to={`/mixes/${h.mixId}`} state={{ back: `/holders/${id}` }}>{h.mixId}</Link> : h.mixId} · {fmtDate(h.dryStart)}
             </Row>
             <Row label="Сушка">
               {fmtDateTime(h.dryStart)} → {h.dryEnd ? fmtDateTime(h.dryEnd) : 'сохнет'}
@@ -132,7 +132,7 @@ export default function HolderPage() {
           <Row label="Свеча">
             {candle ? (
               <HStack>
-                <IdBadge id={candle.id} to={`/candles/${candle.id}`} />
+                <IdBadge id={candle.id} to={`/candles/${candle.id}`} state={{ back: `/holders/${id}` }} />
                 <Text>
                   {candle.name} · {candleStageLabel[candle.stage]}
                 </Text>

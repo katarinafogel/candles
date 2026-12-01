@@ -597,13 +597,13 @@ export function Stat({ label, value, to, tone }: { label: string; value: ReactNo
   return to ? <RouterLink to={to}>{inner}</RouterLink> : inner
 }
 
-export function IdBadge({ id, to }: { id: string; to?: string }) {
+export function IdBadge({ id, to, state }: { id: string; to?: string; state?: unknown }) {
   const b = (
     <Badge variant="subtle" colorPalette="emerald" fontFamily="mono" fontSize="xs">
       {id}
     </Badge>
   )
-  return to ? <RouterLink to={to}>{b}</RouterLink> : b
+  return to ? <RouterLink to={to} state={state}>{b}</RouterLink> : b
 }
 
 // ---------- shared small pieces ----------
@@ -747,10 +747,10 @@ export function Empty({ children }: { children: ReactNode }) {
   )
 }
 
-export function Link({ to, children }: { to: string; children: ReactNode }) {
+export function Link({ to, children, state }: { to: string; children: ReactNode; state?: unknown }) {
   return (
     <Box asChild color="emerald.300" _hover={{ textDecoration: 'underline' }}>
-      <RouterLink to={to}>{children}</RouterLink>
+      <RouterLink to={to} state={state}>{children}</RouterLink>
     </Box>
   )
 }
