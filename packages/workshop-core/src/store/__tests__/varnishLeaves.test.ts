@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import reducer, { actions, initialData } from '../dataSlice'
+import type { DataState } from '../../types'
+
+const date = '2026-10-26T10:00:00.000Z'
+const part = { pct: 0, calcG: 0, factG: 0 }
+const mix = { plaster: part, water: part, plasticizer: part, defoamer: part, dye: part, density: 1.82, comment: '' }
+
+/** Two holders cast from one mold, plus a varnish with stock. */
+function ready(): { s: DataState; a: string; b: string } {
+  let s = reducer(initialData, actions.upsertMold({ name: 'Горшок', purpose: 'holder', copies: 2, waterVolumeMl: 100, waterPct: 25, waxCapacityG: 50, fragrancePct: 7, comment: '' }))
+  s = reducer(s, actions.upsertMaterial({ id: 'lac', category: 'varnishIn', name: 'Лак', maker: '', unit: 'ml', review: '', initialQty: 100 }))
+  s = reducer(s, actions.createMix({ date: '2026-10-25T10:00:00.000Z', moldIds: ['M-001', 'M-001'], mix }))
+  const [a, b] = Object.keys(s.holders)
+  const dry = (x: DataState, id: string) => reducer(x, actions.advanceHolders({ ids: [id], date, params: { step: 'dried', dryEnd: date } }))
+  return { s: dry(dry(s, a), b), a, b }
+}
+
+const uses = (s: DataState, id: string) => s.materials[id].movements.filter((m) => m.kind === 'use')
+
+describe('varnish leaves ask for the varnish', () => {
+  it('keeps the chosen varnish on the item without closing the stage or spending stock', () => {
+    const { s, a } = ready()
+    const x = reducer(s, actions.setVarnishLayers({ id: a, done: 2, materialId: 'lac', date }))
+    expect(x.holders[a]).toMatchObject({ stage: 'dried', layersDone: 2, varnishIn: { materialId: 'lac', layers: 2 } })
+    expect(uses(x, 'lac')).toEqual([])
+  })
+
+  it('finishes the stage with the varnish this item was told about', () => {
+    const { s, a } = ready()
+    let x = reducer(s, actions.setVarnishLayers({ id: a, done: 2, materialId: 'lac', date }))
+    x = reducer(x, actions.setVarnishLayers({ id: a, done: 5, date }))
+    const ml = x.settings.varnishMlPerLayer * x.settings.varnishInLayers
+    expect(x.holders[a]).toMatchObject({ stage: 'varnishIn', varnishIn: { materialId: 'lac' } })
+    expect(x.holders[a].layersDone).toBeUndefined()
+    expect(uses(x, 'lac').reduce((n, m) => n + -m.qty, 0)).toBe(ml)
+  })
+
+  it('falls back to the last varnish of the journal when this item never named one', () => {
+    const { s, a, b } = ready()
+    let x = reducer(s, actions.setVarnishLayers({ id: a, done: 5, materialId: 'lac', date }))
+    x = reducer(x, actions.setVarnishLayers({ id: b, done: 5, date }))
+    expect(x.holders[a].varnishIn?.materialId).toBe('lac')
+    expect(x.holders[b].varnishIn?.materialId).toBe('lac')
+    expect(uses(x, 'lac')).toHaveLength(2)
+  })
+
+  it('takes a layer back with the stage and returns the varnish to stock', () => {
+    const { s, a } = ready()
+    let x = reducer(s, actions.setVarnishLayers({ id: a, done: 5, materialId: 'lac', date }))
+    x = reducer(x, actions.undoHolder({ id: a, date }))
+    expect(x.holders[a]).toMatchObject({ stage: 'dried', layersDone: 4 })
+    expect(x.holders[a].varnishIn).toBeUndefined()
+    const mv = x.materials['lac'].movements.filter((m) => m.kind !== 'inventory')
+    expect(mv.map((m) => m.kind)).toEqual(['use', 'return'])
+    expect(mv.reduce((n, m) => n + m.qty, 0)).toBe(0)
+  })
+})

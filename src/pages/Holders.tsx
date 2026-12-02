@@ -13,18 +13,16 @@ import { FromWorkshopDialog } from '../components/grimoire/FromWorkshop'
 import { actions, lastVarnish, nextHolderStage, varnishTarget } from '@workshop-core/store/dataSlice'
 import type { Holder, HolderStage } from '@workshop-core/types'
 import { useFollowStage } from '@workshop-core/lib/followStage'
-import { withUndo } from '../lib/undo'
 import { figureOf } from '../components/MoldIcons'
 
 /**
- * One leaf per varnish layer, for one item or a whole selection on the table together; ticking the
- * last one moves them to the next stage. The last leaf asks which varnish when the journal has
- * never had one at this step. Items that are ahead of the selection don't lose layers
- * when it catches up; only taking a layer back sets everyone to the same count.
+ * One leaf per varnish layer, for one item or a whole selection on the table together. No leaf ticks
+ * silently: any of them opens the step form with that many layers asked for, and saving the form both
+ * marks the leaves and closes the stage when they reach the norm. Items that are ahead of the
+ * selection don't lose layers when it catches up; only taking a layer back sets everyone to the same count.
  */
-function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Holder[]; size?: number; onFinish?: () => void; onAskVarnish: (ids: string[]) => void }) {
+function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Holder[]; size?: number; onFinish?: () => void; onAskVarnish: (ask: VarnishAsk) => void }) {
   const d = useData()
-  const dispatch = useAppDispatch()
   const step = nextHolderStage(items[0])
   if (step !== 'varnishIn' && step !== 'varnishOut') return null
   const target = varnishTarget(d, step)
@@ -32,16 +30,9 @@ function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Ho
   const done = Math.min(...counts)
   const most = Math.max(...counts)
   const set = (n: number, back: boolean) => {
-    const date = new Date().toISOString()
-    const change = () => {
-      for (const h of items) dispatch(actions.setVarnishLayers({ id: h.id, done: back ? n : Math.max(h.layersDone ?? 0, n), date }))
-    }
-    if (n < target) return change()
-    // With no varnish of this step in the journal yet, the last leaf has to ask which one it was.
-    if (!lastVarnish(d, step)) return onAskVarnish(items.map((h) => h.id))
-    const name = step === 'varnishIn' ? 'Лак внутри' : 'Лак снаружи'
-    withUndo('holder', items.map((h) => h.id), change, `${name}: все ${target} слоёв${items.length > 1 ? ` · ${items.length} шт.` : ''}`)
-    onFinish?.()
+    const own = (step === 'varnishIn' ? items[0].varnishIn : items[0].varnishOut)?.materialId
+    onAskVarnish({ ids: items.map((h) => h.id), done: n, materialId: own ?? lastVarnish(d, step)?.materialId })
+    if (!back) onFinish?.()
   }
   return (
     <Stack gap="0.5" align="center" w="100%">
@@ -68,6 +59,12 @@ function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Ho
   )
 }
 
+interface VarnishAsk {
+  ids: string[]
+  done: number
+  materialId?: string
+}
+
 export default function Holders() {
   const d = useData()
   const dispatch = useAppDispatch()
@@ -79,8 +76,8 @@ export default function Holders() {
   const [toGrimoire, setToGrimoire] = useState(false)
   const witch = useIsWitch()
   const [dialog, setDialog] = useState<'next' | 'defect' | null>(null)
-  // The last varnish leaf on items that never had this varnish opens the step form for them.
-  const [askVarnish, setAskVarnish] = useState<string[] | null>(null)
+  // A varnish leaf opens the step form instead of ticking: how many layers and which varnish.
+  const [askVarnish, setAskVarnish] = useState<VarnishAsk | null>(null)
 
   const all = byId(d.holders)
   const ofMold = all.filter((h) => !moldId || h.moldId === moldId)
@@ -280,7 +277,8 @@ export default function Holders() {
       )}
       {askVarnish && (
         <HolderStepDialog
-          ids={askVarnish}
+          ids={askVarnish.ids}
+          prefill={{ layers: askVarnish.done, materialId: askVarnish.materialId }}
           onClose={() => {
             setAskVarnish(null)
             setSel([])
