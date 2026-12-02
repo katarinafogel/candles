@@ -1,31 +1,84 @@
-import { Text } from '@chakra-ui/react'
+import { Table, Text } from '@chakra-ui/react'
 import { Row } from '@shared/components/ui'
 import { fmt } from '@workshop-core/lib/calc'
 import { useData } from '../store'
 import type { MixPart } from '@workshop-core/types'
 
+type RecipePart = MixPart & { color?: string; form?: string }
+interface Recipe {
+  water: RecipePart
+  plaster: RecipePart
+  plasticizer: RecipePart
+  defoamer: RecipePart
+  dye: RecipePart
+  lossPct?: number
+  comment: string
+}
+
+const dyeFormLabel = (form?: string) => (form === 'liquid' ? 'жидкий' : form === 'solid' ? 'твёрдый' : '')
+
 /**
- * A recipe line: actual grams, the percentage the actual grams give, then in parentheses the
- * calculation it was mixed by (grams and recipe percent), then the material. Water is a percent of
- * the solution, the additives a percent of the plaster — as in calcPlaster; plaster itself shows
- * only grams, its percent is the water's mirror.
+ * The recipe of a batch. `rows` — an item's own copy: only what was actually poured, because the
+ * calculation of someone else's batch is noise on a product card. Water is a percent of the
+ * solution, the additives a percent of the plaster; plaster shows only grams, its percent is the
+ * water's mirror.
+ * `table` — the mix itself: calculated and actual amounts side by side, the way step 2 of the mix
+ * wizard asks for them.
  */
-export function MixRecipe({ mix }: { mix: { water: MixPart; plaster: MixPart; plasticizer: MixPart; defoamer: MixPart; dye: MixPart & { color?: string; form?: string }; lossPct?: number; comment: string } }) {
+export function MixRecipe({ mix, variant = 'rows' }: { mix: Recipe; variant?: 'rows' | 'table' }) {
   const d = useData()
   const mat = (p: MixPart) => (p.materialId ? d.materials[p.materialId]?.name : undefined)
+
+  if (variant === 'table') {
+    const rows: { label: string; p: RecipePart; pct?: number }[] = [
+      { label: 'Вода', p: mix.water, pct: mix.water.pct },
+      { label: 'Гипс', p: mix.plaster },
+      { label: 'Пластификатор', p: mix.plasticizer, pct: mix.plasticizer.pct },
+      { label: 'Пеногаситель', p: mix.defoamer, pct: mix.defoamer.pct },
+      { label: 'Краситель', p: mix.dye, pct: mix.dye.pct },
+    ]
+    return (
+      <>
+        <Table.ScrollArea>
+          <Table.Root size="sm" variant="line">
+            <Table.Header>
+              <Table.Row>
+                <Table.ColumnHeader>Компонент</Table.ColumnHeader>
+                <Table.ColumnHeader>Материал</Table.ColumnHeader>
+                <Table.ColumnHeader>%</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="end">Расчёт, г</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="end">Факт, г</Table.ColumnHeader>
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {rows.map((r) => (
+                <Table.Row key={r.label}>
+                  <Table.Cell fontWeight="medium">{r.label}</Table.Cell>
+                  <Table.Cell>{mat(r.p) ?? '—'}</Table.Cell>
+                  <Table.Cell>{r.pct ? fmt(r.pct) : ''}</Table.Cell>
+                  <Table.Cell textAlign="end">{fmt(r.p.calcG)}</Table.Cell>
+                  <Table.Cell textAlign="end">{fmt(r.p.factG)}</Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+        </Table.ScrollArea>
+        {(mix.dye.color || mix.dye.form) && <Row label="Краситель">{[mix.dye.color, dyeFormLabel(mix.dye.form)].filter(Boolean).join(' · ')}</Row>}
+        {!!mix.lossPct && <Row label="Запас на потери">{fmt(mix.lossPct)}%</Row>}
+        {mix.comment && <Row label="Комментарий">{mix.comment}</Row>}
+      </>
+    )
+  }
+
   const solutionG = mix.water.factG + mix.plaster.factG
-  const line = (label: string, p: MixPart, factBase?: number) => {
+  const line = (label: string, p: RecipePart, factBase?: number) => {
     const factPct = factBase && factBase > 0 ? (p.factG / factBase) * 100 : undefined
     return (
       <Row label={label}>
         {fmt(p.factG)} г{factPct != null && ` · ${fmt(factPct)}%`}
-        {(p.calcG > 0 || !!p.pct) && (
-          <Text as="span" color="fg.muted">
-            {' '}
-            ({fmt(p.calcG)} г{p.pct ? ` · ${fmt(p.pct)}%` : ''})
-          </Text>
-        )}
         {mat(p) ? ` · ${mat(p)}` : ''}
+        {p.color ? ` · ${p.color}` : ''}
+        {p.form ? ` · ${dyeFormLabel(p.form)}` : ''}
       </Row>
     )
   }
@@ -35,18 +88,7 @@ export function MixRecipe({ mix }: { mix: { water: MixPart; plaster: MixPart; pl
       {line('Гипс', mix.plaster)}
       {line('Пластификатор', mix.plasticizer, mix.plaster.factG)}
       {line('Пеногаситель', mix.defoamer, mix.plaster.factG)}
-      <Row label="Краситель">
-        {fmt(mix.dye.factG)} г{mix.plaster.factG > 0 && ` · ${fmt((mix.dye.factG / mix.plaster.factG) * 100)}%`}
-        {(mix.dye.calcG > 0 || !!mix.dye.pct) && (
-          <Text as="span" color="fg.muted">
-            {' '}
-            ({fmt(mix.dye.calcG)} г{mix.dye.pct ? ` · ${fmt(mix.dye.pct)}%` : ''})
-          </Text>
-        )}
-        {mat(mix.dye) ? ` · ${mat(mix.dye)}` : ''}
-        {mix.dye.color ? ` · ${mix.dye.color}` : ''}
-        {mix.dye.form ? ` · ${mix.dye.form === 'liquid' ? 'жидкий' : 'твёрдый'}` : ''}
-      </Row>
+      {line('Краситель', mix.dye, mix.plaster.factG)}
       {!!mix.lossPct && <Row label="Запас на потери">{fmt(mix.lossPct)}%</Row>}
       {mix.comment && <Row label="Комментарий">{mix.comment}</Row>}
     </>
