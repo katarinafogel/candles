@@ -104,6 +104,9 @@ export const materialsOf = (d: DataState, ...cats: MaterialCategory[]) =>
 export const materialOptions = (d: DataState, ...cats: MaterialCategory[]) =>
   materialsOf(d, ...cats).map((m) => ({ value: m.id, label: `${m.name}${m.maker ? ` · ${m.maker}` : ''} (ост. ${stockOf(m)})` }))
 
+/** The colour a dye material carries, for prefilling an empty colour field. */
+export const dyeColorOf = (d: DataState, materialId?: string) => (materialId ? d.materials[materialId]?.color ?? '' : '')
+
 export const holderTitle = (d: DataState, h: Holder) => `${h.id} · ${d.molds[h.moldId]?.name ?? 'форма?'}`
 
 /** The mixes screen finds a batch by its own number, by a live item's number, or by the date as printed. */
@@ -132,15 +135,16 @@ export function moldUses(d: DataState): Map<string, number> {
 }
 
 /**
- * Rows of the mold picker. A search shows only the matches — picked forms hide with
- * the rest, but the caller keeps their counts, so a hidden pick is still saved.
- * Without a search the picked forms come first; the incoming order (sortMolds)
+ * Rows of the mold picker. The type filter and the search both narrow the list — picked forms that
+ * fall out of it hide with the rest, but the caller keeps their counts, so a hidden pick is still
+ * saved. Without a search the picked forms come first; the incoming order (sortMolds)
  * decides everything else.
  */
 export function visibleMolds(molds: Mold[], counts: Record<string, number>, kind: MoldPurpose | 'all', query: string): Mold[] {
-  if (!query) return [...molds.filter((m) => counts[m.id]), ...molds.filter((m) => !counts[m.id])]
+  const ofKind = molds.filter((m) => kind === 'all' || m.purpose === kind)
+  if (!query) return [...ofKind.filter((m) => counts[m.id]), ...ofKind.filter((m) => !counts[m.id])]
   const q = normalize(query)
-  return molds.filter((m) => (kind === 'all' || m.purpose === kind) && normalize(m.name).includes(q))
+  return ofKind.filter((m) => normalize(m.name).includes(q))
 }
 
 /** More stars first, then the most used, then by name. */

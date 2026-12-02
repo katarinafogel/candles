@@ -2,11 +2,11 @@ import { Button, Flex, HStack, IconButton, Input, Stack, Text } from '@chakra-ui
 import { useEffect, useState } from 'react'
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 import { nowLocal, toIso } from '@shared/lib/dates'
-import { candleDefectReasons, decorKindLabel, defectReasonLabel, holderDefectReasons, holderNextTitle, varnishKindLabel, wickSchemeLabel } from '@workshop-core/lib/labels'
+import { candleDefectReasons, decorKindLabel, defectReasonLabel, holderDefectReasons, holderNextTitle, wickSchemeLabel } from '@workshop-core/lib/labels'
 import { materialOptions } from '@workshop-core/lib/selectors'
 import { nextHolderStage, actions, varnishTarget, type HolderStepParams } from '@workshop-core/store/dataSlice'
 import { useAppDispatch, useData } from '../store'
-import type { DecorUse, DefectReason, VarnishKind, WickScheme } from '@workshop-core/types'
+import type { DecorUse, DefectReason, WickScheme } from '@workshop-core/types'
 import { StockHint } from './StockHint'
 import { Check, Chips, DateInput, Field, Modal, notify, NumInput, Select, TextArea, TextInput } from '@shared/components/ui'
 import { withUndo } from '../lib/undo'
@@ -26,7 +26,6 @@ export function HolderStepDialog({ ids, onClose }: { ids: string[]; onClose: () 
   const [layers, setLayers] = useState<number | undefined>(() =>
     step === 'varnishIn' || step === 'varnishOut' ? varnishTarget(d, step) : 2,
   )
-  const [kind, setKind] = useState<VarnishKind>('gloss')
   const [count, setCount] = useState<number | undefined>(3)
   const [skip, setSkip] = useState(false)
   const [description, setDescription] = useState('')
@@ -60,7 +59,7 @@ export function HolderStepDialog({ ids, onClose }: { ids: string[]; onClose: () 
         params = { step, skip, description, paints: paints.filter((p) => p.materialId) }
         break
       case 'varnishOut':
-        params = { step, kind, materialId, layers: layers ?? 1 }
+        params = { step, materialId, layers: layers ?? 1 }
         break
       case 'dampers':
         params = { step, materialId, count: count ?? 0 }
@@ -115,21 +114,12 @@ export function HolderStepDialog({ ids, onClose }: { ids: string[]; onClose: () 
 
         {(step === 'varnishIn' || step === 'varnishOut') && (
           <>
-            {step === 'varnishOut' && (
-              <Field label="Вид">
-                <Chips
-                  value={kind}
-                  onChange={(v) => v && setKind(v as VarnishKind)}
-                  options={Object.entries(varnishKindLabel).map(([value, label]) => ({ value: value as VarnishKind, label }))}
-                />
-              </Field>
-            )}
-            <Field label={kind === 'wax' && step === 'varnishOut' ? 'Воск' : 'Лак'}>
+            <Field label="Лак">
               <Select
                 value={materialId}
                 onChange={(v) => setMaterialId(v || undefined)}
                 placeholder="— не списывать —"
-                options={materialOptions(d, ...(step === 'varnishIn' ? (['varnishIn'] as const) : (['varnishOut', 'wax'] as const)))}
+                options={materialOptions(d, step === 'varnishIn' ? 'varnishIn' : 'varnishOut')}
               />
               <StockHint materialId={materialId} need={(layers ?? 0) * mlPerLayer * n} />
             </Field>

@@ -1,13 +1,12 @@
-import { Button, Flex, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react'
+import { Button, Flex, SimpleGrid, Table, Text } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Chips, DateInput, Field, FormActions, Modal, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { MoldPicker } from '../components/MoldPicker'
 import { StepBar } from '../components/StepBar'
-import { StockHint } from '../components/StockHint'
 import { calcPlaster, fmt, round2 } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
-import { materialOptions, sortMolds } from '@workshop-core/lib/selectors'
+import { dyeColorOf, materialOptions, sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions, peekId } from '@workshop-core/store/dataSlice'
 import { isPlaster, plasterPurposes } from '@workshop-core/lib/labels'
@@ -236,19 +235,18 @@ export default function NewMix() {
                     <Table.Cell fontWeight="medium">{r.label}</Table.Cell>
                     <Table.Cell minW="180px">
                       {r.cats.length ? (
-                        <Stack gap="1">
-                          <Select
-                            size="sm"
-                            value={mat[r.key]}
-                            onChange={(v) => {
-                              setMat({ ...mat, [r.key]: v || undefined })
-                              touchStep2()
-                            }}
-                            placeholder="— не списывать —"
-                            options={materialOptions(d, ...r.cats)}
-                          />
-                          <StockHint materialId={mat[r.key]} need={factOf(r.key)} />
-                        </Stack>
+                        <Select
+                          size="sm"
+                          value={mat[r.key]}
+                          onChange={(v) => {
+                            setMat({ ...mat, [r.key]: v || undefined })
+                            // A dye carries its colour in its card — no need to type it twice.
+                            if (r.key === 'dye' && !dyeColor) setDyeColor(dyeColorOf(d, v))
+                            touchStep2()
+                          }}
+                          placeholder="— не списывать —"
+                          options={materialOptions(d, ...r.cats)}
+                        />
                       ) : (
                         <Text color="fg.subtle" fontSize="xs">
                           не учитывается на складе

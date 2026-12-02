@@ -7,7 +7,7 @@ import { Check, Chips, DateInput, Empty, Field, FormActions, notify, NumInput, P
 import { calcWax, fmt, round2 } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
 import { wickSchemeLabel } from '@workshop-core/lib/labels'
-import { capacityOf, materialOptions, moldOfCandle } from '@workshop-core/lib/selectors'
+import { capacityOf, dyeColorOf, materialOptions, moldOfCandle } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { WaxPart } from '@workshop-core/types'
@@ -151,7 +151,16 @@ export default function NewPour() {
             <NumInput value={fPct} onChange={setFragrancePct} suffix="%" />
           </Field>
           <Field label="Краситель для воска">
-            <Select value={dyeId} onChange={(v) => setDyeId(v || undefined)} placeholder="— без красителя —" options={materialOptions(d, 'waxDye')} />
+            <Select
+              value={dyeId}
+              onChange={(v) => {
+                setDyeId(v || undefined)
+                // A dye carries its colour in its card — no need to type it twice.
+                if (!dyeColor) setDyeColor(dyeColorOf(d, v))
+              }}
+              placeholder="— без красителя —"
+              options={materialOptions(d, 'waxDye')}
+            />
           </Field>
           <Field label="% красителя (от воска)">
             <NumInput value={dyePct} onChange={setDyePct} suffix="%" />

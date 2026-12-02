@@ -2,11 +2,11 @@ import { Box, Button, Flex, HStack, IconButton, SimpleGrid, Stack, Text } from '
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 import { fmt } from '@workshop-core/lib/calc'
 import type { CandleForm, HolderForm } from '@workshop-core/lib/itemForms'
-import { decorKindLabel, varnishKindLabel, wickSchemeLabel } from '@workshop-core/lib/labels'
-import { materialOptions } from '@workshop-core/lib/selectors'
+import { decorKindLabel, wickSchemeLabel } from '@workshop-core/lib/labels'
+import { dyeColorOf, materialOptions } from '@workshop-core/lib/selectors'
 import { useData } from '../store'
 import { varnishTarget } from '@workshop-core/store/dataSlice'
-import type { MaterialCategory, VarnishKind, WickScheme } from '@workshop-core/types'
+import type { MaterialCategory, WickScheme } from '@workshop-core/types'
 import { Check, Chips, Field, LeafMark, NumInput, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 
 const dyeForms = [
@@ -45,7 +45,12 @@ export function HolderFields({ f, onChange, show, showMixComment }: { f: HolderF
     <Field label={label}>
       <HStack w="100%">
         {cat && (
-          <Select value={f.mat[key]} onChange={(v) => set({ mat: { ...f.mat, [key]: v || undefined } })} placeholder="— материал —" options={materialOptions(d, cat)} />
+          <Select
+            value={f.mat[key]}
+            onChange={(v) => set({ mat: { ...f.mat, [key]: v || undefined }, ...(key === 'dye' ? { dyeColor: f.dyeColor || dyeColorOf(d, v) } : {}) })}
+            placeholder="— материал —"
+            options={materialOptions(d, cat)}
+          />
         )}
         <NumInput width={cat ? '130px' : undefined} value={f.grams[key]} onChange={(v) => set({ grams: { ...f.grams, [key]: v } })} suffix="г" />
       </HStack>
@@ -101,23 +106,14 @@ export function HolderFields({ f, onChange, show, showMixComment }: { f: HolderF
               </>
             )}
             {show.varnishOut && (
-              <>
-                <Field label="Покрытие снаружи">
-                  <Chips
-                    value={f.varnishOutKind}
-                    onChange={(v) => v && set({ varnishOutKind: v as VarnishKind })}
-                    options={Object.entries(varnishKindLabel).map(([value, label]) => ({ value: value as VarnishKind, label }))}
-                  />
+              <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+                <Field label="Лак снаружи">
+                  <Select value={f.varnishOutMat} onChange={(v) => set({ varnishOutMat: v || undefined })} placeholder="— материал —" options={materialOptions(d, 'varnishOut')} />
                 </Field>
-                <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
-                  <Field label={f.varnishOutKind === 'wax' ? 'Воск снаружи' : 'Лак снаружи'}>
-                    <Select value={f.varnishOutMat} onChange={(v) => set({ varnishOutMat: v || undefined })} placeholder="— материал —" options={materialOptions(d, 'varnishOut', 'wax')} />
-                  </Field>
-                  <Field label="Слои снаружи">
-                    <LayerLeaves value={f.varnishOutLayers} target={varnishTarget(d, 'varnishOut')} onChange={(n) => set({ varnishOutLayers: n })} />
-                  </Field>
-                </SimpleGrid>
-              </>
+                <Field label="Слои снаружи">
+                  <LayerLeaves value={f.varnishOutLayers} target={varnishTarget(d, 'varnishOut')} onChange={(n) => set({ varnishOutLayers: n })} />
+                </Field>
+              </SimpleGrid>
             )}
             {show.dampers && (
               <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
@@ -231,7 +227,12 @@ export function CandleFields({ f, onChange, show, wickHint, sharedPour }: { f: C
               <NumInput value={f.fragrancePct} onChange={(v) => set({ fragrancePct: v })} suffix="%" />
             </Field>
             <Field label="Краситель для воска">
-              <Select value={f.dyeId} onChange={(v) => set({ dyeId: v || undefined })} placeholder="— без красителя —" options={materialOptions(d, 'waxDye')} />
+              <Select
+                value={f.dyeId}
+                onChange={(v) => set({ dyeId: v || undefined, ...(v && !f.dyeColor ? { dyeColor: dyeColorOf(d, v) } : {}) })}
+                placeholder="— без красителя —"
+                options={materialOptions(d, 'waxDye')}
+              />
             </Field>
             <Field label="% красителя (от воска)">
               <NumInput value={f.dyePct} onChange={(v) => set({ dyePct: v })} suffix="%" />

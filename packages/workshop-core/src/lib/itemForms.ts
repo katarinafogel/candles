@@ -1,6 +1,6 @@
 // Form values of a holder or a candle, and what they turn into. The same forms add ready-made items
 // and edit existing ones. Neither moves stock: they correct the record, not what was spent.
-import type { Candle, DecorUse, Holder, MixPart, Pour, VarnishKind, WaxPart, WickScheme } from '../types'
+import type { Candle, DecorUse, Holder, MixPart, Pour, WaxPart, WickScheme } from '../types'
 
 type DyeForm = 'liquid' | 'solid' | undefined
 type MixKey = 'water' | 'plaster' | 'plasticizer' | 'defoamer' | 'dye'
@@ -16,7 +16,6 @@ export interface HolderForm {
   varnishInLayers: number
   description: string
   paintIds: string[]
-  varnishOutKind: VarnishKind
   varnishOutMat?: string
   varnishOutLayers: number
   dampersMat?: string
@@ -37,7 +36,6 @@ export const emptyHolderForm = (): HolderForm => ({
   varnishInLayers: 0,
   description: '',
   paintIds: [],
-  varnishOutKind: 'gloss',
   varnishOutLayers: 0,
 })
 
@@ -55,7 +53,6 @@ export function holderToForm(h: Holder): HolderForm {
     varnishInLayers: h.varnishIn?.layers ?? 0,
     description: h.painting?.description ?? '',
     paintIds: h.painting?.paintIds ?? [],
-    varnishOutKind: h.varnishOut?.kind ?? 'gloss',
     varnishOutMat: h.varnishOut?.materialId,
     varnishOutLayers: h.varnishOut?.layers ?? 0,
     dampersMat: h.dampers?.materialId,
@@ -89,7 +86,7 @@ export function formToHolder(f: HolderForm, density: number, prev?: Holder): Hol
         : undefined,
     varnishIn: f.varnishInLayers || f.varnishInMat ? { materialId: f.varnishInMat, layers: f.varnishInLayers } : undefined,
     painting: prev?.painting || painted ? { done: painted, description: f.description, paintIds: f.paintIds } : undefined,
-    varnishOut: f.varnishOutLayers || f.varnishOutMat ? { kind: f.varnishOutKind, materialId: f.varnishOutMat, layers: f.varnishOutLayers } : undefined,
+    varnishOut: f.varnishOutLayers || f.varnishOutMat ? { materialId: f.varnishOutMat, layers: f.varnishOutLayers } : undefined,
     dampers: f.dampersCount || f.dampersMat ? { materialId: f.dampersMat, count: f.dampersCount ?? 0 } : undefined,
   }
 }

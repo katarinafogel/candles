@@ -53,8 +53,18 @@ describe('visibleMolds', () => {
     expect(visibleMolds(list, {}, 'holder', 'мол')).toEqual([])
   })
 
-  it('an empty search lists everything, whatever the type filter', () => {
-    expect(names(visibleMolds(list, {}, 'decor', ''))).toEqual(names(list))
+  it('the type filter narrows the list even without a search', () => {
+    expect(names(visibleMolds(list, {}, 'holder', ''))).toEqual(['Книжка', 'Шкатулка'])
+    expect(names(visibleMolds(list, {}, 'decor', ''))).toEqual(['Тарелка'])
+    expect(names(visibleMolds(list, {}, 'candle', ''))).toEqual(['Кит'])
+    expect(names(visibleMolds(list, {}, 'all', ''))).toEqual(names(list))
+  })
+
+  it('a picked form of another type hides from the list but stays in the counts', () => {
+    const counts = { 'M-004': 1 }
+    expect(names(visibleMolds(list, counts, 'holder', ''))).toEqual(['Книжка', 'Шкатулка'])
+    expect(counts).toEqual({ 'M-004': 1 })
+    expect(names(visibleMolds(list, { 'M-001': 1 }, 'candle', ''))).toEqual(['Кит'])
   })
 })
 

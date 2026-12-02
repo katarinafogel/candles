@@ -562,6 +562,12 @@ describe('deeds of the workshop', async () => {
     expect(W.questTitle('holder', 'painted', 5)).toBe('Расписать · 5 подсвечников')
     expect(W.itemLabel(d, 'holder', 'P-1')).toBe('P-1 Книжка')
   })
+  it('gives a dish painting instead of the inner varnish and resolves an old quest step', () => {
+    const d = data([holder('P-1', 'dried', { purpose: 'dish' }), holder('P-2', 'painted', { purpose: 'dish' })])
+    expect(W.nextStep(d, 'holder', 'P-1')).toBe('painted')
+    expect(W.itemState(d, { kind: 'holder', id: 'P-1', step: 'varnishIn' })).toBe('open')
+    expect(W.itemState(d, { kind: 'holder', id: 'P-2', step: 'varnishIn' })).toBe('done')
+  })
   it('plans the drying check by the settings', () => {
     const d = data([holder('P-1', 'drying')])
     expect(W.plannedDay(d, 'holder', 'dried', ['P-1'], '2026-10-21')).toBe('2026-10-23')

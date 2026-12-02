@@ -6,7 +6,7 @@ import { History } from '../components/History'
 import { DefectDialog, HolderStepDialog } from '../components/StepDialogs'
 import { confirmAction, Empty, IdBadge, Link, notify, PageHeader, Row, Section, Select } from '@shared/components/ui'
 import { daysBetween, fmt, fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
-import { candleStageLabel, defectReasonLabel, holderNextTitle, holderStageLabel, moldPurposeLabel, varnishKindLabel } from '@workshop-core/lib/labels'
+import { candleStageLabel, defectReasonLabel, holderNextTitle, holderStageLabel, moldPurposeLabel } from '@workshop-core/lib/labels'
 import { holderTitle } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions, nextHolderStage } from '@workshop-core/store/dataSlice'
@@ -112,7 +112,7 @@ export default function HolderPage() {
         )}
         {h.varnishOut && (
           <Row label="Лак снаружи">
-            {varnishKindLabel[h.varnishOut.kind]} · {mat(h.varnishOut.materialId)} · слоёв: {h.varnishOut.layers}
+            {mat(h.varnishOut.materialId)} · слоёв: {h.varnishOut.layers}
           </Row>
         )}
         {h.dampers && (

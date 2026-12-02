@@ -27,8 +27,8 @@ export function MoldPicker({
   // visibleMolds lowercases the query itself; here we only need to know whether one is typed.
   const searching = !!query.trim()
   const visible = visibleMolds(molds, counts, kind, query.trim())
-  // Picks hidden by the search still count towards the mix — say so instead of leaving them silent.
-  const hiddenPicks = searching ? Object.keys(counts).filter((id) => counts[id] && !visible.some((m) => m.id === id)).length : 0
+  // Picks hidden by the filter or the search still count towards the mix — say so instead of leaving them silent.
+  const hiddenPicks = Object.keys(counts).filter((id) => counts[id] && !visible.some((m) => m.id === id)).length
   return (
     <>
       <Flex justify="space-between" align="center" gap="2" wrap="wrap" mb="3">
@@ -65,7 +65,7 @@ export function MoldPicker({
       )}
       {!!hiddenPicks && (
         <Text color="fg.muted" fontSize="sm" mb="2">
-          Скрыто поиском выбранных форм: {hiddenPicks} — они всё равно будут учтены.
+          Скрыто фильтром или поиском выбранных форм: {hiddenPicks} — они всё равно будут учтены.
         </Text>
       )}
       <Stack gap="1" maxH="296px" overflowY="auto">
@@ -75,7 +75,7 @@ export function MoldPicker({
           const set = (v: number) => onChange({ ...counts, [m.id]: Math.max(0, Math.min(max, v)) })
           const caption = [
             showVolume ? `${m.waterVolumeMl} мл` : '',
-            m.purpose !== 'holder' ? moldPurposeLabel[m.purpose] : '',
+            moldPurposeLabel[m.purpose],
             limitCopies && m.copies > 1 ? `копий: ${m.copies}` : '',
           ]
             .filter(Boolean)

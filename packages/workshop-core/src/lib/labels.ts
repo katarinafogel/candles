@@ -8,7 +8,6 @@ import type {
   MoldPurpose,
   PlasterPurpose,
   Unit,
-  VarnishKind,
   WickScheme,
 } from '../types'
 
@@ -79,7 +78,7 @@ export const unitLabel: Record<Unit, string> = { g: 'г', ml: 'мл', pcs: 'шт
 
 export const holderStageLabel: Record<HolderStage, string> = {
   drying: 'Сохнет',
-  dried: 'Высох · ждёт лака внутри',
+  dried: 'Высох',
   varnishIn: 'Лак внутри · ждёт росписи',
   painted: 'Роспись · ждёт лака снаружи',
   varnishOut: 'Лак снаружи · ждёт демпферов',
@@ -92,7 +91,7 @@ export const holderStageLabel: Record<HolderStage, string> = {
 
 export const holderStageShort: Record<HolderStage, string> = {
   drying: 'Сохнет',
-  dried: 'Ждёт лака внутри',
+  dried: 'Высох',
   varnishIn: 'Ждёт росписи',
   painted: 'Ждёт лака снаружи',
   varnishOut: 'Ждёт демпферов',
@@ -114,9 +113,18 @@ export const holderNextLabel: Partial<Record<HolderStage, string>> = {
   wicked: 'Залить',
 }
 
-/** Title of the next step for this item: dishes and figurines are finished after the outer varnish. */
-export const holderNextTitle = (h: Pick<Holder, 'stage' | 'purpose'>) =>
-  h.stage === 'varnishOut' && h.purpose !== 'holder' ? 'Готово' : holderNextLabel[h.stage]
+/**
+ * Title of the next step for this item. A dish or a figurine is painted right after drying and is
+ * finished after the outer varnish — the inner varnish and a wick belong to holders only.
+ */
+export const holderNextTitle = (h: Pick<Holder, 'stage' | 'purpose'>) => {
+  if (h.purpose === 'holder') return holderNextLabel[h.stage]
+  // holderNextLabel is keyed by the stage the item stands on, so the painting step lives under
+  // varnishIn: a dish or a figurine reaches it straight from drying.
+  if (h.stage === 'dried') return holderNextLabel.varnishIn
+  if (h.stage === 'varnishOut') return 'Готово'
+  return holderNextLabel[h.stage]
+}
 
 export const holderStageOrder: HolderStage[] = [
   'drying',
@@ -159,13 +167,6 @@ export const defectReasonLabel: Record<DefectReason, string> = {
   tooStrong: 'горит слишком сильно',
   chip: 'скол',
   other: 'другое',
-}
-
-export const varnishKindLabel: Record<VarnishKind, string> = {
-  gloss: 'глянец',
-  liquidGlass: 'жидкое стекло',
-  matte: 'матовый',
-  wax: 'воск',
 }
 
 export const decorKindLabel: Record<DecorKind, string> = {

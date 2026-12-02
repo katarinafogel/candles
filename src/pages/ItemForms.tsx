@@ -22,7 +22,8 @@ const sharesOk = (f: CandleForm) => Math.abs(f.waxes.reduce((a, w) => a + w.shar
 /** What an existing holder has been through; a ready-made one can have any of it. */
 const reachedOf = (h: Holder): HolderSections => ({
   mix: h.premade || !!h.mix,
-  varnishIn: h.premade || !!h.varnishIn,
+  // A dish or a figurine is never varnished inside; the field stays only where it was really done.
+  varnishIn: h.purpose === 'holder' ? h.premade || !!h.varnishIn : !!h.varnishIn,
   painting: h.premade || !!h.painting,
   varnishOut: h.premade || !!h.varnishOut,
   dampers: h.purpose === 'holder' && (h.premade || !!h.dampers),
@@ -60,7 +61,7 @@ export function AddHolders() {
           <HolderCommentField value={f.comment} onChange={(v) => setF({ ...f, comment: v })} />
         </SimpleGrid>
       </Section>
-      <HolderFields f={f} onChange={setF} show={{ mix: true, varnishIn: true, painting: true, varnishOut: true, dampers: anyHolder || !n }} />
+      <HolderFields f={f} onChange={setF} show={{ mix: true, varnishIn: anyHolder || !n, painting: true, varnishOut: true, dampers: anyHolder || !n }} />
       <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!n} saveLabel={`Сохранить · ${n}`} />
     </>
   )
@@ -155,7 +156,7 @@ export function AddCandles() {
           <Text fontWeight="semibold" mb="2">
             Подсвечник
           </Text>
-          <HolderFields f={hf} onChange={setHf} show={{ mix: true, varnishIn: true, painting: true, varnishOut: true, dampers: true }} />
+          <HolderFields f={hf} onChange={setHf} show={{ mix: true, varnishIn: anyHolder, painting: true, varnishOut: true, dampers: true }} />
         </>
       )}
       <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!n} saveLabel={`Сохранить · ${n}`} />

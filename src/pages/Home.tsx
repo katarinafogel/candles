@@ -47,7 +47,7 @@ export default function Home() {
       <Section title="Подсвечники">
         <SimpleGrid columns={{ base: 2, sm: 3, lg: 7 }} gap="3">
           <Stat label="сохнут" value={hCount('drying')} to="/holders?stage=drying" />
-          <Stat label="ждут лака внутри" value={hCount('dried')} to="/holders?stage=dried" />
+          <Stat label="высохли" value={hCount('dried')} to="/holders?stage=dried" />
           <Stat label="ждут росписи" value={hCount('varnishIn')} to="/holders?stage=varnishIn" />
           <Stat label="ждут лака снаружи" value={hCount('painted')} to="/holders?stage=painted" />
           <Stat label="ждут демпферов" value={hCount('varnishOut')} to="/holders?stage=varnishOut" />
