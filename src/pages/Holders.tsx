@@ -32,15 +32,15 @@ function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Ho
   const counts = items.map((h) => h.layersDone ?? 0)
   const done = Math.min(...counts)
   const most = Math.max(...counts)
-  // The varnish is asked once: while no selected item has an answer, a leaf opens the step form.
+  // The varnish is asked once: an unanswered item is asked when a layer is added, never when one is taken back.
   const varnishOf = (h: Holder) => (step === 'varnishIn' ? h.varnishIn : h.varnishOut)
   const known = items.every((h) => varnishOf(h) !== undefined)
   const set = (n: number, back: boolean) => {
     const date = new Date().toISOString()
-    if (!known) {
+    if (!known && !back) {
       const named = items.map((x) => varnishOf(x)?.materialId).find((x) => x)
       onAskVarnish({ ids: items.map((x) => x.id), done: n, materialId: named ?? lastVarnish(d, step)?.materialId })
-      if (!back) onFinish?.()
+      onFinish?.()
       return
     }
     const change = () => {

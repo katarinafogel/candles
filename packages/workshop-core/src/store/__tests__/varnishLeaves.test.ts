@@ -36,6 +36,14 @@ describe('varnish leaves ask for the varnish', () => {
     expect(uses(x, 'lac').reduce((n, m) => n + -m.qty, 0)).toBe(ml)
   })
 
+  it('finishes the stage on the last varnish of the journal if this item never answered', () => {
+    const { s, a, b } = ready()
+    let x = reducer(s, actions.setVarnishLayers({ id: a, done: 5, materialId: 'lac', date }))
+    x = reducer(x, actions.setVarnishLayers({ id: b, done: 5, date }))
+    expect(x.holders[b]).toMatchObject({ stage: 'varnishIn', varnishIn: { materialId: 'lac' } })
+    expect(uses(x, 'lac')).toHaveLength(2)
+  })
+
   it('falls back to the last varnish of the journal when this item never named one', () => {
     const { s, a, b } = ready()
     let x = reducer(s, actions.setVarnishLayers({ id: a, done: 5, materialId: 'lac', date }))
@@ -62,6 +70,13 @@ describe('varnish leaves ask for the varnish', () => {
     expect(uses(x, 'lac')).toHaveLength(1)
     x = reducer(x, actions.setVarnishLayers({ id: b, done: 5, date }))
     expect(x.holders[b].varnishIn?.materialId).toBe('lac')
+  })
+
+  it('taking a layer back never asks and never invents an answer', () => {
+    const { s, a } = ready()
+    const x = reducer(s, actions.setVarnishLayers({ id: a, done: 3, date }))
+    expect(x.holders[a]).toMatchObject({ stage: 'dried', layersDone: 3 })
+    expect(x.holders[a].varnishIn).toBeUndefined()
   })
 
   it('takes a layer back with the stage and returns the varnish to stock', () => {

@@ -497,14 +497,17 @@ const slice = createSlice({
       h.layersDone = Math.max(0, Math.min(target, a.payload.done))
       const isIn = step === 'varnishIn'
       const prev = isIn ? h.varnishIn : h.varnishOut
-      const record = {
-        materialId: a.payload.materialId === undefined ? prev?.materialId : a.payload.materialId ?? undefined,
-        layers: h.layersDone,
+      // A silent tick never invents an answer: the record appears only when the varnish was asked about.
+      if (a.payload.materialId !== undefined || prev !== undefined) {
+        const record = {
+          materialId: a.payload.materialId === undefined ? prev?.materialId : a.payload.materialId ?? undefined,
+          layers: h.layersDone,
+        }
+        if (isIn) h.varnishIn = record
+        else h.varnishOut = record
       }
-      if (isIn) h.varnishIn = record
-      else h.varnishOut = record
       if (h.layersDone < target) return
-      advanceHolder(s, h, { step, materialId: record.materialId ?? lastVarnish(s, step)?.materialId, layers: target }, a.payload.date, nanoid())
+      advanceHolder(s, h, { step, materialId: (isIn ? h.varnishIn : h.varnishOut)?.materialId ?? lastVarnish(s, step)?.materialId, layers: target }, a.payload.date, nanoid())
     },
 
     undoHolder(s, a: PayloadAction<{ id: string; date: string }>) {
