@@ -44,7 +44,7 @@ function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Ho
       return
     }
     const change = () => {
-      for (const h of items) dispatch(actions.setVarnishLayers({ id: h.id, done: back ? n : Math.max(h.layersDone ?? 0, n), date }))
+      for (const h of items) dispatch(actions.setVarnishLayers({ id: h.id, done: back ? n : Math.max(0, n), date }))
     }
     if (n < target) return change()
     const name = step === 'varnishIn' ? 'Лак внутри' : 'Лак снаружи'
