@@ -79,6 +79,14 @@ describe('varnish leaves ask for the varnish', () => {
     expect(x.holders[a].varnishIn).toBeUndefined()
   })
 
+  it('a leaf sets exactly the count it is given, even lower than the item had', () => {
+    const { s, a } = ready()
+    let x = reducer(s, actions.setVarnishLayers({ id: a, done: 4, materialId: 'lac', date }))
+    x = reducer(x, actions.setVarnishLayers({ id: a, done: 2, date }))
+    expect(x.holders[a]).toMatchObject({ stage: 'dried', layersDone: 2, varnishIn: { materialId: 'lac', layers: 2 } })
+    expect(uses(x, 'lac')).toEqual([])
+  })
+
   it('takes a layer back with the stage and returns the varnish to stock', () => {
     const { s, a } = ready()
     let x = reducer(s, actions.setVarnishLayers({ id: a, done: 5, materialId: 'lac', date }))

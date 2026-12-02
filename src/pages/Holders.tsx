@@ -17,11 +17,11 @@ import { withUndo } from '../lib/undo'
 import { figureOf } from '../components/MoldIcons'
 
 /**
- * One leaf per varnish layer, for one item or a whole selection on the table together; ticking the
- * last one moves them to the next stage. The varnish is asked once: until an item has an answer, the
- * first leaf opens the step form instead of ticking, and saving it marks the layers without spending
- * stock. Items that are ahead of the selection don't lose layers when it catches up; only taking a
- * layer back sets everyone to the same count.
+ * One leaf per varnish layer, for one item or a whole selection on the table together; the leaf that
+ * reaches the norm moves them to the next stage. The varnish is asked once: until an item has an
+ * answer, the first leaf opens the step form instead of ticking, and saving it marks the layers
+ * without spending stock — taking a layer back never asks. A leaf sets exactly the count it is given,
+ * so a selection ahead drops to it too: asking for 2 layers over 4 ticked ones has to apply.
  */
 function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Holder[]; size?: number; onFinish?: () => void; onAskVarnish: (ask: VarnishAsk) => void }) {
   const d = useData()
