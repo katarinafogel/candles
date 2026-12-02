@@ -13,26 +13,43 @@ import { FromWorkshopDialog } from '../components/grimoire/FromWorkshop'
 import { actions, lastVarnish, nextHolderStage, varnishTarget } from '@workshop-core/store/dataSlice'
 import type { Holder, HolderStage } from '@workshop-core/types'
 import { useFollowStage } from '@workshop-core/lib/followStage'
+import { withUndo } from '../lib/undo'
 import { figureOf } from '../components/MoldIcons'
 
 /**
- * One leaf per varnish layer, for one item or a whole selection on the table together. No leaf ticks
- * silently: any of them opens the step form with that many layers asked for, and saving the form both
- * marks the leaves and closes the stage when they reach the norm. Items that are ahead of the
- * selection don't lose layers when it catches up; only taking a layer back sets everyone to the same count.
+ * One leaf per varnish layer, for one item or a whole selection on the table together; ticking the
+ * last one moves them to the next stage. The varnish is asked once: until an item has an answer, the
+ * first leaf opens the step form instead of ticking, and saving it marks the layers without spending
+ * stock. Items that are ahead of the selection don't lose layers when it catches up; only taking a
+ * layer back sets everyone to the same count.
  */
 function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Holder[]; size?: number; onFinish?: () => void; onAskVarnish: (ask: VarnishAsk) => void }) {
   const d = useData()
+  const dispatch = useAppDispatch()
   const step = nextHolderStage(items[0])
   if (step !== 'varnishIn' && step !== 'varnishOut') return null
   const target = varnishTarget(d, step)
   const counts = items.map((h) => h.layersDone ?? 0)
   const done = Math.min(...counts)
   const most = Math.max(...counts)
+  // The varnish is asked once: while no selected item has an answer, a leaf opens the step form.
+  const varnishOf = (h: Holder) => (step === 'varnishIn' ? h.varnishIn : h.varnishOut)
+  const known = items.every((h) => varnishOf(h) !== undefined)
   const set = (n: number, back: boolean) => {
-    const own = (step === 'varnishIn' ? items[0].varnishIn : items[0].varnishOut)?.materialId
-    onAskVarnish({ ids: items.map((h) => h.id), done: n, materialId: own ?? lastVarnish(d, step)?.materialId })
-    if (!back) onFinish?.()
+    const date = new Date().toISOString()
+    if (!known) {
+      const named = items.map((x) => varnishOf(x)?.materialId).find((x) => x)
+      onAskVarnish({ ids: items.map((x) => x.id), done: n, materialId: named ?? lastVarnish(d, step)?.materialId })
+      if (!back) onFinish?.()
+      return
+    }
+    const change = () => {
+      for (const h of items) dispatch(actions.setVarnishLayers({ id: h.id, done: back ? n : Math.max(h.layersDone ?? 0, n), date }))
+    }
+    if (n < target) return change()
+    const name = step === 'varnishIn' ? 'Лак внутри' : 'Лак снаружи'
+    withUndo('holder', items.map((h) => h.id), change, `${name}: все ${target} слоёв${items.length > 1 ? ` · ${items.length} шт.` : ''}`)
+    onFinish?.()
   }
   return (
     <Stack gap="0.5" align="center" w="100%">

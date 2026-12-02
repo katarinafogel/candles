@@ -75,7 +75,7 @@ export function HolderStepDialog({ ids, onClose, prefill }: { ids: string[]; onC
     if ((step === 'varnishIn' || step === 'varnishOut') && (layers ?? 0) < varnishTarget(d, step)) {
       // Not the whole norm yet: mark the layers and keep this varnish for the next leaf, no stock.
       const iso = toIso(date)
-      for (const h of holders) dispatch(actions.setVarnishLayers({ id: h.id, done: layers ?? 0, materialId, date: iso }))
+      for (const h of holders) dispatch(actions.setVarnishLayers({ id: h.id, done: layers ?? 0, materialId: materialId ?? null, date: iso }))
       notify(`Отмечено слоёв: ${layers ?? 0}`)
       onClose()
       return

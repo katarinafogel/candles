@@ -45,6 +45,25 @@ describe('varnish leaves ask for the varnish', () => {
     expect(uses(x, 'lac')).toHaveLength(2)
   })
 
+  it('answers once: a tick without a question keeps the varnish the item was given', () => {
+    let { s, a } = ready()
+    s = reducer(s, actions.setVarnishLayers({ id: a, done: 2, materialId: 'lac', date }))
+    const x = reducer(s, actions.setVarnishLayers({ id: a, done: 3, date }))
+    expect(x.holders[a]).toMatchObject({ stage: 'dried', layersDone: 3, varnishIn: { materialId: 'lac', layers: 3 } })
+    expect(uses(x, 'lac')).toEqual([])
+  })
+
+  it('«no material» is an answer too: the stage closes on the journal varnish', () => {
+    const { s, a, b } = ready()
+    let x = reducer(s, actions.setVarnishLayers({ id: a, done: 5, materialId: 'lac', date }))
+    x = reducer(x, actions.setVarnishLayers({ id: b, done: 2, materialId: null, date }))
+    expect(x.holders[b]).toMatchObject({ stage: 'dried', layersDone: 2, varnishIn: { layers: 2 } })
+    expect(x.holders[b].varnishIn?.materialId).toBeUndefined()
+    expect(uses(x, 'lac')).toHaveLength(1)
+    x = reducer(x, actions.setVarnishLayers({ id: b, done: 5, date }))
+    expect(x.holders[b].varnishIn?.materialId).toBe('lac')
+  })
+
   it('takes a layer back with the stage and returns the varnish to stock', () => {
     const { s, a } = ready()
     let x = reducer(s, actions.setVarnishLayers({ id: a, done: 5, materialId: 'lac', date }))

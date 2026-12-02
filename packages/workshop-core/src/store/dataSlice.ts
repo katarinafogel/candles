@@ -484,24 +484,27 @@ const slice = createSlice({
     },
 
     /**
-     * Marks varnish layers on a card. A chosen material is remembered on the item even while the
-     * stage is not over, so the leaves that follow keep asking about the same varnish. The leaf that
-     * reaches the norm finishes the stage — with this item's varnish, or the last one in the journal.
+     * Marks varnish layers on a card. `materialId: null` means «asked, and no material is spent», a
+     * string means «asked, this varnish», and the field left out means a silent tick that keeps the
+     * answer the item already has. The leaf that reaches the norm closes the stage with this item's
+     * varnish, or, when it never named one, the last varnish of the journal.
      */
-    setVarnishLayers(s, a: PayloadAction<{ id: string; done: number; date: string; materialId?: string }>) {
+    setVarnishLayers(s, a: PayloadAction<{ id: string; done: number; date: string; materialId?: string | null }>) {
       const h = s.holders[a.payload.id]
       const step = h && nextHolderStage(h)
       if (!h || (step !== 'varnishIn' && step !== 'varnishOut')) return
       const target = varnishTarget(s, step)
       h.layersDone = Math.max(0, Math.min(target, a.payload.done))
-      if (a.payload.materialId !== undefined) {
-        const put = { materialId: a.payload.materialId, layers: h.layersDone }
-        if (step === 'varnishIn') h.varnishIn = put
-        else h.varnishOut = put
+      const isIn = step === 'varnishIn'
+      const prev = isIn ? h.varnishIn : h.varnishOut
+      const record = {
+        materialId: a.payload.materialId === undefined ? prev?.materialId : a.payload.materialId ?? undefined,
+        layers: h.layersDone,
       }
+      if (isIn) h.varnishIn = record
+      else h.varnishOut = record
       if (h.layersDone < target) return
-      const chosen = (step === 'varnishIn' ? h.varnishIn : h.varnishOut)?.materialId
-      advanceHolder(s, h, { step, materialId: chosen ?? lastVarnish(s, step)?.materialId, layers: target }, a.payload.date, nanoid())
+      advanceHolder(s, h, { step, materialId: record.materialId ?? lastVarnish(s, step)?.materialId, layers: target }, a.payload.date, nanoid())
     },
 
     undoHolder(s, a: PayloadAction<{ id: string; date: string }>) {
