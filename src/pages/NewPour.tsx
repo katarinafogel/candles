@@ -3,11 +3,11 @@ import { useMemo, useState } from 'react'
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { StockHint } from '../components/StockHint'
-import { Check, Chips, DateInput, Empty, Field, FormActions, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
+import { Check, Chips, DateInput, Empty, Field, FormActions, Link, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { calcWax, fmt, round2 } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
 import { wickSchemeLabel } from '@workshop-core/lib/labels'
-import { capacityOf, materialOptions, moldOfCandle } from '@workshop-core/lib/selectors'
+import { capacityOf, dyeColorOf, materialOptions, moldOfCandle } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { WaxPart } from '@workshop-core/types'
@@ -81,18 +81,20 @@ export default function NewPour() {
   return (
     <>
       <PageHeader title="Создать свечи" back="/" />
-      <Section title="Свечи с приклеенным фитилём">
-        {!candidates.length && <Empty>Нет свечей с фитилём. Приклейте фитиль на подсвечниках с демпферами.</Empty>}
+      <Section title="Подсвечники">
+        {!candidates.length && <Empty>Нет подсвечников с приклеенным фитилём. Приклейте фитиль на подсвечниках с демпферами.</Empty>}
         <Stack gap="1">
           {candidates.map((c) => {
             const on = sel.includes(c.id)
             const m = moldOfCandle(d, c)
+            const h = c.holderId ? d.holders[c.holderId] : undefined
             return (
               <Flex key={c.id} align="center" gap="3" p="2" borderRadius="l2" bg={on ? 'emerald.subtle' : undefined}>
                 <Check checked={on} onChange={(v) => setSel(v ? [...sel, c.id] : sel.filter((x) => x !== c.id))} />
                 <Box flex="1">
                   <Text fontWeight={on ? 'semibold' : 'normal'}>
-                    {c.id} · {c.name || m?.name}
+                    {/* A new tab, so that reading the holder does not empty the half-filled pour. */}
+                    {h ? <Link to={`/holders/${h.id}`} newTab>{h.id}</Link> : <Link to={`/candles/${c.id}`} newTab>{c.id}</Link>} · {c.name || m?.name}
                   </Text>
                   <Text fontSize="xs" color="fg.muted">
                     {m?.waxCapacityG ?? '?'} г · {wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см
@@ -151,7 +153,16 @@ export default function NewPour() {
             <NumInput value={fPct} onChange={setFragrancePct} suffix="%" />
           </Field>
           <Field label="Краситель для воска">
-            <Select value={dyeId} onChange={(v) => setDyeId(v || undefined)} placeholder="— без красителя —" options={materialOptions(d, 'waxDye')} />
+            <Select
+              value={dyeId}
+              onChange={(v) => {
+                setDyeId(v || undefined)
+                // A dye carries its colour in its card — no need to type it twice.
+                if (!dyeColor) setDyeColor(dyeColorOf(d, v))
+              }}
+              placeholder="— без красителя —"
+              options={materialOptions(d, 'waxDye')}
+            />
           </Field>
           <Field label="% красителя (от воска)">
             <NumInput value={dyePct} onChange={setDyePct} suffix="%" />

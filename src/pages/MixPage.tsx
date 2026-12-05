@@ -95,7 +95,7 @@ export default function MixPage() {
             '—'
           )}
         </Row>
-        <MixRecipe mix={mix} />
+        <MixRecipe mix={mix} variant="table" />
       </Section>
 
       <Section

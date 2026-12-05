@@ -173,8 +173,6 @@ export type HolderStage =
   | 'done'
   | 'defect'
 
-export type VarnishKind = 'gloss' | 'liquidGlass' | 'matte' | 'wax'
-
 export interface Holder {
   id: string // P-0042
   moldId: string
@@ -182,14 +180,14 @@ export interface Holder {
   /** Added already made: it has no mix, and nothing was taken from stock for what came before. */
   premade?: boolean
   comment?: string
-  /** What the mold makes, copied at casting: only holders go on to dampers and a wick, the rest end at «done». */
+  /** What the mold makes, copied at casting: only holders get varnished inside, go on to dampers and a wick, the rest end at «done». */
   purpose: PlasterPurpose
   mix?: Omit<PlasterMix, 'holderIds' | 'moldIds' | 'id' | 'date'> // recipe snapshot
   dryStart: ISODate
   dryEnd?: ISODate
   varnishIn?: { materialId?: string; layers: number }
   painting?: { done: boolean; description: string; paintIds: string[] }
-  varnishOut?: { kind: VarnishKind; materialId?: string; layers: number }
+  varnishOut?: { materialId?: string; layers: number }
   dampers?: { materialId?: string; count: number }
   /** Varnish layers already put on at the current varnish stage (the leaves on the card). */
   layersDone?: number

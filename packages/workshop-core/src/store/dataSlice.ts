@@ -18,7 +18,6 @@ import type {
   Pour,
   Review,
   Settings,
-  VarnishKind,
   Wick,
   WickScheme,
 } from '../types'
@@ -131,7 +130,7 @@ export type HolderStepParams =
   | { step: 'dried'; dryEnd: string }
   | { step: 'varnishIn'; materialId?: string; layers: number }
   | { step: 'painted'; skip: boolean; description: string; paints: { materialId: string; qty: number }[] }
-  | { step: 'varnishOut'; kind: VarnishKind; materialId?: string; layers: number }
+  | { step: 'varnishOut'; materialId?: string; layers: number }
   | { step: 'dampers'; materialId?: string; count: number }
   | { step: 'done' }
   | {
@@ -156,7 +155,8 @@ const nextHolderStage = (h: Holder): HolderStage | undefined => {
     case 'drying':
       return 'dried'
     case 'dried':
-      return 'varnishIn'
+      // Only a holder gets varnished inside; a dish or a figurine goes straight to painting.
+      return h.purpose === 'holder' ? 'varnishIn' : 'painted'
     case 'varnishIn':
       return 'painted'
     case 'painted':
@@ -213,7 +213,7 @@ function advanceHolder(s: DataState, h: Holder, params: HolderStepParams, date: 
       if (!params.skip) consumption = params.paints.flatMap((p) => take(s, p.materialId, p.qty, date, eventId, hid))
       break
     case 'varnishOut':
-      h.varnishOut = { kind: params.kind, materialId: params.materialId, layers: params.layers }
+      h.varnishOut = { materialId: params.materialId, layers: params.layers }
       consumption = take(s, params.materialId, params.layers * s.settings.varnishMlPerLayer, date, eventId, hid)
       break
     case 'dampers':
@@ -249,14 +249,14 @@ function advanceHolder(s: DataState, h: Holder, params: HolderStepParams, date: 
 export const varnishTarget = (s: Pick<DataState, 'settings'>, step: 'varnishIn' | 'varnishOut') =>
   Math.max(1, (step === 'varnishIn' ? s.settings.varnishInLayers : s.settings.varnishOutLayers) || (step === 'varnishIn' ? 5 : 3))
 
-/** The varnish put on most recently at this stage, to reuse when a card's leaves finish the stage. */
-function lastVarnish(s: DataState, step: 'varnishIn' | 'varnishOut') {
-  let best: { date: string; materialId?: string; kind?: VarnishKind } | undefined
+/** The varnish used most recently at this stage, to reuse when a card's leaves finish the stage. */
+export function lastVarnish(s: DataState, step: 'varnishIn' | 'varnishOut') {
+  let best: { date: string; materialId?: string } | undefined
   for (const h of Object.values(s.holders))
     for (const e of h.history)
       if (e.stage === step && (!best || e.date > best.date)) {
-        const p = e.params as { materialId?: string; kind?: VarnishKind } | undefined
-        best = { date: e.date, materialId: p?.materialId, kind: p?.kind }
+        const p = e.params as { materialId?: string } | undefined
+        best = { date: e.date, materialId: p?.materialId }
       }
   return best
 }
@@ -483,24 +483,31 @@ const slice = createSlice({
       }
     },
 
-    /** Ticks varnish layers on a card; the last leaf finishes the stage with the varnish used last time. */
-    setVarnishLayers(s, a: PayloadAction<{ id: string; done: number; date: string }>) {
+    /**
+     * Marks varnish layers on a card. `materialId: null` means «asked, and no material is spent», a
+     * string means «asked, this varnish», and the field left out means a silent tick that keeps the
+     * answer the item already has. The leaf that reaches the norm closes the stage with this item's
+     * varnish, or, when it never named one, the last varnish of the journal.
+     */
+    setVarnishLayers(s, a: PayloadAction<{ id: string; done: number; date: string; materialId?: string | null }>) {
       const h = s.holders[a.payload.id]
       const step = h && nextHolderStage(h)
       if (!h || (step !== 'varnishIn' && step !== 'varnishOut')) return
       const target = varnishTarget(s, step)
       h.layersDone = Math.max(0, Math.min(target, a.payload.done))
+      const isIn = step === 'varnishIn'
+      const prev = isIn ? h.varnishIn : h.varnishOut
+      // A silent tick never invents an answer: the record appears only when the varnish was asked about.
+      if (a.payload.materialId !== undefined || prev !== undefined) {
+        const record = {
+          materialId: a.payload.materialId === undefined ? prev?.materialId : a.payload.materialId ?? undefined,
+          layers: h.layersDone,
+        }
+        if (isIn) h.varnishIn = record
+        else h.varnishOut = record
+      }
       if (h.layersDone < target) return
-      const last = lastVarnish(s, step)
-      advanceHolder(
-        s,
-        h,
-        step === 'varnishIn'
-          ? { step, materialId: last?.materialId, layers: target }
-          : { step, kind: last?.kind ?? 'gloss', materialId: last?.materialId, layers: target },
-        a.payload.date,
-        nanoid(),
-      )
+      advanceHolder(s, h, { step, materialId: (isIn ? h.varnishIn : h.varnishOut)?.materialId ?? lastVarnish(s, step)?.materialId, layers: target }, a.payload.date, nanoid())
     },
 
     undoHolder(s, a: PayloadAction<{ id: string; date: string }>) {

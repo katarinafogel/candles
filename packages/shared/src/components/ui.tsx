@@ -747,10 +747,11 @@ export function Empty({ children }: { children: ReactNode }) {
   )
 }
 
-export function Link({ to, children, state }: { to: string; children: ReactNode; state?: unknown }) {
+/** `newTab` opens the page in its own tab — for links out of a half-filled form, where leaving would cost the work. */
+export function Link({ to, children, state, newTab }: { to: string; children: ReactNode; state?: unknown; newTab?: boolean }) {
   return (
     <Box asChild color="emerald.300" _hover={{ textDecoration: 'underline' }}>
-      <RouterLink to={to} state={state}>{children}</RouterLink>
+      <RouterLink to={to} state={state} {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{children}</RouterLink>
     </Box>
   )
 }

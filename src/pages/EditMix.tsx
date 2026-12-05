@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Chips, DateInput, Empty, Field, FormActions, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { toIso, toLocal } from '@shared/lib/dates'
 import { fmt, round2 } from '@workshop-core/lib/calc'
-import { materialOptions } from '@workshop-core/lib/selectors'
+import { dyeColorOf, materialOptions } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { PlasterMix } from '@workshop-core/types'
@@ -115,7 +115,11 @@ function EditForm({ mix }: { mix: PlasterMix }) {
                       <Select
                         size="sm"
                         value={mat[r.key] ?? ''}
-                        onChange={(v) => setMat({ ...mat, [r.key]: v || undefined })}
+                        onChange={(v) => {
+                          setMat({ ...mat, [r.key]: v || undefined })
+                          // A dye carries its colour in its card — no need to type it twice.
+                          if (r.key === 'dye' && !dyeColor) setDyeColor(dyeColorOf(d, v))
+                        }}
                         placeholder="— не списывать —"
                         options={materialOptions(d, ...r.cats)}
                       />

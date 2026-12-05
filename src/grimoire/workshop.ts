@@ -49,6 +49,10 @@ export function itemState(d: DataState, link: WorkshopLink): ItemState {
     const h: Holder | undefined = d.holders[link.id]
     if (!h) return 'gone'
     if (h.stage === 'defect') return 'defect'
+    // A dish or a figurine is never varnished inside: such a step of an older quest counts as done
+    // once the item is past drying, so it cannot hang open forever.
+    if (h.purpose !== 'holder' && link.step === 'varnishIn')
+      return holderStageOrder.indexOf(h.stage) >= holderStageOrder.indexOf('painted') ? 'done' : 'open'
     return holderStageOrder.indexOf(h.stage) >= holderStageOrder.indexOf(link.step as Holder['stage']) ? 'done' : 'open'
   }
   const c: Candle | undefined = d.candles[link.id]

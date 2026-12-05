@@ -44,9 +44,9 @@ describe('dishes and figurines', () => {
     const date = '2026-10-26T10:00:00.000Z'
     for (const params of [
       { step: 'dried', dryEnd: date },
-      { step: 'varnishIn', layers: 1 },
+      // A dish skips the inner varnish: after drying it waits for painting.
       { step: 'painted', skip: true, description: '', paints: [] as { materialId: string; qty: number }[] },
-      { step: 'varnishOut', kind: 'gloss', layers: 1 },
+      { step: 'varnishOut', layers: 1 },
       { step: 'done' },
     ] as HolderStepParams[])
       s = reducer(s, actions.advanceHolders({ ids: [id], date, params }))
@@ -90,7 +90,7 @@ describe('holder flow', () => {
     s = reducer(s, actions.setVarnishLayers({ id, done: 5, date }))
     s = reducer(s, actions.advanceHolders({ ids: [id], date, params: { step: 'painted', skip: true, description: '', paints: [] } }))
     s = reducer(s, actions.setVarnishLayers({ id, done: 3, date }))
-    expect(s.holders[id]).toMatchObject({ stage: 'varnishOut', varnishOut: { kind: 'gloss', layers: 3 } })
+    expect(s.holders[id]).toMatchObject({ stage: 'varnishOut', varnishOut: { layers: 3 } })
     s = reducer(s, actions.advanceHolders({ ids: [id], date, params: { step: 'dampers', count: 3 } }))
     s = reducer(s, actions.advanceHolders({ ids: [id], date, params: { step: 'wicked', wick: { scheme: 'double05', lengthCm: 10 }, name: 'Горшочек' } }))
     const cid = s.holders[id].candleId!

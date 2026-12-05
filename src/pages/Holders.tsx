@@ -10,18 +10,20 @@ import { holderNextTitle, holderStageLabel, moldPurposeLabel, holderStageOrder, 
 import { byId } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData, useIsWitch } from '../store'
 import { FromWorkshopDialog } from '../components/grimoire/FromWorkshop'
-import { actions, nextHolderStage, varnishTarget } from '@workshop-core/store/dataSlice'
+import { actions, lastVarnish, nextHolderStage, varnishTarget } from '@workshop-core/store/dataSlice'
 import type { Holder, HolderStage } from '@workshop-core/types'
 import { useFollowStage } from '@workshop-core/lib/followStage'
 import { withUndo } from '../lib/undo'
 import { figureOf } from '../components/MoldIcons'
 
 /**
- * One leaf per varnish layer, for one item or a whole selection on the table together; ticking the
- * last one moves them to the next stage. Items that are ahead of the selection don't lose layers
- * when it catches up; only taking a layer back sets everyone to the same count.
+ * One leaf per varnish layer, for one item or a whole selection on the table together; the leaf that
+ * reaches the norm moves them to the next stage. The varnish is asked once: until an item has an
+ * answer, the first leaf opens the step form instead of ticking, and saving it marks the layers
+ * without spending stock — taking a layer back never asks. A leaf sets exactly the count it is given,
+ * so a selection ahead drops to it too: asking for 2 layers over 4 ticked ones has to apply.
  */
-function VarnishLeaves({ items, size = 18, onFinish }: { items: Holder[]; size?: number; onFinish?: () => void }) {
+function VarnishLeaves({ items, size = 18, onFinish, onAskVarnish }: { items: Holder[]; size?: number; onFinish?: () => void; onAskVarnish: (ask: VarnishAsk) => void }) {
   const d = useData()
   const dispatch = useAppDispatch()
   const step = nextHolderStage(items[0])
@@ -30,10 +32,19 @@ function VarnishLeaves({ items, size = 18, onFinish }: { items: Holder[]; size?:
   const counts = items.map((h) => h.layersDone ?? 0)
   const done = Math.min(...counts)
   const most = Math.max(...counts)
+  // The varnish is asked once: an unanswered item is asked when a layer is added, never when one is taken back.
+  const varnishOf = (h: Holder) => (step === 'varnishIn' ? h.varnishIn : h.varnishOut)
+  const known = items.every((h) => varnishOf(h) !== undefined)
   const set = (n: number, back: boolean) => {
     const date = new Date().toISOString()
+    if (!known && !back) {
+      const named = items.map((x) => varnishOf(x)?.materialId).find((x) => x)
+      onAskVarnish({ ids: items.map((x) => x.id), done: n, materialId: named ?? lastVarnish(d, step)?.materialId })
+      onFinish?.()
+      return
+    }
     const change = () => {
-      for (const h of items) dispatch(actions.setVarnishLayers({ id: h.id, done: back ? n : Math.max(h.layersDone ?? 0, n), date }))
+      for (const h of items) dispatch(actions.setVarnishLayers({ id: h.id, done: back ? n : Math.max(0, n), date }))
     }
     if (n < target) return change()
     const name = step === 'varnishIn' ? 'Лак внутри' : 'Лак снаружи'
@@ -65,6 +76,12 @@ function VarnishLeaves({ items, size = 18, onFinish }: { items: Holder[]; size?:
   )
 }
 
+interface VarnishAsk {
+  ids: string[]
+  done: number
+  materialId?: string
+}
+
 export default function Holders() {
   const d = useData()
   const dispatch = useAppDispatch()
@@ -76,6 +93,8 @@ export default function Holders() {
   const [toGrimoire, setToGrimoire] = useState(false)
   const witch = useIsWitch()
   const [dialog, setDialog] = useState<'next' | 'defect' | null>(null)
+  // A varnish leaf opens the step form instead of ticking: how many layers and which varnish.
+  const [askVarnish, setAskVarnish] = useState<VarnishAsk | null>(null)
 
   const all = byId(d.holders)
   const ofMold = all.filter((h) => !moldId || h.moldId === moldId)
@@ -184,7 +203,7 @@ export default function Holders() {
                 ) : (
                   nextHolderStage(h) && (
                     <>
-                      <VarnishLeaves items={[h]} />
+                      <VarnishLeaves items={[h]} onAskVarnish={setAskVarnish} />
                       <Button
                         {...arcanaButton}
                         onClick={() => {
@@ -234,7 +253,7 @@ export default function Holders() {
           >
             {layering && (
               <Box gridColumn="span 2">
-                <VarnishLeaves items={selected.map((i) => d.holders[i])} size={26} onFinish={() => setSel([])} />
+                <VarnishLeaves items={selected.map((i) => d.holders[i])} size={26} onFinish={() => setSel([])} onAskVarnish={setAskVarnish} />
               </Box>
             )}
             {allWicked ? (
@@ -269,6 +288,16 @@ export default function Holders() {
           ids={selected.length ? selected : sel}
           onClose={() => {
             setDialog(null)
+            setSel([])
+          }}
+        />
+      )}
+      {askVarnish && (
+        <HolderStepDialog
+          ids={askVarnish.ids}
+          prefill={{ layers: askVarnish.done, materialId: askVarnish.materialId }}
+          onClose={() => {
+            setAskVarnish(null)
             setSel([])
           }}
         />
