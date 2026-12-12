@@ -1,0 +1,74 @@
+.workshop-auth {
+  --auth-background: #1c2738;
+  --auth-card: #242d40;
+  --auth-text: #ede5d7;
+  --auth-muted: #b9bcc8;
+  --auth-accent: #c3a372;
+  background: var(--auth-background);
+  color: var(--auth-text);
+  font: 400 14px/17px Inter, system-ui, sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(32px, 11.667vh, 112px) 16px max(34px, env(safe-area-inset-bottom));
+}
+.workshop-auth__brand { display: grid; justify-items: center; }
+.workshop-auth__name { margin-top: 16px; font-size: 28px; line-height: 34px; font-weight: 600; }
+.workshop-auth__phases { margin-top: 10px; width: 208px; height: 28px; position: relative; }
+.workshop-auth__phases img { position: absolute; max-width: none; }
+.workshop-auth__phases img:first-child { top: 6px; left: 6.3px; }
+.workshop-auth__phases img:nth-child(2) { top: 2px; left: 92px; }
+.workshop-auth__phases img:last-child { top: 6px; right: 6.3px; transform: scaleX(-1); }
+.workshop-auth__card { width: min(100%, 480px); margin-top: 22px; padding: 32px clamp(20px, 6vw, 40px) 57px; border-radius: 10px; background: var(--auth-card); }
+.workshop-auth__card:has([name="confirmation"]) { padding-bottom: 47px; }
+.workshop-auth .workshop-auth__title { margin-bottom: 19px; font: 600 24px/29px Inter, system-ui, sans-serif; }
+.workshop-auth [data-part="root"][data-scope="field"] { gap: 8px; min-width: 0; }
+.workshop-auth [data-part="label"] { color: var(--auth-text); font: inherit; }
+.workshop-auth input {
+  height: 44px; min-width: 0; padding-inline: 11px; border: 1px solid var(--auth-muted); border-radius: 6px;
+  background: var(--auth-background); color: var(--auth-text); font: inherit;
+}
+.workshop-auth input::placeholder { color: var(--auth-text); opacity: 1; }
+.workshop-auth .workshop-auth__primary, .workshop-auth .workshop-auth__google {
+  height: 44px; width: 100%; border-radius: 6px; font: inherit; border: 0;
+}
+.workshop-auth .workshop-auth__primary { background: var(--auth-accent); color: #101625; }
+.workshop-auth .workshop-auth__google { background: #343e50; color: var(--auth-text); }
+.workshop-auth .workshop-auth__primary:hover, .workshop-auth .workshop-auth__google:hover { filter: brightness(1.08); }
+.workshop-auth :focus-visible { outline: 2px solid var(--auth-accent); outline-offset: 2px; }
+.workshop-auth input:focus {
+  border-color: var(--auth-accent);
+  outline: none;
+  box-shadow: none;
+}
+.workshop-auth__or { margin: 16px 0 14px; text-align: center; font-size: 13px; line-height: 16px; color: var(--auth-muted); }
+.workshop-auth__switch { margin-top: 18px; text-align: center; color: var(--auth-accent); }
+.workshop-auth__switch button { cursor: pointer; }
+.workshop-auth__switch button:hover, .workshop-auth__footer a:hover { text-decoration: underline; }
+.workshop-auth__message { margin-top: 16px; color: var(--auth-muted); }
+.workshop-auth__message--error { color: #ffb4aa; }
+.workshop-auth__footer { margin-top: auto; padding-top: 26px; font-size: 13px; line-height: 16px; color: var(--auth-muted); text-align: center; }
+@media (max-width: 480px) {
+  .workshop-auth__card, .workshop-auth__card:has([name="confirmation"]) { padding-bottom: 32px; }
+}
+.workshop-auth input[aria-invalid="true"] {
+  border-color: #d98f8f;
+  outline: none;
+  box-shadow: none;
+}
+.workshop-auth [data-scope="field"][data-part="error-text"] {
+  margin-top: -4px;
+  margin-bottom: 3px;
+  color: #d98f8f;
+  font: 400 12px/15px Inter, system-ui, sans-serif;
+}
+
+/* The browser owns the autofill background. Paint over it inside the input border. */
+.workshop-auth input:autofill,
+.workshop-auth input:-webkit-autofill {
+  box-shadow: inset 0 0 0 100px var(--auth-background);
+  -webkit-text-fill-color: var(--auth-text);
+  color: var(--auth-text);
+  caret-color: var(--auth-text);
+}
