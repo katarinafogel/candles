@@ -1,6 +1,7 @@
 import { Box, Button, Center, Container, Flex, Heading, IconButton, Input, Separator, Spinner, Stack, Text } from '@chakra-ui/react'
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState, type ReactNode } from 'react'
+import { WorkshopAuth } from './WorkshopAuth'
 import { FcGoogle } from 'react-icons/fc'
 import { APP, apps } from '../lib/apps'
 import { publicBase } from '../lib/config'
@@ -41,7 +42,7 @@ function Shell({ children }: { children: ReactNode }) {
   )
 }
 
-function Login() {
+function GrimoireLogin() {
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   const [email, setEmail] = useState('')
@@ -228,7 +229,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <Spinner color="emerald.400" size="lg" />
       </Center>
     )
-  if (!session) return <Login />
+  if (!session) return APP === 'workshop' ? <WorkshopAuth /> : <GrimoireLogin />
   if (!profile) return <Onboarding session={session} />
   return <>{children}</>
 }
