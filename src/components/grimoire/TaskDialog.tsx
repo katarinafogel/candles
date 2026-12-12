@@ -18,7 +18,6 @@ import { FrogIcon } from './Marks'
 import { usePlanGuard } from './PlanGuard'
 import { TaskFields, useFieldBlocks } from './TaskFields'
 import { WorkshopItems } from './WorkshopItems'
-import { NextStepOffer } from './FromWorkshop'
 import { useReorder } from './useReorder'
 
 type Mode = 'edit' | 'postpone' | 'spawn' | 'split' | 'partial' | 'wait' | 'block'
@@ -77,6 +76,18 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
     if (JSON.stringify(t) !== JSON.stringify(live)) dispatch(A.updateTask(edits()))
     f()
     onClose()
+  }
+
+  if (live.workshop || live.workshopStep) {
+    return (
+      <Modal open onClose={onClose} title={live.title}>
+        <Stack gap="3">
+          <Text>{statusLabel[live.status]}{live.doneDay && ` · ${humanDay(live.doneDay, today)}`}</Text>
+          {live.note && <Text whiteSpace="pre-wrap">{live.note}</Text>}
+          <WorkshopItems quest={live} onLeave={onClose} />
+        </Stack>
+      </Modal>
+    )
   }
 
   const footer =
@@ -291,8 +302,6 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
             </Box>
           )}
 
-          {live.workshopStep && <WorkshopItems quest={live} onLeave={onClose} />}
-          {live.workshopStep && live.status === 'done' && <NextStepOffer quest={live} />}
           <DeedMirror taskId={live.id} onGo={(to) => {
             onClose()
             navigate(to)
@@ -345,13 +354,8 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
             </Stack>
           )}
 
-          {!live.workshopStep && steps.length > 0 && <QuestSteps questId={live.id} today={today} />}
-          {!live.workshopStep && !live.habitId && !live.parentId && steps.length === 0 && <SaveAsSpell taskId={live.id} title={live.title} />}
-          {live.workshop && (
-            <Text fontSize="sm" color="fg.muted">
-              Пункт дела мастерской: отметится сам, когда {live.workshop.id} пройдёт этот шаг в мастерской.
-            </Text>
-          )}
+          {steps.length > 0 && <QuestSteps questId={live.id} today={today} />}
+          {!live.habitId && !live.parentId && steps.length === 0 && <SaveAsSpell taskId={live.id} title={live.title} />}
           {(chain.length > 0 || origin || parent) && (
             <Box fontSize="sm" color="fg.muted">
               {parent && <Text>Шаг квеста «{parent.title}»</Text>}

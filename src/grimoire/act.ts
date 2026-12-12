@@ -5,7 +5,6 @@ import { store, useAppSelector } from '../store'
 import { grimoireActions as A, today } from '@grimoire-core/store/grimoireSlice'
 import { isFrog } from '@grimoire-core/grimoire/frog'
 import { isHard } from '@grimoire-core/grimoire/mirrorStats'
-import { workshopRun } from '@grimoire-core/grimoire/workshopRun'
 import type { GrimoireState, Task } from '@grimoire-core/grimoire/types'
 
 const g = () => store.getState().grimoire
@@ -40,11 +39,7 @@ function praise(kind: 'done' | 'joy' | 'frog' | 'partial', level: GrimoireState[
 
 /** Closes a deed with its toast. */
 export function complete(t: Task, partial = false) {
-  // A workshop deed is done in the workshop: its step dialog opens, and the deed ticks itself after.
-  if (!partial && (t.workshop || t.workshopStep)) {
-    const items = t.workshop ? [t.workshop] : Object.values(g().tasks).filter((x) => x.parentId === t.id && x.workshop && x.status !== 'done' && x.status !== 'cancelled').map((x) => x.workshop!)
-    if (items.length) return workshopRun.ask({ kind: items[0].kind, step: items[0].step, ids: items.map((x) => x.id) })
-  }
+  if (t.workshop || t.workshopStep) return
   const { tone } = g().meta
   const { title, word } = praise(partial ? 'partial' : isFrog(t) ? 'frog' : t.type === 'joy' ? 'joy' : 'done', tone.praise)
   withUndo(title, () => store.dispatch(A.completeTask({ id: t.id, partial })), word || undefined)
@@ -65,7 +60,7 @@ export function start(t: Task) {
 export const asksEmotion = (t: Task, ask: GrimoireState['meta']['emotionAsk'] = 'hard') =>
   !t.habitId && (ask === 'all' || (ask === 'hard' && isHard(t)))
 
-export const reopen = (t: Task) => withUndo('Вернула в работу', () => store.dispatch(A.reopenTask({ id: t.id })))
+export const reopen = (t: Task) => t.workshop || t.workshopStep ? undefined : withUndo('Вернула в работу', () => store.dispatch(A.reopenTask({ id: t.id })))
 export const toBacklog = (ids: string[], title = 'В бэклоге') => withUndo(title, () => store.dispatch(A.toBacklog(ids)))
 /** Deletes a deed for good, with «Вернуть» in the toast while nothing else changed. */
 export const remove = (t: Task) => withUndo('Дело удалено', () => store.dispatch(A.deleteTask(t.id)), t.title, 'Вернуть')

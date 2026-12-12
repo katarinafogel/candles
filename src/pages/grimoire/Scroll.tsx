@@ -14,7 +14,6 @@ import { backlog, dayPlan, dayStars, deadlinesSoon, evenInNav, isBlocked, joysAh
 import type { Sabbat, Task } from '@grimoire-core/grimoire/types'
 import { isFullMoon, moonPhase, moonPhaseNames, sabbats, wheelNow } from '@grimoire-core/grimoire/wheel'
 import { upcomingDates } from '@grimoire-core/grimoire/people'
-import { WorkshopOffers } from '../../components/grimoire/FromWorkshop'
 import { MoonIcon } from '../../components/grimoire/MoonIcon'
 import { WheelPick } from '../../components/grimoire/WheelPick'
 import { sabbatTag, SabbatNoteDialog } from './Wheel'
@@ -350,7 +349,6 @@ export default function Scroll() {
       )}
 
       <ScrollTop today={today} />
-      <WorkshopOffers />
       <SimpleGrid columns={{ base: 1, md: 2 }} gap="3" mb="4">
         <Box {...edgeBlock}>
           <Text fontFamily="heading" fontSize="lg" color="ember.100" mb="1">
