@@ -55,6 +55,7 @@ const waxCats: MaterialCategory[] = ['wax', 'fragrance', 'waxDye']
 
 /** Spec 5.4: with no history yet, the threshold is based on the use for the most used mold. */
 export function fallbackUse(d: DataState, m: Material): number | undefined {
+  if (m.category === 'primer') return d.settings.primerMlPerLayer * d.settings.primerLayers || undefined
   const counts = new Map<string, number>()
   for (const h of Object.values(d.holders)) counts.set(h.moldId, (counts.get(h.moldId) ?? 0) + 1)
   const molds = Object.values(d.molds).filter((x) => !x.archived)
@@ -120,8 +121,6 @@ export function mixMatches(d: DataState, m: PlasterMix, query: string) {
 
 export const sortMixes = (list: PlasterMix[], dir: 'new' | 'old') =>
   [...list].sort((a, b) => (dir === 'new' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)))
-
-export const unreadReviews = (d: DataState) => Object.values(d.reviews).filter((r) => !r.read)
 
 export const orphanReviews = (d: DataState) => Object.values(d.reviews).filter((r) => !d.candles[r.candleId])
 

@@ -66,11 +66,11 @@ describe('cancelMix', () => {
 
   it('не трогает подсвечник, ушедший дальше, и оставляет его списания', () => {
     let s = reducer(base(), actions.createMix(mixPayload(['M-001', 'M-001'])))
-    // P-0001 прошёл сушку — его работа уже сделана; P-0002 ещё сохнет.
-    s = reducer(s, actions.advanceHolders({ ids: ['P-0001'], date: '2026-11-23T10:00:00.000Z', params: { step: 'dried', dryEnd: '2026-11-23T10:00:00.000Z' } }))
+    // P-0001 сохнет, P-0002 ещё в форме.
+    s = reducer(s, actions.advanceHolders({ ids: ['P-0001'], date: '2026-11-23T10:00:00.000Z', params: { step: 'drying' } }))
     s = reducer(s, actions.cancelMix({ id: 'G-0001', date: DATE }))
     expect(Object.keys(s.holders)).toEqual(['P-0001'])
-    expect(s.holders['P-0001'].stage).toBe('dried')
+    expect(s.holders['P-0001'].stage).toBe('drying')
     expect(s.holders['P-0001'].mixId).toBe('G-0001')
     expect(s.mixes['G-0001']).toBeUndefined()
     // Половина раствора ушла на тот подсвечник, который остался.

@@ -46,6 +46,7 @@ export interface Mold {
   waterVolumeMl: number
   waterPct: number
   waxCapacityG: number
+  allowHardware?: boolean
   defaultWick?: Wick
   fragrancePct: number
   dyePct?: number
@@ -64,6 +65,7 @@ export type MaterialCategory =
   | 'plasticizer'
   | 'defoamer'
   | 'plasterDye'
+  | 'primer'
   | 'varnishIn'
   | 'varnishOut'
   | 'paint'
@@ -123,6 +125,9 @@ export interface Consumption {
 }
 
 export interface StageEntry {
+  skipped?: boolean
+  auto?: boolean
+  eventId?: string
   stage: string
   date: ISODate
   params?: Record<string, unknown>
@@ -130,7 +135,7 @@ export interface StageEntry {
   consumption: Consumption[]
 }
 
-export type DefectReason = 'crack' | 'leak' | 'noLight' | 'tooStrong' | 'chip' | 'other'
+export type DefectReason = 'pour' | 'crack' | 'leak' | 'noLight' | 'tooStrong' | 'chip' | 'other'
 
 export interface Defect {
   stage: string
@@ -162,15 +167,23 @@ export interface PlasterMix {
 }
 
 export type HolderStage =
+  | 'cast'
   | 'drying'
   | 'dried'
-  | 'varnishIn'
+  | 'priming'
+  | 'primingDrying'
+  | 'primed'
+  | 'varnishingIn'
+  | 'varnishingInDrying'
+  | 'varnishedIn'
   | 'painted'
-  | 'varnishOut'
+  | 'varnishingOut'
+  | 'varnishingOutDrying'
+  | 'varnishedOut'
+  | 'hardware'
   | 'dampers'
-  | 'wicked'
-  | 'candle'
-  | 'done'
+  | 'ready'
+  | 'used'
   | 'defect'
 
 export interface Holder {
@@ -180,11 +193,16 @@ export interface Holder {
   /** Added already made: it has no mix, and nothing was taken from stock for what came before. */
   premade?: boolean
   comment?: string
-  /** What the mold makes, copied at casting: only holders get varnished inside, go on to dampers and a wick, the rest end at «done». */
+  /** Copied at casting and updated when correcting a mold before completion. */
   purpose: PlasterPurpose
   mix?: Omit<PlasterMix, 'holderIds' | 'moldIds' | 'id' | 'date'> // recipe snapshot
   dryStart: ISODate
   dryEnd?: ISODate
+  primer?: { materialId?: string; layers: number }
+  hardware?: { materialId?: string; count: number }
+  usedAt?: ISODate
+  useKind?: 'gift' | 'candle'
+  personId?: string
   varnishIn?: { materialId?: string; layers: number }
   painting?: { done: boolean; description: string; paintIds: string[] }
   varnishOut?: { materialId?: string; layers: number }
@@ -197,7 +215,7 @@ export interface Holder {
   candleId?: string
 }
 
-export type CandleStage = 'wicked' | 'curing' | 'decorated' | 'ready' | 'given' | 'defect'
+export type CandleStage = 'pending' | 'wicked' | 'curing' | 'decorated' | 'ready' | 'given' | 'defect'
 
 export interface DecorUse {
   decorId?: string
@@ -214,7 +232,7 @@ export interface Candle {
   premade?: boolean
   comment?: string
   name: string
-  wick: Wick
+  wick?: Wick
   pourId?: string
   decor: DecorUse[]
   instructionId?: string
@@ -334,6 +352,9 @@ export interface Settings {
   waxLossPct: number
   fragrancePct: number
   waxDyePct: number
+  primerLayers: number
+  primerMlPerLayer: number
+  coatingDryDays: number
   varnishMlPerLayer: number
   /** Layers of the inner and outer varnish: the leaves to tick on a card before it moves on. */
   varnishInLayers: number

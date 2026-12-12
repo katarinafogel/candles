@@ -41,7 +41,7 @@ describe('csv', () => {
 })
 
 describe('workflow', () => {
-  it('mix on two molds creates two holders, stages advance and undo returns materials', () => {
+  it('mix on two molds creates two holders, charges by actual layer count', () => {
     let s = reducer(initialData, actions.upsertMold({ name: 'Книжка', purpose: 'holder', copies: 1, waterVolumeMl: 250, waterPct: 35, waxCapacityG: 90, fragrancePct: 7, comment: '' }))
     s = reducer(s, actions.upsertMold({ name: 'Кит', purpose: 'holder', copies: 1, waterVolumeMl: 100, waterPct: 25, waxCapacityG: 50, fragrancePct: 7, comment: '' }))
     s = reducer(s, actions.upsertMaterial({ id: 'g', category: 'plaster', name: 'Гипс', maker: '', unit: 'g', review: '', initialQty: 1000 }))
@@ -52,11 +52,9 @@ describe('workflow', () => {
     expect(Object.keys(s.holders)).toEqual(['P-0001', 'P-0002'])
     const stock = (id: string) => s.materials[id].movements.reduce((a, m) => a + m.qty, 0)
     expect(stock('g')).toBeCloseTo(600)
-    s = reducer(s, actions.advanceHolders({ ids: ['P-0001', 'P-0002'], date: d, params: { step: 'dried', dryEnd: d } }))
-    s = reducer(s, actions.advanceHolders({ ids: ['P-0001', 'P-0002'], date: d, params: { step: 'varnishIn', materialId: 'v', layers: 2 } }))
+    const ids = Object.keys(s.holders)
+    for (const step of ['drying', 'dried', 'varnishingIn', 'varnishingInDrying'] as const)
+      s = reducer(s, actions.advanceHolders({ ids, date: d, params: { step, materialId: 'v', layers: 2 } }))
     expect(stock('v')).toBe(80)
-    s = reducer(s, actions.undoHolder({ id: 'P-0001', date: d }))
-    expect(s.holders['P-0001'].stage).toBe('dried')
-    expect(stock('v')).toBe(90)
   })
 })

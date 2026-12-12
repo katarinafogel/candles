@@ -60,17 +60,18 @@ describe('updateMix', () => {
     Object.keys(START).forEach((id, i) => expect(stock(s, id)).toBeCloseTo(stockBefore[i], 1))
   })
 
-  it('перенос даты двигает сушку у всех изделий, включая ушедших дальше', () => {
+  it('перенос даты не меняет дату распалубки', () => {
     let s = reducer(base(), actions.createMix(mixPayload(['M-001', 'M-002'])))
     const DRIED = '2026-11-23T10:00:00.000Z'
-    s = reducer(s, actions.advanceHolders({ ids: ['P-0001'], date: DRIED, params: { step: 'dried', dryEnd: DRIED } }))
+    s = reducer(s, actions.advanceHolders({ ids: ['P-0001'], date: DRIED, params: { step: 'drying' } }))
+    s = reducer(s, actions.advanceHolders({ ids: ['P-0001'], date: DRIED, params: { step: 'dried' } }))
     const NEW = '2026-11-18T08:00:00.000Z'
     const before = moves(s)
     s = reducer(s, actions.updateMix({ id: 'G-0001', patch: { date: NEW } }))
     expect(s.mixes['G-0001'].date).toBe(NEW)
     for (const hid of ['P-0001', 'P-0002']) {
-      expect(s.holders[hid].dryStart).toBe(NEW)
-      expect(s.holders[hid].history[0]).toMatchObject({ stage: 'drying', date: NEW })
+      expect(s.holders[hid].dryStart).toBe(hid === 'P-0001' ? DRIED : '')
+      expect(s.holders[hid].history[0]).toMatchObject({ stage: 'cast', date: NEW })
     }
     // конец сушки и дальнейшие этапы — уже случившиеся даты, не двигаем
     expect(s.holders['P-0001'].dryEnd).toBe(DRIED)
@@ -95,7 +96,7 @@ describe('addMixForms', () => {
     expect(s.holders['P-0004']).toBeUndefined()
     for (const hid of ['P-0002', 'P-0003']) {
       const h = s.holders[hid]
-      expect(h).toMatchObject({ mixId: 'G-0001', stage: 'drying', dryStart: DATE })
+      expect(h).toMatchObject({ mixId: 'G-0001', stage: 'cast', dryStart: '' })
       expect(h.history).toHaveLength(1)
       expect(h.history[0].consumption).toEqual([])
       expect(h.mix?.dye.color).toBe('терракота')
@@ -129,7 +130,7 @@ describe('removeMixForm', () => {
 
   it('не трогает изделие, ушедшее с сушки', () => {
     let s = reducer(base(), actions.createMix(mixPayload(['M-001', 'M-002'])))
-    s = reducer(s, actions.advanceHolders({ ids: ['P-0001'], date: '2026-11-23T10:00:00.000Z', params: { step: 'dried', dryEnd: '2026-11-23T10:00:00.000Z' } }))
+    s = reducer(s, actions.advanceHolders({ ids: ['P-0001'], date: '2026-11-23T10:00:00.000Z', params: { step: 'drying' } }))
     s = reducer(s, actions.removeMixForm({ id: 'P-0001' }))
     expect(s.holders['P-0001']).toBeTruthy()
     expect(s.mixes['G-0001'].holderIds).toEqual(['P-0001', 'P-0002'])

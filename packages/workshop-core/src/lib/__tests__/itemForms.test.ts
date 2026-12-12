@@ -6,6 +6,11 @@ import type { Candle, Holder, Pour } from '../../types'
 const date = '2026-11-01T10:00:00.000Z'
 
 describe('holder form', () => {
+  it('round-trips primer and hardware and keeps a pending candle without wick fields', () => {
+    const details = { primer: { materialId: 'p', layers: 2 }, hardware: { materialId: 'h', count: 3 } }
+    expect(formToHolder(holderToForm(details as Holder), 1.82)).toMatchObject(details)
+    expect(candleToForm({ decor: [], stage: 'pending' } as unknown as Candle).scheme).toBeUndefined()
+  })
   it('leaves empty sections out', () => {
     const r = formToHolder(emptyHolderForm(), 1.82)
     expect(r).toEqual({ comment: undefined, mix: undefined, varnishIn: undefined, painting: undefined, varnishOut: undefined, dampers: undefined })
@@ -51,9 +56,9 @@ describe('adding and editing', () => {
     expect(s.materials).toEqual(base.materials)
   })
   it('a ready candle that was already given goes back to ready', () => {
-    const s = add({ burnedBySelf: true, givenAt: date })
-    expect(s.candles['S-0001']).toMatchObject({ stage: 'given', burnedBySelf: true, givenAt: date })
-    expect(reducer(s, actions.undoCandle({ id: 'S-0001', date })).candles['S-0001'].stage).toBe('ready')
+    const s = add({ burnedBySelf: false, givenAt: date })
+    expect(s.candles['S-0001']).toMatchObject({ stage: 'given', burnedBySelf: false, givenAt: date })
+    expect(reducer(s, actions.undoGift({ id: 'S-0001', date })).candles['S-0001'].stage).toBe('ready')
   })
   it('editing changes the record, not the stage or stock', () => {
     const s = add()
@@ -63,7 +68,7 @@ describe('adding and editing', () => {
     expect(e.pours['W-0001'].candleIds).toHaveLength(2)
     expect(e.materials).toBe(s.materials)
     const h = reducer(s, actions.editHolder({ id: 'P-0001', details: { comment: 'y' } }))
-    expect(h.holders['P-0001']).toMatchObject({ comment: 'y', stage: 'candle' })
+    expect(h.holders['P-0001']).toMatchObject({ comment: 'y', stage: 'used' })
   })
   it('a ready candle with no pour gets one when the wax becomes known', () => {
     const s = reducer(base, actions.addReadyCandles({ items: [{ moldId: 'M-002', count: 1 }], date, name: '', decor: [], holder: {} }))

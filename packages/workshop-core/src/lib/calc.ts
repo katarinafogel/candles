@@ -85,11 +85,6 @@ export function thresholdOf(m: Material, fallback?: number): number | undefined 
   return fallback != null ? round2(fallback * 3) : undefined
 }
 
-export function avgUse(m: Material): number | undefined {
-  const ev = useEvents(m).slice(-5)
-  return ev.length ? ev.reduce((a, b) => a + b, 0) / ev.length : undefined
-}
-
 export function isLow(m: Material, fallback?: number) {
   const t = thresholdOf(m, fallback)
   return t != null && stockOf(m) < t
@@ -141,7 +136,7 @@ export function candleCost(data: DataState, candleId: string): Cost {
   if (!c) return { total: 0, complete: false }
   const items: Consumption[] = c.history.flatMap((h) => h.consumption)
   const h = c.holderId ? data.holders[c.holderId] : undefined
-  if (h) items.push(...h.history.flatMap((e) => e.consumption))
+  if (h) items.push(...h.history.flatMap((e) => e.skipped ? [] : e.consumption))
   const cost = costOf(data, items)
   // What went into a ready-made item before it was added is not known.
   return c.premade || h?.premade ? { ...cost, complete: false } : cost
