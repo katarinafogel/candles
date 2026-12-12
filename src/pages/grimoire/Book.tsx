@@ -7,7 +7,6 @@ import { cardColumns, TaskCard } from '../../components/grimoire/TaskCard'
 import { useTaskPick } from '../../components/grimoire/useTaskPick'
 import { Chips, Empty, PageHeader, Select } from '@shared/components/ui'
 import { SpellsDialog } from '../../components/grimoire/Spells'
-import { FromWorkshopDialog } from '../../components/grimoire/FromWorkshop'
 import { useToday } from '../../grimoire/act'
 import { allTags, backlog, isBlocked, isOpenTask, isStuck, isWaiting, words } from '@grimoire-core/grimoire/selectors'
 import type { Task } from '@grimoire-core/grimoire/types'
@@ -42,7 +41,6 @@ export default function Book() {
   const view = (params.get('v') as View) || 'backlog'
   const [q, setQ] = useState('')
   const [spells, setSpells] = useState(false)
-  const [fromWorkshop, setFromWorkshop] = useState(false)
   const [tags, setTags] = useState<string[]>([])
   const [sort, setSort] = useState<Sort>('due')
   const w = words(g.meta)
@@ -88,15 +86,11 @@ export default function Book() {
     <>
       <PageHeader title={w.book}>
         {picking.button}
-        <Button size="sm" variant="outline" onClick={() => setFromWorkshop(true)}>
-          Из мастерской
-        </Button>
         <Button size="sm" variant="outline" onClick={() => setSpells(true)}>
           {w.spells}
         </Button>
       </PageHeader>
       {spells && <SpellsDialog onClose={() => setSpells(false)} />}
-      {fromWorkshop && <FromWorkshopDialog onClose={() => setFromWorkshop(false)} />}
       <Tabs.Root value={view} onValueChange={(e) => setParams(e.value === 'backlog' ? {} : { v: e.value }, { replace: true })} variant="line" size="sm" mb="3">
         <Tabs.List overflowX="auto" overflowY="hidden">
           {views.map((v) => (

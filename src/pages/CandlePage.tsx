@@ -1,4 +1,4 @@
-import { Box, Button, Flex, HStack, Input, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, HStack, Stack, Text } from '@chakra-ui/react'
 import { nanoid } from '@reduxjs/toolkit'
 import { useState } from 'react'
 import { LuCheck, LuGift, LuPencil, LuPlus, LuQrCode, LuSparkles, LuTrash2, LuTriangleAlert, LuUndo2 } from 'react-icons/lu'
@@ -14,10 +14,11 @@ import { candleStageLabel, decorKindLabel, defectReasonLabel, holderStageLabel, 
 import { moldOfCandle, reviewsOf } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
+import { canCancelCandle, canUndoGift } from '@workshop-core/lib/workflow'
 import type { ReviewAnswers } from '@workshop-core/types'
 import { MixRecipe } from '../components/MixRecipe'
 import { ReadyDialog } from './Candles'
-import { withUndo } from '../lib/undo'
+import { CandleWickDialog } from '../components/CandleWickDialog'
 
 export function GiveDialog({ ids, onClose, onDone }: { ids: string[]; onClose: () => void; onDone: () => void }) {
   const d = useData()
@@ -37,7 +38,7 @@ export function GiveDialog({ ids, onClose, onDone }: { ids: string[]; onClose: (
             Отмена
           </Button>
           <Button
-            disabled={!self && !personId && !newName.trim()}
+            disabled={!date || (!self && !personId && !newName.trim())}
             onClick={() => {
               let pid = personId || undefined
               if (!self && !pid && newName.trim()) {
@@ -45,19 +46,12 @@ export function GiveDialog({ ids, onClose, onDone }: { ids: string[]; onClose: (
                 dispatch(actions.upsertPerson({ id: pid, name: newName.trim(), contact: '', notes: '' }))
               }
               const iso = toIso(date)
-              withUndo(
-                'candle',
+              dispatch(actions.advanceCandles({
                 ids,
-                () =>
-                  dispatch(
-                    actions.advanceCandles({
-                      ids,
-                      date: iso,
-                      params: { step: 'given', personId: self ? undefined : pid, burnedBySelf: self, givenAt: iso },
-                    }),
-                  ),
-                ids.length > 1 ? `Свечи выданы: ${ids.length} — распечатайте QR` : 'Свеча выдана — распечатайте QR',
-              )
+                date: iso,
+                params: { step: 'given', personId: self ? undefined : pid, burnedBySelf: self, givenAt: iso },
+              }))
+              notify(self ? 'Отмечено «Сожгла сама»' : 'Подарок сохранён')
               onDone()
             }}
           >
@@ -129,7 +123,7 @@ export default function CandlePage() {
   const d = useData()
   const dispatch = useAppDispatch()
   const nav = useNavigate()
-  const [dialog, setDialog] = useState<'decor' | 'ready' | 'give' | 'defect' | 'qr' | 'review' | null>(null)
+  const [dialog, setDialog] = useState<'wick' | 'cancel' | 'decor' | 'ready' | 'give' | 'defect' | 'qr' | 'review' | null>(null)
   const c = d.candles[id]
   if (!c) return <Empty>Свеча {id} не найдена</Empty>
   const h = c.holderId ? d.holders[c.holderId] : undefined
@@ -140,10 +134,13 @@ export default function CandlePage() {
   const mat = (mid?: string) => (mid ? d.materials[mid]?.name ?? '—' : '—')
   const person = c.personId ? d.people[c.personId] : undefined
   const close = () => setDialog(null)
+  const cancellable = canCancelCandle(d, c) && (!h || h.candleId === id)
 
   return (
     <>
       <PageHeader title={`${c.id} · ${c.name || mold?.name || ''}`} back="/candles">
+        {c.stage === 'pending' && <Button size="sm" onClick={() => setDialog('wick')}>Приклеить фитиль</Button>}
+        {c.stage === 'wicked' && <Button asChild size="sm"><RouterLink to={`/pours/new?ids=${id}`}>Залить</RouterLink></Button>}
         {c.stage === 'curing' && (
           <Button size="sm" onClick={() => setDialog('decor')}>
             <LuSparkles /> Украсить
@@ -162,23 +159,19 @@ export default function CandlePage() {
         <Button size="sm" variant="outline" onClick={() => setDialog('qr')}>
           <LuQrCode /> QR
         </Button>
-        {!(c.premade && c.history.length === 1) && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              const msg =
-                c.history.length === 1
-                  ? c.holderId
-                    ? 'Отклеить фитиль? Свеча удалится, подсвечник вернётся к этапу «Демпферы».'
-                    : 'Удалить эту формовую свечу? Фитиль вернётся на склад.'
-                  : 'Вернуть на этап назад? Материалы этого этапа вернутся на склад.'
-              if (!(await confirmAction(msg))) return
-              dispatch(actions.undoCandle({ id, date: new Date().toISOString() }))
-              notify('Возвращено на этап назад')
-            }}
-          >
-            <LuUndo2 /> Назад
+        {cancellable && (
+          <Button size="sm" variant="outline" onClick={() => setDialog('cancel')}>
+            <LuUndo2 /> Отменить создание
+          </Button>
+        )}
+        {canUndoGift(c) && (
+          <Button size="sm" variant="outline" onClick={() => dispatch(actions.undoGift({ id, date: new Date().toISOString() }))}>
+            <LuUndo2 /> Отменить дарение
+          </Button>
+        )}
+        {c.stage === 'defect' && (
+          <Button size="sm" variant="outline" onClick={() => dispatch(actions.undoDefect({ kind: 'candle', id, date: new Date().toISOString() }))}>
+            <LuUndo2 /> Отменить брак
           </Button>
         )}
         {c.stage !== 'defect' && (
@@ -237,7 +230,7 @@ export default function CandlePage() {
           )}
         </Row>
         <Row label="Фитиль">
-          {wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см
+          {c.wick ? <>{wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см</> : '—'}
         </Row>
         <Row label="Дозревание">
           {c.pouredAt ? `${fmtDate(c.pouredAt)} → ${c.readyAt ? fmtDate(c.readyAt) : 'дозревает'}` : '—'}
@@ -338,6 +331,35 @@ export default function CandlePage() {
         <History entries={c.history} labels={candleStageLabel} />
       </Section>
 
+      {dialog === 'wick' && <CandleWickDialog ids={[id]} onClose={close} />}
+      {dialog === 'cancel' && (
+        <Modal
+          open
+          onClose={close}
+          title="Отменить создание свечи?"
+          footer={
+            <Flex gap="2" wrap="wrap">
+              <Button variant="ghost" onClick={close}>Оставить свечу</Button>
+              <Button
+                colorPalette="red"
+                disabled={!cancellable}
+                onClick={() => {
+                  dispatch(actions.cancelCandle({ id, date: new Date().toISOString() }))
+                  nav('/candles', { replace: true })
+                  notify('Создание свечи отменено')
+                }}
+              >
+                Отменить создание
+              </Button>
+            </Flex>
+          }
+        >
+          <Text>
+            Свеча {id} исчезнет. Списанные на неё материалы вернутся на склад.
+            {c.holderId && ' Подсвечник снова будет готов, без фитиля.'} Остальные свечи партии сохранятся.
+          </Text>
+        </Modal>
+      )}
       {dialog === 'decor' && <DecorateDialog ids={[id]} onClose={close} />}
       {dialog === 'ready' && <ReadyDialog ids={[id]} onClose={close} />}
       {dialog === 'defect' && <DefectDialog kind="candle" ids={[id]} onClose={close} />}

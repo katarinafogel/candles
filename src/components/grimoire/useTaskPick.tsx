@@ -9,7 +9,8 @@ import { useAppDispatch } from '../../store'
 import { grimoireActions as A } from '@grimoire-core/store/grimoireSlice'
 import { confirmAction } from '@shared/components/ui'
 
-export function useTaskPick(list: Task[]) {
+export function useTaskPick(tasks: Task[]) {
+  const list = tasks.filter((t) => !t.workshop && !t.workshopStep)
   const dispatch = useAppDispatch()
   const [on, setOn] = useState(false)
   const [ids, setIds] = useState<string[]>([])
@@ -37,7 +38,7 @@ export function useTaskPick(list: Task[]) {
   }
 
   /** For a TaskCard: undefined outside the mode. */
-  const pick = (t: Task) => (on ? { on: ids.includes(t.id), toggle } : undefined)
+  const pick = (t: Task) => (on && !t.workshop && !t.workshopStep ? { on: ids.includes(t.id), toggle } : undefined)
 
   const button = (
     <Button size="sm" variant={on ? 'solid' : 'outline'} onClick={() => (on ? stop() : setOn(true))}>

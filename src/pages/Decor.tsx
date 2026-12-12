@@ -1,7 +1,6 @@
 import { Badge, Box, Button, Flex, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { LuPlus } from 'react-icons/lu'
-import { StockHint } from '../components/StockHint'
 import { Chips, DateInput, Empty, Field, Modal, notify, NumInput, PageHeader, Select, TextArea, TextInput } from '@shared/components/ui'
 import { fmt, fmtDate } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
@@ -75,7 +74,6 @@ function NewBatch({ onClose }: { onClose: () => void }) {
             <SimpleGrid columns={2} gap="3">
               <Field label="Воск">
                 <Select value={waxMaterialId} onChange={(v) => setWax(v || undefined)} placeholder="—" options={materialOptions(d, 'wax')} />
-                <StockHint materialId={waxMaterialId} need={waxG ?? 0} />
               </Field>
               <Field label="Сколько воска">
                 <NumInput value={waxG} onChange={setWaxG} suffix="г" />

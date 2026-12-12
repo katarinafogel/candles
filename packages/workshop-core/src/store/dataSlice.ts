@@ -22,9 +22,11 @@ import type {
   WickScheme,
 } from '../types'
 import type { HolderDetails, PourDetails } from '../lib/itemForms'
+import { applicableStages, canCancelCandle, canMakeCandle, canUndoGift, coatingOf, dryingProgress, holderOptions, interveningStages, varnishTarget } from '../lib/workflow'
+export * from '../lib/workflow'
 import { isPlaster } from '../lib/labels'
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export const defaultSettings: Settings = {
   plasterDensity: 1.82,
@@ -39,7 +41,10 @@ export const defaultSettings: Settings = {
   varnishMlPerLayer: 5,
   varnishInLayers: 5,
   varnishOutLayers: 3,
-  dryDays: 3,
+  primerLayers: 2,
+  primerMlPerLayer: 0,
+  coatingDryDays: 1,
+  dryDays: 5,
   cureDays: 14,
   publicUrl: '',
 }
@@ -90,7 +95,7 @@ function take(
   eventId: string,
   ref: string,
 ): Consumption[] {
-  if (!materialId || !qty) return []
+  if (!materialId || !(qty > 0)) return []
   const m = s.materials[materialId]
   if (!m) return []
   m.movements.push({ id: nanoid(), date, qty: -qty, kind: 'use', eventId, ref })
@@ -126,55 +131,32 @@ export interface MixPayload {
   mix: Omit<PlasterMix, 'id' | 'date' | 'moldIds' | 'holderIds'>
 }
 
-export type HolderStepParams =
-  | { step: 'dried'; dryEnd: string }
-  | { step: 'varnishIn'; materialId?: string; layers: number }
-  | { step: 'painted'; skip: boolean; description: string; paints: { materialId: string; qty: number }[] }
-  | { step: 'varnishOut'; materialId?: string; layers: number }
-  | { step: 'dampers'; materialId?: string; count: number }
-  | { step: 'done' }
-  | {
-      step: 'wicked'
-      wick: Wick
-      materialId?: string
-      name: string
-      instructionId?: string
-    }
+export interface HolderStepParams {
+  step: HolderStage
+  materialId?: string
+  layers?: number
+  count?: number
+  description?: string
+  paints?: { materialId: string; qty: number }[]
+  useKind?: 'gift' | 'candle'
+  personId?: string
+  name?: string
+  instructionId?: string
+}
 
 export interface PourPayload {
   pour: Omit<Pour, 'id'>
 }
 
 export type CandleStepParams =
+  | { step: 'wicked'; wick: Wick; materialId: string }
   | { step: 'decorated'; decor: DecorUse[] }
   | { step: 'ready'; readyAt: string }
   | { step: 'given'; personId?: string; burnedBySelf: boolean; givenAt: string }
 
-const nextHolderStage = (h: Holder): HolderStage | undefined => {
-  switch (h.stage) {
-    case 'drying':
-      return 'dried'
-    case 'dried':
-      // Only a holder gets varnished inside; a dish or a figurine goes straight to painting.
-      return h.purpose === 'holder' ? 'varnishIn' : 'painted'
-    case 'varnishIn':
-      return 'painted'
-    case 'painted':
-      return 'varnishOut'
-    case 'varnishOut':
-      return h.purpose === 'holder' ? 'dampers' : 'done'
-    case 'dampers':
-      return h.purpose === 'holder' ? 'wicked' : undefined
-    default:
-      return undefined
-  }
-}
-
-export { nextHolderStage }
-
 function newCandle(
   s: DataState,
-  p: { holderId?: string; moldId?: string; name: string; wick: Wick; instructionId?: string },
+  p: { holderId?: string; moldId?: string; name: string; wick?: Wick; instructionId?: string },
 ): Candle {
   const id = nextId(s, 'S')
   const c: Candle = {
@@ -185,84 +167,72 @@ function newCandle(
     wick: p.wick,
     decor: [],
     instructionId: p.instructionId,
-    stage: 'wicked',
+    stage: 'pending',
     history: [],
   }
   s.candles[id] = c
   return c
 }
 
-function advanceHolder(s: DataState, h: Holder, params: HolderStepParams, date: string, eventId: string, comment?: string) {
-  const hid = h.id
+function advanceHolder(s: DataState, h: Holder, params: HolderStepParams, date: string, eventId: string, skip: boolean, comment?: string) {
+  const { step, materialId } = params
   let consumption: Consumption[] = []
-  const stored: Record<string, unknown> = {}
-  switch (params.step) {
-    case 'dried':
-      h.dryEnd = params.dryEnd
-      break
-    case 'varnishIn':
-      h.varnishIn = { materialId: params.materialId, layers: params.layers }
-      consumption = take(s, params.materialId, params.layers * s.settings.varnishMlPerLayer, date, eventId, hid)
-      break
-    case 'painted':
-      h.painting = {
-        done: !params.skip,
-        description: params.skip ? '' : params.description,
-        paintIds: params.skip ? [] : params.paints.map((p) => p.materialId),
-      }
-      if (!params.skip) consumption = params.paints.flatMap((p) => take(s, p.materialId, p.qty, date, eventId, hid))
-      break
-    case 'varnishOut':
-      h.varnishOut = { materialId: params.materialId, layers: params.layers }
-      consumption = take(s, params.materialId, params.layers * s.settings.varnishMlPerLayer, date, eventId, hid)
-      break
-    case 'dampers':
-      h.dampers = { materialId: params.materialId, count: params.count }
-      consumption = take(s, params.materialId, params.count, date, eventId, hid)
-      break
-    case 'done':
-      break
-    case 'wicked': {
-      const c = newCandle(s, {
-        holderId: hid,
-        name: params.name,
-        wick: params.wick,
-        instructionId: params.instructionId,
-      })
-      c.history.push({
-        stage: 'wicked',
-        date,
-        consumption: take(s, params.materialId, params.wick.lengthCm * 2, date, eventId, c.id),
-        params: { wick: params.wick },
-      })
+  const stored: Record<string, unknown> = { ...params }
+  const current = coatingOf(h.stage)
+  const entering = coatingOf(step)
+  if (skip) {
+    const previous = [...h.history].reverse().find(e => e.stage === h.stage && !e.params?.undoDefect)
+    if (previous && !previous.skipped) {
+      giveBack(s, previous.consumption, date, h.id)
+      previous.skipped = true
+    }
+    if (current) delete h[current]
+    if (h.stage === 'painted') delete h.painting
+    if (h.stage === 'hardware' || h.stage === 'dampers') delete h[h.stage]
+  }
+  for (const stage of interveningStages(s, h, step, skip)) {
+    if (stage === h.stage && h.history.some(e => e.stage === stage && e.skipped)) continue
+    h.history.push({ stage, date, eventId, skipped: true, consumption: [] })
+  }
+  if (current && !skip) {
+    const layers = Math.max(0, params.layers ?? h.layersDone ?? h[current]?.layers ?? 0)
+    const id = materialId ?? h[current]?.materialId
+    h[current] = { materialId: id, layers }
+    Object.assign(stored, h[current])
+    const ml = current === 'primer' ? s.settings.primerMlPerLayer : s.settings.varnishMlPerLayer
+    consumption = take(s, id, layers * ml, date, eventId, h.id)
+  }
+  delete h.layersDone
+  if (entering) {
+    h[entering] = { materialId, layers: 0 }
+    h.layersDone = 0
+  } else if (step === 'drying') h.dryStart = date
+  else if (step === 'dried') h.dryEnd = date
+  else if (step === 'painted') {
+    const paints = params.paints ?? []
+    h.painting = { done: true, description: params.description ?? '', paintIds: paints.map(p => p.materialId) }
+    consumption = paints.flatMap(p => take(s, p.materialId, p.qty, date, eventId, h.id))
+  } else if (step === 'hardware' || step === 'dampers') {
+    const count = params.count ?? (step === 'hardware' ? 1 : 0)
+    h[step] = { count, materialId }
+    stored.count = count
+    consumption = take(s, materialId, count, date, eventId, h.id)
+  } else if (step === 'used') {
+    h.usedAt = date
+    h.useKind = params.useKind
+    if (params.useKind === 'gift') h.personId = params.personId
+    else {
+      const c = newCandle(s, { holderId: h.id, name: params.name || s.molds[h.moldId]?.name || h.id, instructionId: params.instructionId })
+      c.history.push({ stage: 'pending', date, eventId, consumption: [], params: { holderId: h.id }, comment })
       h.candleId = c.id
       stored.candleId = c.id
-      break
     }
   }
-  h.layersDone = undefined
-  h.stage = params.step
-  h.history.push({ stage: params.step, date, params: { ...params, ...stored }, comment, consumption })
+  h.stage = step
+  h.history.push({ stage: step, date, eventId, params: stored, comment, consumption })
 }
 
-/** How many varnish layers a stage takes. */
-export const varnishTarget = (s: Pick<DataState, 'settings'>, step: 'varnishIn' | 'varnishOut') =>
-  Math.max(1, (step === 'varnishIn' ? s.settings.varnishInLayers : s.settings.varnishOutLayers) || (step === 'varnishIn' ? 5 : 3))
-
-/** The varnish used most recently at this stage, to reuse when a card's leaves finish the stage. */
-export function lastVarnish(s: DataState, step: 'varnishIn' | 'varnishOut') {
-  let best: { date: string; materialId?: string } | undefined
-  for (const h of Object.values(s.holders))
-    for (const e of h.history)
-      if (e.stage === step && (!best || e.date > best.date)) {
-        const p = e.params as { materialId?: string } | undefined
-        best = { date: e.date, materialId: p?.materialId }
-      }
-  return best
-}
-
-/** A cast nobody has touched since it came off the mold — the state a form may still leave the mix in. */
-export const untouchedCast = (h: Holder) => h.stage === 'drying' && h.history.length === 1
+export const untouchedCast = (h: Holder) => h.stage === 'cast' && h.history.length === 1
 
 /** What each holder of a mix keeps as its copy of the recipe; the id, the date and the lists stay on the mix. */
 const recipeOf = ({ id: _id, date: _date, moldIds: _molds, holderIds: _holders, ...recipe }: PlasterMix): Holder['mix'] => recipe
@@ -294,11 +264,11 @@ const slice = createSlice({
     upsertMold(s, a: PayloadAction<Omit<Mold, 'id'> & { id?: string }>) {
       const id = a.payload.id ?? nextId(s, 'M')
       s.molds[id] = { ...a.payload, id }
-      // A corrected type also applies to casts that have not passed the outer varnish yet.
+      // Keep the purpose of finished pieces.
       const p = a.payload.purpose
       if (isPlaster(p))
         for (const h of Object.values(s.holders))
-          if (h.moldId === id && h.purpose !== p && ['drying', 'dried', 'varnishIn', 'painted', 'varnishOut'].includes(h.stage))
+          if (h.moldId === id && h.purpose !== p && !['ready', 'used'].includes(h.defect?.stage ?? h.stage))
             h.purpose = p
     },
 
@@ -394,9 +364,9 @@ const slice = createSlice({
           mixId: id,
           purpose: isPlaster(mold.purpose) ? mold.purpose : 'holder',
           mix,
-          dryStart: date,
-          stage: 'drying',
-          history: [{ stage: 'drying', date, consumption, params: { mixId: id } }],
+          dryStart: '',
+          stage: 'cast',
+          history: [{ stage: 'cast', date, consumption, eventId: id, params: { mixId: id } }],
         }
         holderIds.push(hid)
       }
@@ -422,8 +392,7 @@ const slice = createSlice({
 
     /**
      * Corrects a saved mix: the journal only, stock movements stay as they were. Holders carry a
-     * copy of the recipe, so the snapshot travels with every edit; a moved mix date takes the
-     * drying start with it for all its casts, even those long since past the drying stage.
+     * copy of the recipe, so the snapshot travels with every edit; demolding is dated separately.
      */
     updateMix(s, a: PayloadAction<{ id: string; patch: Partial<Omit<PlasterMix, 'id' | 'moldIds' | 'holderIds'>> }>) {
       const mix = s.mixes[a.payload.id]
@@ -436,9 +405,8 @@ const slice = createSlice({
         if (!h) continue
         h.mix = recipe
         if (!date) continue
-        h.dryStart = date
         for (const e of h.history)
-          if (e.stage === 'drying' && (e.params as { mixId?: string } | undefined)?.mixId === mix.id) e.date = date
+          if (e.stage === 'cast' && (e.params as { mixId?: string } | undefined)?.mixId === mix.id) e.date = date
       }
     },
 
@@ -457,9 +425,9 @@ const slice = createSlice({
           mixId: mix.id,
           purpose: isPlaster(mold.purpose) ? mold.purpose : 'holder',
           mix: recipe,
-          dryStart: mix.date,
-          stage: 'drying',
-          history: [{ stage: 'drying', date: mix.date, consumption: [], params: { mixId: mix.id } }],
+          dryStart: '',
+          stage: 'cast',
+          history: [{ stage: 'cast', date: mix.date, consumption: [], params: { mixId: mix.id } }],
         }
         mix.moldIds.push(moldId)
         mix.holderIds.push(hid)
@@ -474,70 +442,48 @@ const slice = createSlice({
       delete s.holders[h.id]
     },
 
-    advanceHolders(s, a: PayloadAction<{ ids: string[]; date: string; params: HolderStepParams; comment?: string }>) {
-      const { ids, date, params, comment } = a.payload
+    advanceHolders(s, a: PayloadAction<{ ids: string[]; date: string; params: HolderStepParams; comment?: string; skip?: boolean }>) {
+      const { ids, date, params, comment, skip = false } = a.payload
+      const hs = [...new Set(ids)].map(id => s.holders[id])
+      if (!holderOptions(s, hs, skip).includes(params.step)) return
+      if (params.step === 'used') {
+        if (params.useKind === 'gift' ? !params.personId : params.useKind !== 'candle' || !hs.every(h => canMakeCandle(s, h))) return
+      }
+      if (params.step === 'hardware' && params.materialId) {
+        const m = s.materials[params.materialId]
+        if (m?.category !== 'decor' || m.unit !== 'pcs') return
+      }
       const eventId = nanoid()
-      for (const hid of ids) {
-        const h = s.holders[hid]
-        if (h && nextHolderStage(h) === params.step) advanceHolder(s, h, params, date, eventId, comment)
+      for (const h of hs) advanceHolder(s, h, params, date, eventId, skip, comment)
+    },
+
+    settleDrying(s, a: PayloadAction<{ now: string }>) {
+      const now = new Date(a.payload.now)
+      for (const h of Object.values(s.holders)) {
+        const progress = dryingProgress(h, s.settings, now)
+        if (progress?.progress !== 1) continue
+        h.stage = progress.next
+        if (h.stage === 'dried') h.dryEnd = progress.end
+        h.history.push({ stage: h.stage, date: progress.end, auto: true, consumption: [] })
       }
     },
 
-    /**
-     * Marks varnish layers on a card. `materialId: null` means «asked, and no material is spent», a
-     * string means «asked, this varnish», and the field left out means a silent tick that keeps the
-     * answer the item already has. The leaf that reaches the norm closes the stage with this item's
-     * varnish, or, when it never named one, the last varnish of the journal.
-     */
     setVarnishLayers(s, a: PayloadAction<{ id: string; done: number; date: string; materialId?: string | null }>) {
       const h = s.holders[a.payload.id]
-      const step = h && nextHolderStage(h)
-      if (!h || (step !== 'varnishIn' && step !== 'varnishOut')) return
-      const target = varnishTarget(s, step)
-      h.layersDone = Math.max(0, Math.min(target, a.payload.done))
-      const isIn = step === 'varnishIn'
-      const prev = isIn ? h.varnishIn : h.varnishOut
-      // A silent tick never invents an answer: the record appears only when the varnish was asked about.
-      if (a.payload.materialId !== undefined || prev !== undefined) {
-        const record = {
-          materialId: a.payload.materialId === undefined ? prev?.materialId : a.payload.materialId ?? undefined,
-          layers: h.layersDone,
-        }
-        if (isIn) h.varnishIn = record
-        else h.varnishOut = record
-      }
-      if (h.layersDone < target) return
-      advanceHolder(s, h, { step, materialId: (isIn ? h.varnishIn : h.varnishOut)?.materialId ?? lastVarnish(s, step)?.materialId, layers: target }, a.payload.date, nanoid())
+      const key = h && coatingOf(h.stage)
+      if (!key) return
+      const { done, materialId } = a.payload
+      h.layersDone = Math.max(0, Math.min(varnishTarget(s, key), done))
+      h[key] = { materialId: materialId === undefined ? h[key]?.materialId : materialId ?? undefined, layers: h.layersDone }
     },
 
-    undoHolder(s, a: PayloadAction<{ id: string; date: string }>) {
-      const h = s.holders[a.payload.id]
-      if (!h || h.history.length < 2) return
-      const last = h.history[h.history.length - 1]
-      // A poured holder is undone through its candle.
-      if (last.stage === 'candle') return
-      if (last.stage === 'wicked' && h.candleId) {
-        const c = s.candles[h.candleId]
-        // Only an unpoured candle can be turned back into a holder.
-        if (c && c.stage !== 'wicked') return
-        if (c) {
-          giveBack(s, c.history.flatMap((e) => e.consumption), a.payload.date, c.id)
-          delete s.candles[c.id]
-        }
-        h.candleId = undefined
-      }
-      if (last.stage === 'defect') h.defect = undefined
-      if (last.stage === 'dried') h.dryEnd = undefined
-      // Undoing a varnish stage takes off its last layer only, so the leaves show one short.
-      if (last.stage === 'varnishIn' || last.stage === 'varnishOut') {
-        const layers = (last.params as { layers?: number } | undefined)?.layers ?? 1
-        h.layersDone = Math.max(0, layers - 1)
-        if (last.stage === 'varnishIn') h.varnishIn = undefined
-        else h.varnishOut = undefined
-      }
-      giveBack(s, last.consumption, a.payload.date, h.id)
-      h.history.pop()
-      h.stage = h.history[h.history.length - 1].stage as HolderStage
+    undoDefect(s, a: PayloadAction<{ kind: 'holder' | 'candle'; id: string; date: string }>) {
+      const { kind, id, date } = a.payload
+      const e = kind === 'holder' ? s.holders[id] : s.candles[id]
+      if (!e?.defect || e.stage !== 'defect') return
+      e.stage = e.defect.stage as HolderStage | Candle['stage']
+      delete e.defect
+      e.history.push({ stage: e.stage, date, params: { undoDefect: true }, consumption: [] })
     },
 
     markDefect(
@@ -547,7 +493,7 @@ const slice = createSlice({
       const { kind, ids, reason, comment, date } = a.payload
       for (const id of ids) {
         const e = kind === 'holder' ? s.holders[id] : s.candles[id]
-        if (!e || e.stage === 'defect') continue
+        if (!e || e.stage === 'defect' || e.stage === 'used') continue
         const defect: Defect = { stage: e.stage, reason, comment, date }
         e.defect = defect
         e.history.push({ stage: 'defect', date, params: { ...defect }, comment, consumption: [] })
@@ -555,23 +501,24 @@ const slice = createSlice({
       }
     },
 
-    /** Holders that are already made wait for a wick; dishes and figurines are done. */
-    addReadyHolders(s, a: PayloadAction<{ items: { moldId: string; count: number }[]; date: string; details: HolderDetails }>) {
+    addReadyHolders(s, a: PayloadAction<{ items: { moldId: string; count: number }[]; date: string; stage?: HolderStage; details: HolderDetails }>) {
       const { items, date, details } = a.payload
       for (const { moldId, count } of items) {
         const mold = s.molds[moldId]
         if (!mold || !isPlaster(mold.purpose)) continue
         for (let i = 0; i < count; i++) {
+          const stage = a.payload.stage ?? (mold.purpose === 'holder' ? 'dampers' : 'ready')
+          if (!applicableStages(mold).includes(stage)) continue
+          const key = coatingOf(stage)
           const id = nextId(s, 'P')
-          const stage = mold.purpose === 'holder' ? 'dampers' : 'done'
           s.holders[id] = {
             ...details,
-            dampers: mold.purpose === 'holder' ? details.dampers : undefined,
+            layersDone: key ? details[key]?.layers ?? 0 : undefined,
             id,
             moldId,
             premade: true,
             purpose: mold.purpose,
-            dryStart: date,
+            dryStart: stage === 'cast' ? '' : date,
             stage,
             history: [{ stage, date, consumption: [], comment: 'добавлен готовым' }],
           }
@@ -589,6 +536,7 @@ const slice = createSlice({
         items: { moldId: string; count: number }[]
         date: string
         name: string
+        stage?: Candle['stage']
         scheme?: WickScheme
         lengthCm?: number
         instructionId?: string
@@ -600,12 +548,15 @@ const slice = createSlice({
       }>,
     ) {
       const { items, date, name, scheme, lengthCm, instructionId, comment, decor, pour, holder, given } = a.payload
-      const pourId = pour ? nextId(s, 'W') : undefined
+      const stage = a.payload.stage ?? (given ? 'given' : 'ready')
+      if (stage === 'defect') return
+      const poured = stage !== 'pending' && stage !== 'wicked'
+      const pourId = pour && poured ? nextId(s, 'W') : undefined
       const candleIds: string[] = []
       for (const { moldId, count } of items) {
         const mold = s.molds[moldId]
         if (!mold || (mold.purpose !== 'holder' && mold.purpose !== 'candle')) continue
-        const wick = { scheme: scheme ?? mold.defaultWick?.scheme ?? 'double05', lengthCm: lengthCm ?? mold.defaultWick?.lengthCm ?? 0 }
+        const wick = stage === 'pending' || (!scheme && !lengthCm && stage !== 'wicked') ? undefined : { scheme: scheme ?? mold.defaultWick?.scheme ?? 'double05', lengthCm: lengthCm ?? mold.defaultWick?.lengthCm ?? 0 }
         for (let i = 0; i < count; i++) {
           const holderId = mold.purpose === 'holder' ? nextId(s, 'P') : undefined
           const c = newCandle(s, { holderId, moldId: holderId ? undefined : moldId, name: name || mold.name, wick, instructionId })
@@ -614,14 +565,11 @@ const slice = createSlice({
           c.comment = comment
           c.decor = decor
           c.pourId = pourId
-          c.stage = 'ready'
-          c.readyAt = date
-          c.history.push({ stage: 'ready', date, consumption: [], comment: 'добавлена готовой' })
-          if (given) {
-            Object.assign(c, given)
-            c.stage = 'given'
-            c.history.push({ stage: 'given', date: given.givenAt, consumption: [], params: { step: 'given', ...given } })
-          }
+          c.stage = stage
+          if (poured) c.pouredAt = date
+          if (stage === 'ready' || stage === 'given') c.readyAt = date
+          if (stage === 'given') Object.assign(c, given, { givenAt: given?.givenAt ?? date })
+          c.history.push({ stage, date, consumption: [], comment: 'добавлена готовой', params: stage === 'given' ? { ...given } : undefined })
           if (holderId)
             s.holders[holderId] = {
               ...holder,
@@ -631,8 +579,10 @@ const slice = createSlice({
               purpose: 'holder',
               dryStart: date,
               candleId: c.id,
-              stage: 'candle',
-              history: [{ stage: 'candle', date, consumption: [], comment: 'добавлен готовым', params: { candleId: c.id } }],
+              stage: 'used',
+              useKind: 'candle',
+              usedAt: date,
+              history: [{ stage: 'used', date, consumption: [], comment: 'добавлен готовым', params: { candleId: c.id } }],
             }
         }
       }
@@ -642,7 +592,17 @@ const slice = createSlice({
     /** Corrects the record of a holder. The stage and what was taken from stock stay as they were. */
     editHolder(s, a: PayloadAction<{ id: string; details: Partial<Holder> }>) {
       const h = s.holders[a.payload.id]
-      if (h) Object.assign(h, a.payload.details)
+      if (!h) return
+      const { details } = a.payload
+      for (const key of ['comment', 'primer', 'varnishIn', 'varnishOut', 'painting', 'hardware', 'dampers', 'dryStart', 'dryEnd', 'mix'] as const) {
+        if (key in details && !(h.mixId && key === 'mix')) Object.assign(h, { [key]: details[key] })
+      }
+      const key = coatingOf(h.stage)
+      if (key && key in details) h.layersDone = h[key]?.layers ?? 0
+      if (details.dryStart) {
+        const demold = h.history.find(e => e.stage === 'drying' && !e.skipped)
+        if (demold) demold.date = details.dryStart
+      }
     },
 
     /** Corrects the record of a candle and its pour, which other candles may share. */
@@ -650,7 +610,9 @@ const slice = createSlice({
       const { id, details, pour } = a.payload
       const c = s.candles[id]
       if (!c) return
-      Object.assign(c, details)
+      for (const key of ['name', 'comment', 'instructionId', 'wick', 'decor', 'readyAt', 'pouredAt', 'personId', 'givenAt'] as const) {
+        if (key in details) Object.assign(c, { [key]: details[key] })
+      }
       if (!pour) return
       if (c.pourId && s.pours[c.pourId]) Object.assign(s.pours[c.pourId], pour)
       else {
@@ -664,25 +626,25 @@ const slice = createSlice({
     // ----- candles -----
     createMoldedCandle(
       s,
-      a: PayloadAction<{ moldId: string; name: string; wick: Wick; materialId?: string; instructionId?: string; date: string }>,
+      a: PayloadAction<{ moldId: string; name: string; instructionId?: string; date: string }>,
     ) {
-      const p = a.payload
-      const c = newCandle(s, p)
-      c.history.push({
-        stage: 'wicked',
-        date: p.date,
-        consumption: take(s, p.materialId, p.wick.lengthCm * 2, p.date, c.id, c.id),
-        params: { wick: p.wick },
-      })
+      const { moldId, name, instructionId, date } = a.payload
+      if (s.molds[moldId]?.purpose !== 'candle') return
+      const c = newCandle(s, { moldId, name, instructionId })
+      c.history.push({ stage: 'pending', date, consumption: [] })
     },
 
-    updateCandle(s, a: PayloadAction<Partial<Candle> & { id: string }>) {
+    updateCandle(s, a: PayloadAction<Partial<Pick<Candle, 'name' | 'instructionId'>> & { id: string }>) {
       const c = s.candles[a.payload.id]
-      if (c) Object.assign(c, a.payload)
+      if (!c) return
+      if (a.payload.name !== undefined) c.name = a.payload.name
+      if ('instructionId' in a.payload) c.instructionId = a.payload.instructionId
     },
 
     createPour(s, a: PayloadAction<PourPayload>) {
       const p = a.payload.pour
+      if (!p.candleIds.length || new Set(p.candleIds).size !== p.candleIds.length ||
+        p.candleIds.some(id => s.candles[id]?.stage !== 'wicked')) return
       const id = nextId(s, 'W')
       const cap = (cid: string) => {
         const c = s.candles[cid]
@@ -702,12 +664,7 @@ const slice = createSlice({
         c.pourId = id
         c.pouredAt = p.date
         c.stage = 'curing'
-        c.history.push({ stage: 'curing', date: p.date, consumption, params: { pourId: id } })
-        const h = c.holderId ? s.holders[c.holderId] : undefined
-        if (h?.stage === 'wicked') {
-          h.stage = 'candle'
-          h.history.push({ stage: 'candle', date: p.date, consumption: [], params: { candleId: cid, pourId: id } })
-        }
+        c.history.push({ stage: 'curing', date: p.date, consumption, eventId: id, params: { pourId: id } })
       }
       s.pours[id] = { ...p, id }
     },
@@ -719,7 +676,12 @@ const slice = createSlice({
         const c = s.candles[cid]
         if (!c) continue
         let consumption: Consumption[] = []
-        if (params.step === 'decorated') {
+        if (params.step === 'wicked') {
+          const m = s.materials[params.materialId]
+          if (c.stage !== 'pending' || m?.category !== 'wick' || m.archived || !(params.wick.lengthCm > 0)) continue
+          c.wick = params.wick
+          consumption = take(s, params.materialId, params.wick.lengthCm * 2, date, eventId, cid)
+        } else if (params.step === 'decorated') {
           if (c.stage !== 'curing') continue
           c.decor = params.decor
           consumption = params.decor.flatMap((d) => takeDecor(s, d, date, eventId, cid))
@@ -733,73 +695,47 @@ const slice = createSlice({
           c.givenAt = params.givenAt
         }
         c.stage = params.step
-        c.history.push({ stage: params.step, date, params: { ...params }, comment, consumption })
+        c.history.push({ stage: params.step, date, eventId, params: { ...params }, comment, consumption })
       }
     },
 
-    undoCandle(s, a: PayloadAction<{ id: string; date: string }>) {
+    undoGift(s, a: PayloadAction<{ id: string; date: string }>) {
       const c = s.candles[a.payload.id]
-      if (!c || !c.history.length) return
-      if (c.premade && c.history.length === 1) return
-      const last = c.history[c.history.length - 1]
-      giveBack(s, last.consumption, a.payload.date, c.id)
-      if (c.history.length === 1) {
-        // Undoing the wick: a holder candle goes back to its holder, a molded one disappears.
-        const h = c.holderId ? s.holders[c.holderId] : undefined
-        if (h && h.stage === 'wicked') {
-          const he = h.history[h.history.length - 1]
-          giveBack(s, he.consumption, a.payload.date, h.id)
-          h.history.pop()
-          h.stage = h.history[h.history.length - 1].stage as HolderStage
-          h.candleId = undefined
-        }
-        delete s.candles[c.id]
-        return
-      }
-      switch (last.stage) {
-        case 'curing':
-          if (c.pourId && s.pours[c.pourId]) {
-            s.pours[c.pourId].candleIds = s.pours[c.pourId].candleIds.filter((x) => x !== c.id)
-            // A pour with every candle taken back did not happen.
-            if (!s.pours[c.pourId].candleIds.length) delete s.pours[c.pourId]
-          }
-          c.pourId = undefined
-          c.pouredAt = undefined
-          if (c.holderId) {
-            const h = s.holders[c.holderId]
-            if (h?.stage === 'candle') {
-              h.history.pop()
-              h.stage = 'wicked'
-            }
-          }
-          break
-        case 'decorated':
-          c.decor = []
-          break
-        case 'ready':
-          c.readyAt = undefined
-          break
-        case 'given':
-          c.personId = undefined
-          c.burnedBySelf = undefined
-          c.givenAt = undefined
-          break
-        case 'defect':
-          c.defect = undefined
-          break
-      }
-      c.history.pop()
-      c.stage = c.history[c.history.length - 1].stage as Candle['stage']
+      if (!c || !canUndoGift(c)) return
+      c.stage = 'ready'
+      delete c.givenAt
+      delete c.personId
+      delete c.burnedBySelf
+      c.history.push({ stage: 'ready', date: a.payload.date, params: { undoGift: true }, consumption: [] })
     },
 
-    /**
-     * Deletes an item at any stage. A holder and its candle are one object, so they go together,
-     * with the candle's reviews. Materials stay spent: «Назад» is the way to return them.
-     * The rows stay in the database with this date (see diff in lib/sync).
-     */
+    cancelCandle(s, a: PayloadAction<{ id: string; date: string }>) {
+      const { id, date } = a.payload
+      const c = s.candles[id]
+      if (!c || !canCancelCandle(s, c)) return
+      const h = c.holderId ? s.holders[c.holderId] : undefined
+      if (h && h.candleId !== id) return
+      giveBack(s, c.history.flatMap(e => e.consumption), date, id)
+      const pour = c.pourId && s.pours[c.pourId]
+      if (pour) {
+        pour.candleIds = pour.candleIds.filter(cid => cid !== id)
+        if (!pour.candleIds.length) delete s.pours[pour.id]
+      }
+      if (h) {
+        delete h.useKind
+        delete h.usedAt
+        delete h.candleId
+        h.stage = 'ready'
+        h.history.push({ stage: 'ready', date, params: { cancelCandle: id }, consumption: [] })
+      }
+      delete s.candles[id]
+    },
+
+    /** Permanent data deletion never returns stock. */
     deleteItem(s, a: PayloadAction<{ kind: 'holder' | 'candle'; id: string; date: string }>) {
       const { kind, id } = a.payload
       const c = kind === 'candle' ? s.candles[id] : s.candles[s.holders[id]?.candleId ?? '']
+      if (kind === 'holder' && c && (!canCancelCandle(s, c) || c.holderId !== id)) return
       const hid = kind === 'holder' ? id : c?.holderId
       if (hid) {
         detachFromMix(s, s.holders[hid])

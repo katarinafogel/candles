@@ -320,6 +320,15 @@ export default function Settings() {
           <Field label="Краситель для воска">
             <NumInput value={s.waxDyePct} onChange={(v) => set({ waxDyePct: v ?? 0 })} suffix="% воска" />
           </Field>
+          <Field label="Грунт на изделие">
+            <NumInput value={s.primerMlPerLayer} onChange={(v) => set({ primerMlPerLayer: Math.max(0, v ?? 0) })} suffix="мл/слой" />
+          </Field>
+          <Field label="Слоёв грунта">
+            <NumInput value={s.primerLayers} onChange={(v) => set({ primerLayers: Math.max(1, Math.round(v ?? 2)) })} suffix="слоёв" />
+          </Field>
+          <Field label="Сушка грунта и лаков">
+            <NumInput value={s.coatingDryDays} onChange={(v) => set({ coatingDryDays: Math.max(0, Math.round(v ?? 1)) })} suffix="дн." />
+          </Field>
           <Field label="Лак на подсвечник">
             <NumInput value={s.varnishMlPerLayer} onChange={(v) => set({ varnishMlPerLayer: v ?? 0 })} suffix="мл/слой" />
           </Field>
@@ -329,10 +338,10 @@ export default function Settings() {
           <Field label="Слоёв лака снаружи">
             <NumInput value={s.varnishOutLayers} onChange={(v) => set({ varnishOutLayers: v ?? 3 })} suffix="слоёв" />
           </Field>
-          <Field label="Сушка гипса" helper="через сколько дней гримуар напомнит проверить, высохли ли">
-            <NumInput value={s.dryDays} onChange={(v) => set({ dryDays: Math.max(0, Math.round(v ?? 3)) })} suffix="дн." />
+          <Field label="Сушка гипса" helper="с даты распалубки">
+            <NumInput value={s.dryDays} onChange={(v) => set({ dryDays: Math.max(0, Math.round(v ?? 5)) })} suffix="дн." />
           </Field>
-          <Field label="Дозревание воска" helper="через сколько дней после заливки гримуар предложит украсить">
+          <Field label="Дозревание воска">
             <NumInput value={s.cureDays} onChange={(v) => set({ cureDays: Math.max(0, Math.round(v ?? 14)) })} suffix="дн." />
           </Field>
         </SimpleGrid>

@@ -2,7 +2,6 @@ import type {
   CandleStage,
   DecorKind,
   DefectReason,
-  Holder,
   HolderStage,
   MaterialCategory,
   MoldPurpose,
@@ -45,6 +44,7 @@ export const categoryLabel: Record<MaterialCategory, string> = {
   plasticizer: 'Пластификатор',
   defoamer: 'Пеногаситель',
   plasterDye: 'Краситель для гипса',
+  primer: 'Грунт',
   varnishIn: 'Лак внутренний',
   varnishOut: 'Лак внешний',
   paint: 'Краска для росписи',
@@ -62,6 +62,7 @@ export const categoryUnit: Record<MaterialCategory, Unit> = {
   plasticizer: 'g',
   defoamer: 'g',
   plasterDye: 'g',
+  primer: 'ml',
   varnishIn: 'ml',
   varnishOut: 'ml',
   paint: 'ml',
@@ -77,70 +78,32 @@ export const categoryUnit: Record<MaterialCategory, Unit> = {
 export const unitLabel: Record<Unit, string> = { g: 'г', ml: 'мл', pcs: 'шт', cm: 'см' }
 
 export const holderStageLabel: Record<HolderStage, string> = {
+  cast: 'Залит',
   drying: 'Сохнет',
   dried: 'Высох',
-  varnishIn: 'Лак внутри · ждёт росписи',
-  painted: 'Роспись · ждёт лака снаружи',
-  varnishOut: 'Лак снаружи · ждёт демпферов',
-  dampers: 'Демпферы · ждёт фитиля',
-  wicked: 'Фитиль приклеен · ждёт заливки',
-  candle: 'Стал свечой',
-  done: 'Готово',
+  priming: 'Грунтовка',
+  primingDrying: 'Сохнет грунтовка',
+  primed: 'Грунтовка высохла',
+  varnishingIn: 'Лак внутри',
+  varnishingInDrying: 'Сохнет лак внутри',
+  varnishedIn: 'Лак внутри высох',
+  painted: 'Покраска',
+  varnishingOut: 'Лак снаружи',
+  varnishingOutDrying: 'Сохнет лак снаружи',
+  varnishedOut: 'Лак снаружи высох',
+  hardware: 'Фурнитура',
+  dampers: 'Демпферы',
+  ready: 'Готов',
+  used: 'Использован',
   defect: 'Брак',
 }
 
-export const holderStageShort: Record<HolderStage, string> = {
-  drying: 'Сохнет',
-  dried: 'Высох',
-  varnishIn: 'Ждёт росписи',
-  painted: 'Ждёт лака снаружи',
-  varnishOut: 'Ждёт демпферов',
-  dampers: 'Ждёт фитиля',
-  wicked: 'Ждёт заливки',
-  candle: 'Стал свечой',
-  done: 'Готово',
-  defect: 'Брак',
-}
-
-/** Title of the step that the "Дальше" button performs from a stage. */
-export const holderNextLabel: Partial<Record<HolderStage, string>> = {
-  drying: 'Высох',
-  dried: 'Лак внутри',
-  varnishIn: 'Роспись',
-  painted: 'Лак снаружи',
-  varnishOut: 'Демпферы',
-  dampers: 'Приклеить фитиль',
-  wicked: 'Залить',
-}
-
-/**
- * Title of the next step for this item. A dish or a figurine is painted right after drying and is
- * finished after the outer varnish — the inner varnish and a wick belong to holders only.
- */
-export const holderNextTitle = (h: Pick<Holder, 'stage' | 'purpose'>) => {
-  if (h.purpose === 'holder') return holderNextLabel[h.stage]
-  // holderNextLabel is keyed by the stage the item stands on, so the painting step lives under
-  // varnishIn: a dish or a figurine reaches it straight from drying.
-  if (h.stage === 'dried') return holderNextLabel.varnishIn
-  if (h.stage === 'varnishOut') return 'Готово'
-  return holderNextLabel[h.stage]
-}
-
-export const holderStageOrder: HolderStage[] = [
-  'drying',
-  'dried',
-  'varnishIn',
-  'painted',
-  'varnishOut',
-  'dampers',
-  'wicked',
-  'candle',
-  'done',
-  'defect',
-]
+export const holderStageShort = holderStageLabel
+export const holderStageOrder = Object.keys(holderStageLabel) as HolderStage[]
 
 export const candleStageLabel: Record<CandleStage, string> = {
-  wicked: 'Фитиль приклеен',
+  pending: 'Ждёт фитиля',
+  wicked: 'Ждёт заливки',
   curing: 'Залита, дозревает',
   decorated: 'Украшена',
   ready: 'Готова',
@@ -149,18 +112,19 @@ export const candleStageLabel: Record<CandleStage, string> = {
 }
 
 export const candleNextLabel: Partial<Record<CandleStage, string>> = {
+  pending: 'Приклеить фитиль',
   curing: 'Украсить',
   decorated: 'Готова',
   ready: 'Подарить',
 }
 
-export const candleStageOrder: CandleStage[] = ['wicked', 'curing', 'decorated', 'ready', 'given', 'defect']
+export const candleStageOrder: CandleStage[] = ['pending', 'wicked', 'curing', 'decorated', 'ready', 'given', 'defect']
 
-/** A holder is not a candle yet: it can only crack or chip. */
-export const holderDefectReasons: DefectReason[] = ['crack', 'chip', 'other']
-export const candleDefectReasons: DefectReason[] = ['crack', 'leak', 'noLight', 'tooStrong', 'chip', 'other']
+export const holderDefectReasons: DefectReason[] = ['pour', 'crack', 'chip', 'other']
+export const candleDefectReasons: DefectReason[] = ['pour', 'crack', 'leak', 'noLight', 'tooStrong', 'chip', 'other']
 
 export const defectReasonLabel: Record<DefectReason, string> = {
+  pour: 'Дефект заливки',
   crack: 'трещина',
   leak: 'протёк воск',
   noLight: 'не разгорелась',

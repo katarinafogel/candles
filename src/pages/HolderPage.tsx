@@ -1,15 +1,14 @@
-import { Box, Button, HStack, Stack, Text } from '@chakra-ui/react'
-import { useState } from 'react'
-import { LuArrowRight, LuDroplets, LuPencil, LuTrash2, LuUndo2, LuTriangleAlert } from 'react-icons/lu'
+import { Button, HStack, Stack, Text } from '@chakra-ui/react'
+import { LuPencil, LuTrash2 } from 'react-icons/lu'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { History } from '../components/History'
-import { DefectDialog, HolderStepDialog } from '../components/StepDialogs'
-import { confirmAction, Empty, IdBadge, Link, notify, PageHeader, Row, Section, Select } from '@shared/components/ui'
-import { daysBetween, fmt, fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
-import { candleStageLabel, defectReasonLabel, holderNextTitle, holderStageLabel, moldPurposeLabel } from '@workshop-core/lib/labels'
+import { DryingProgress, HolderControls, useDryingClock } from '../components/HolderControls'
+import { confirmAction, Empty, IdBadge, Link, notify, PageHeader, Row, Section } from '@shared/components/ui'
+import { fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
+import { candleStageLabel, defectReasonLabel, holderStageLabel, moldPurposeLabel } from '@workshop-core/lib/labels'
 import { holderTitle } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
-import { actions, nextHolderStage } from '@workshop-core/store/dataSlice'
+import { actions, canCancelCandle } from '@workshop-core/store/dataSlice'
 import { MixRecipe } from '../components/MixRecipe'
 
 export default function HolderPage() {
@@ -17,85 +16,63 @@ export default function HolderPage() {
   const d = useData()
   const dispatch = useAppDispatch()
   const nav = useNavigate()
-  const [dialog, setDialog] = useState<'next' | 'defect' | null>(null)
+  const now = useDryingClock()
   const h = d.holders[id]
   if (!h) return <Empty>Изделие {id} не найдено</Empty>
   const mold = d.molds[h.moldId]
   const candle = h.candleId ? d.candles[h.candleId] : undefined
   const mat = (mid?: string) => (mid ? d.materials[mid]?.name ?? '—' : '—')
-  const next = nextHolderStage(h)
-  const lastStage = h.history[h.history.length - 1]?.stage
-  const canUndo = h.history.length > 1 && lastStage !== 'candle' && !(lastStage === 'wicked' && candle && candle.stage !== 'wicked')
+  const mix = h.mixId ? d.mixes[h.mixId] : undefined
+  const recipe = mix ?? h.mix
+  const added = h.history[0]?.date
+  const canDelete = candle ? candle.holderId === id && canCancelCandle(d, candle)
+    : !h.candleId && !Object.values(d.candles).some((c) => c.holderId === id)
 
   return (
     <>
       <PageHeader title={holderTitle(d, h)} back="/holders">
-        {h.stage === 'wicked' && candle?.stage === 'wicked' && (
-          <Button size="sm" onClick={() => nav(`/pours/new?ids=${candle.id}`)}>
-            <LuDroplets /> Залить
-          </Button>
-        )}
-        {next && (
-          <Button size="sm" onClick={() => setDialog('next')}>
-            {holderNextTitle(h)} <LuArrowRight />
-          </Button>
-        )}
-        {canUndo && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              if (!(await confirmAction('Вернуть на этап назад? Материалы этого этапа вернутся на склад.'))) return
-              dispatch(actions.undoHolder({ id, date: new Date().toISOString() }))
-              notify('Возвращено на этап назад')
-            }}
-          >
-            <LuUndo2 /> Назад
-          </Button>
-        )}
-        {h.stage !== 'defect' && (
-          <Button size="sm" variant="outline" colorPalette="red" onClick={() => setDialog('defect')}>
-            <LuTriangleAlert /> Брак
-          </Button>
-        )}
+        <HolderControls items={[h]} />
         <Button asChild size="sm" variant="outline">
           <RouterLink to={`/holders/${id}/edit`}>
             <LuPencil /> Редактировать
           </RouterLink>
         </Button>
-        <Button
+        {canDelete && <Button
           size="sm"
           variant="ghost"
           colorPalette="red"
           onClick={async () => {
             const withCandle = candle ? ` Вместе с ним удалится свеча ${candle.id} и её отзывы.` : ''
-            if (!(await confirmAction(`Удалить подсвечник ${id}?${withCandle} Материалы на склад не вернутся.`))) return
+            if (!(await confirmAction(`Удалить изделие ${id}?${withCandle} Материалы на склад не вернутся.`))) return
             dispatch(actions.deleteItem({ kind: 'holder', id, date: new Date().toISOString() }))
-            notify('Подсвечник удалён')
+            notify('Изделие удалено')
             nav('/holders')
           }}
         >
           <LuTrash2 /> Удалить
-        </Button>
+        </Button>}
       </PageHeader>
 
       <Section title={moldPurposeLabel[h.purpose].replace(/^./, (c) => c.toUpperCase())}>
         <Row label="Этап">
           <Text color={h.stage === 'defect' ? 'red.400' : 'emerald.300'}>{holderStageLabel[h.stage]}</Text>
         </Row>
+        <DryingProgress item={h} now={now} />
         <Row label="Форма">{mold ? <Link to={`/molds/${mold.id}`}>{mold.name}</Link> : '—'}</Row>
-        {h.premade ? (
-          <Row label="Добавлен готовым">{fmtDateTime(h.dryStart)}</Row>
-        ) : (
-          <>
-            <Row label="Замес">
-              {d.mixes[h.mixId ?? ''] ? <Link to={`/mixes/${h.mixId}`} state={{ back: `/holders/${id}` }}>{h.mixId}</Link> : h.mixId} · {fmtDate(h.dryStart)}
-            </Row>
-            <Row label="Сушка">
-              {fmtDateTime(h.dryStart)} → {h.dryEnd ? fmtDateTime(h.dryEnd) : 'сохнет'}
-              {h.dryEnd && ` · ${fmt(daysBetween(h.dryStart, h.dryEnd), 1)} дн.`}
-            </Row>
-          </>
+        {h.mixId ? (
+          <Row label="Замес">
+            {mix ? <Link to={`/mixes/${mix.id}`} state={{ back: `/holders/${id}` }}>{mix.id} · {fmtDate(mix.date)}</Link> : h.mixId}
+          </Row>
+        ) : added && <Row label="Дата добавления">{fmtDateTime(added)}</Row>}
+        {h.dryStart && (!h.premade || h.history.some((e) => e.stage === 'drying')) && (
+          <Row label="Распалубка">{fmtDate(h.dryStart)}</Row>
+        )}
+        {h.dryEnd && <Row label="Конец сушки гипса">{fmtDateTime(h.dryEnd)}</Row>}
+        {recipe?.dye.color && <Row label="Цвет">{recipe.dye.color}</Row>}
+        {h.primer && (
+          <Row label="Грунтовка">
+            {mat(h.primer.materialId)} · слоёв: {h.primer.layers}
+          </Row>
         )}
         {h.comment && <Row label="Комментарий">{h.comment}</Row>}
         {h.varnishIn && (
@@ -104,7 +81,7 @@ export default function HolderPage() {
           </Row>
         )}
         {h.painting && (
-          <Row label="Роспись">
+          <Row label="Покраска">
             {h.painting.done
               ? `${h.painting.description || 'да'}${h.painting.paintIds.length ? ` · ${h.painting.paintIds.map(mat).join(', ')}` : ''}`
               : 'нет'}
@@ -113,6 +90,11 @@ export default function HolderPage() {
         {h.varnishOut && (
           <Row label="Лак снаружи">
             {mat(h.varnishOut.materialId)} · слоёв: {h.varnishOut.layers}
+          </Row>
+        )}
+        {h.hardware && (
+          <Row label="Фурнитура">
+            {mat(h.hardware.materialId)} · {h.hardware.count} шт
           </Row>
         )}
         {h.dampers && (
@@ -128,7 +110,9 @@ export default function HolderPage() {
             </Text>
           </Row>
         )}
-        {h.purpose === 'holder' && (
+        {h.usedAt && <Row label="Дата использования">{fmtDateTime(h.usedAt)}</Row>}
+        {h.useKind === 'gift' && <Row label="Подарок">{d.people[h.personId ?? '']?.name ?? h.personId ?? '—'}</Row>}
+        {(h.purpose === 'holder' || candle) && h.useKind !== 'gift' && (
           <Row label="Свеча">
             {candle ? (
               <HStack>
@@ -144,9 +128,9 @@ export default function HolderPage() {
         )}
       </Section>
 
-      {h.mix && (
+      {recipe && (
         <Section title="Рецепт гипса">
-          <MixRecipe mix={h.mix} />
+          <MixRecipe mix={recipe} />
         </Section>
       )}
 
@@ -155,9 +139,6 @@ export default function HolderPage() {
           <History entries={h.history} labels={holderStageLabel} />
         </Stack>
       </Section>
-
-      {dialog === 'next' && <HolderStepDialog ids={[id]} onClose={() => setDialog(null)} />}
-      {dialog === 'defect' && <DefectDialog kind="holder" ids={[id]} onClose={() => setDialog(null)} />}
     </>
   )
 }

@@ -24,7 +24,7 @@ const Goals = lazy(() => import('../pages/grimoire/Goals'))
 const Notes = lazy(() => import('../pages/grimoire/Notes'))
 const Books = lazy(() => import('../pages/grimoire/Books'))
 const SpellsPage = lazy(() => import('../pages/grimoire/SpellsPage'))
-import { useWorkshopSync, WorkshopRunner } from '../components/grimoire/WorkshopRun'
+import { useWorkshopSync } from '../components/grimoire/WorkshopRun'
 import { GoApp } from '../lib/apps'
 
 // The grimoire at /grimoire/: deeds, rituals, the wheel and the rest, for the witch role.
@@ -32,7 +32,6 @@ export default function GrimoireApp() {
   useWorkshopSync()
   return (
     <>
-      <WorkshopRunner />
       <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route

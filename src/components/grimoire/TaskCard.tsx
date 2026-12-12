@@ -45,6 +45,7 @@ export function TaskCard({
   const g = useAppSelector((s) => s.grimoire)
   const people = useAppSelector((s) => s.grimoire.beings)
   const tone = cardTone(t)
+  const linked = !!(t.workshop || t.workshopStep)
   const done = t.status === 'done'
   const frog = isFrog(t)
   const eating = frog && t.eatOn === today && !done
@@ -73,7 +74,7 @@ export function TaskCard({
       transition={dx ? undefined : 'transform .2s'}
       // While dragged the card rides over its neighbours, or the next one hides it and the hint on it.
       zIndex={dx ? 2 : undefined}
-      onTouchStart={(e) => (start.current = inBook || pick ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+      onTouchStart={(e) => (start.current = inBook || pick || linked ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
       onTouchMove={(e) => {
         if (!start.current) return
         const mx = e.touches[0].clientX - start.current.x
@@ -111,7 +112,7 @@ export function TaskCard({
           {dx > 0 ? (done ? 'вернуть' : 'сделано') : 'удалить'}
         </Flex>
       )}
-      {!pick && <HoverTrash label="Удалить дело" onClick={() => remove(t)} />}
+      {!pick && !linked && <HoverTrash label="Удалить дело" onClick={() => remove(t)} />}
       {pick && (
         <Box
           position="absolute"
@@ -137,7 +138,7 @@ export function TaskCard({
         dim={done}
         selected={eating}
         onClick={() => onOpen(t)}
-        select={
+        select={linked ? <LeafMark on={done} /> :
           <Box as="button" aria-label={done ? 'Вернуть' : 'Сделано'} onClick={tick} display="inline-flex">
             <LeafMark on={done} />
           </Box>

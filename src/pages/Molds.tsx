@@ -119,6 +119,11 @@ export function MoldDialog({ mold, onClose }: { mold: Omit<Mold, 'id'> & { id?: 
         <Field label="Оценка" helper="чем больше звёзд, тем выше форма в списках">
           <StarRating value={m.rating} onChange={(v) => set('rating', v)} />
         </Field>
+        {isPlaster(m.purpose) && (
+          <Check checked={!!m.allowHardware} onChange={(v) => set('allowHardware', v)}>
+            Можно добавить фурнитуру
+          </Check>
+        )}
         <Check checked={!!m.archived} onChange={(v) => set('archived', v || undefined)}>
           В архиве — порвалась или больше не нужна, не показывать при заливке
         </Check>

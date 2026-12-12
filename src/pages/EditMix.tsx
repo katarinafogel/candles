@@ -49,6 +49,7 @@ function EditForm({ mix }: { mix: PlasterMix }) {
   const colorMissing = dyeInMix && !dyeColor.trim()
 
   const save = () => {
+    if (!date) return notify('Укажите дату замеса', 'warning')
     if (colorMissing) return notify('Краситель в замесе — укажите цвет', 'warning')
     const part = (k: PartKey, p: number) => ({
       materialId: mat[k],
@@ -79,8 +80,7 @@ function EditForm({ mix }: { mix: PlasterMix }) {
   return (
     <>
       <Text fontSize="sm" color="fg.muted" mb="3">
-        Правка меняет только записи замеса: списания со склада остаются как были. Перенос даты задвинет
-        начало сушки у всех изделий этого замеса, даже уже ушедших с сушки.
+        Правка замеса сохраняет прежние списания со склада и даты распалубки изделий.
       </Text>
       <Section>
         <SimpleGrid columns={{ base: 1, md: 3 }} gap="4" mb="4">

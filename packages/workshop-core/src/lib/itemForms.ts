@@ -12,6 +12,10 @@ export interface HolderForm {
   dyeColor: string
   dyeForm: DyeForm
   mixComment: string
+  primerMat?: string
+  primerLayers: number
+  hardwareMat?: string
+  hardwareCount?: number
   varnishInMat?: string
   varnishInLayers: number
   description: string
@@ -22,7 +26,7 @@ export interface HolderForm {
   dampersCount?: number
 }
 
-export type HolderDetails = Pick<Holder, 'comment' | 'mix' | 'varnishIn' | 'painting' | 'varnishOut' | 'dampers'>
+export type HolderDetails = Pick<Holder, 'comment' | 'mix' | 'primer' | 'hardware' | 'varnishIn' | 'painting' | 'varnishOut' | 'dampers'>
 
 const mixKeys: MixKey[] = ['water', 'plaster', 'plasticizer', 'defoamer', 'dye']
 
@@ -33,6 +37,7 @@ export const emptyHolderForm = (): HolderForm => ({
   dyeColor: '',
   dyeForm: undefined,
   mixComment: '',
+  primerLayers: 0,
   varnishInLayers: 0,
   description: '',
   paintIds: [],
@@ -49,12 +54,16 @@ export function holderToForm(h: Holder): HolderForm {
     dyeColor: m?.dye.color ?? '',
     dyeForm: m?.dye.form,
     mixComment: m?.comment ?? '',
+    primerMat: h.primer?.materialId,
+    primerLayers: h.stage === 'priming' ? h.layersDone ?? 0 : h.primer?.layers ?? 0,
+    hardwareMat: h.hardware?.materialId,
+    hardwareCount: h.hardware?.count,
     varnishInMat: h.varnishIn?.materialId,
-    varnishInLayers: h.varnishIn?.layers ?? 0,
+    varnishInLayers: h.stage === 'varnishingIn' ? h.layersDone ?? 0 : h.varnishIn?.layers ?? 0,
     description: h.painting?.description ?? '',
     paintIds: h.painting?.paintIds ?? [],
     varnishOutMat: h.varnishOut?.materialId,
-    varnishOutLayers: h.varnishOut?.layers ?? 0,
+    varnishOutLayers: h.stage === 'varnishingOut' ? h.layersDone ?? 0 : h.varnishOut?.layers ?? 0,
     dampersMat: h.dampers?.materialId,
     dampersCount: h.dampers?.count,
   }
@@ -84,6 +93,8 @@ export function formToHolder(f: HolderForm, density: number, prev?: Holder): Hol
             comment: f.mixComment,
           }
         : undefined,
+    primer: f.primerLayers || f.primerMat ? { materialId: f.primerMat, layers: f.primerLayers } : undefined,
+    hardware: f.hardwareCount || f.hardwareMat ? { materialId: f.hardwareMat, count: f.hardwareCount ?? 1 } : undefined,
     varnishIn: f.varnishInLayers || f.varnishInMat ? { materialId: f.varnishInMat, layers: f.varnishInLayers } : undefined,
     painting: prev?.painting || painted ? { done: painted, description: f.description, paintIds: f.paintIds } : undefined,
     varnishOut: f.varnishOutLayers || f.varnishOutMat ? { materialId: f.varnishOutMat, layers: f.varnishOutLayers } : undefined,
@@ -130,8 +141,8 @@ export function candleToForm(c: Candle, pour?: Pour): CandleForm {
   return {
     ...emptyCandleForm(),
     name: c.name,
-    scheme: c.wick.scheme,
-    lengthCm: c.wick.lengthCm,
+    scheme: c.wick?.scheme,
+    lengthCm: c.wick?.lengthCm,
     instructionId: c.instructionId,
     comment: c.comment ?? '',
     decor: c.decor.map((x) => ({ ...x, key: x.decorId ? `d:${x.decorId}` : `m:${x.materialId}` })),

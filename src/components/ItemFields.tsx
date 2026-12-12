@@ -2,11 +2,11 @@ import { Box, Button, Flex, HStack, IconButton, SimpleGrid, Stack, Text } from '
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 import { fmt } from '@workshop-core/lib/calc'
 import type { CandleForm, HolderForm } from '@workshop-core/lib/itemForms'
-import { decorKindLabel, wickSchemeLabel } from '@workshop-core/lib/labels'
+import { decorKindLabel, holderStageLabel, unitLabel, wickSchemeLabel } from '@workshop-core/lib/labels'
 import { dyeColorOf, materialOptions } from '@workshop-core/lib/selectors'
 import { useData } from '../store'
 import { varnishTarget } from '@workshop-core/store/dataSlice'
-import type { MaterialCategory, WickScheme } from '@workshop-core/types'
+import type { Holder, HolderStage, MaterialCategory, WickScheme } from '@workshop-core/types'
 import { Check, Chips, Field, LeafMark, NumInput, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 
 const dyeForms = [
@@ -31,16 +31,38 @@ function LayerLeaves({ value, target, onChange }: { value: number; target: numbe
 
 export interface HolderSections {
   mix?: boolean
+  primer?: boolean
+  hardware?: boolean
   varnishIn?: boolean
   painting?: boolean
   varnishOut?: boolean
   dampers?: boolean
 }
 
-/** Everything tracked about a holder; all of it is optional. `show` leaves out what the item hasn't reached. */
-export function HolderFields({ f, onChange, show, showMixComment }: { f: HolderForm; onChange: (f: HolderForm) => void; show: HolderSections; showMixComment?: boolean }) {
+/** A skipped stage can be filled later without replaying its stock movement. */
+export function HolderFields({ f, onChange, show, showMixComment, holder }: { holder?: Holder; f: HolderForm; onChange: (f: HolderForm) => void; show: HolderSections; showMixComment?: boolean }) {
   const d = useData()
   const set = (patch: Partial<HolderForm>) => onChange({ ...f, ...patch })
+  const section = (stage: HolderStage, fields: React.ReactNode) => {
+    if (!holder) return fields
+    const entry = [...holder.history].reverse().find((e) => e.stage === stage && !e.params?.undoDefect)
+    const charged = [...holder.history].reverse().find((e) => e.stage === stage + 'Drying' && !e.skipped)
+    const usage = (charged ?? entry)?.consumption.map((c) => {
+      const m = c.materialId && d.materials[c.materialId]
+      return m ? `${m.name} · ${fmt(c.qty)} ${unitLabel[m.unit]}` : `${fmt(c.qty)}`
+    })
+    return (
+      <details open={!entry?.skipped}>
+        <summary style={{ cursor: 'pointer' }}>
+          {holderStageLabel[stage]}{entry?.skipped && ' · пропущено'}
+        </summary>
+        <Stack gap="3" pt="2">
+          {fields}
+          {!!usage?.length && <Text fontSize="sm" color="fg.muted">Фактический расход · {usage.join(', ')}</Text>}
+        </Stack>
+      </details>
+    )
+  }
   const part = (key: keyof HolderForm['grams'], label: string, cat?: MaterialCategory) => (
     <Field label={label}>
       <HStack w="100%">
@@ -80,10 +102,20 @@ export function HolderFields({ f, onChange, show, showMixComment }: { f: HolderF
           )}
         </Section>
       )}
-      {(show.varnishIn || show.painting || show.varnishOut || show.dampers) && (
+      {(show.primer || show.hardware || show.varnishIn || show.painting || show.varnishOut || show.dampers) && (
         <Section title="Отделка">
           <Stack gap="4">
-            {show.varnishIn && (
+            {show.primer && section('priming',
+              <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+                <Field label="Грунтовка">
+                  <Select value={f.primerMat} onChange={(v) => set({ primerMat: v || undefined })} placeholder="— материал —" options={materialOptions(d, 'primer')} />
+                </Field>
+                <Field label="Слои грунта">
+                  <LayerLeaves value={f.primerLayers} target={varnishTarget(d, 'primer')} onChange={(n) => set({ primerLayers: n })} />
+                </Field>
+              </SimpleGrid>
+            )}
+            {show.varnishIn && section('varnishingIn',
               <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
                 <Field label="Лак внутри">
                   <Select value={f.varnishInMat} onChange={(v) => set({ varnishInMat: v || undefined })} placeholder="— материал —" options={materialOptions(d, 'varnishIn')} />
@@ -93,9 +125,9 @@ export function HolderFields({ f, onChange, show, showMixComment }: { f: HolderF
                 </Field>
               </SimpleGrid>
             )}
-            {show.painting && (
+            {show.painting && section('painted',
               <>
-                <Field label="Роспись">
+                <Field label="Покраска">
                   <TextArea value={f.description} onChange={(v) => set({ description: v })} rows={2} />
                 </Field>
                 {materialOptions(d, 'paint').length > 0 && (
@@ -105,7 +137,7 @@ export function HolderFields({ f, onChange, show, showMixComment }: { f: HolderF
                 )}
               </>
             )}
-            {show.varnishOut && (
+            {show.varnishOut && section('varnishingOut',
               <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
                 <Field label="Лак снаружи">
                   <Select value={f.varnishOutMat} onChange={(v) => set({ varnishOutMat: v || undefined })} placeholder="— материал —" options={materialOptions(d, 'varnishOut')} />
@@ -115,12 +147,22 @@ export function HolderFields({ f, onChange, show, showMixComment }: { f: HolderF
                 </Field>
               </SimpleGrid>
             )}
-            {show.dampers && (
+            {show.hardware && section('hardware',
+              <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+                <Field label="Фурнитура">
+                  <Select value={f.hardwareMat} onChange={(v) => set({ hardwareMat: v || undefined })} placeholder="— материал —" options={materialOptions(d, 'decor')} />
+                </Field>
+                <Field label="Количество на изделие">
+                  <NumInput value={f.hardwareCount} onChange={(v) => set({ hardwareCount: v == null ? undefined : Math.max(1, Math.round(v)) })} suffix="шт" />
+                </Field>
+              </SimpleGrid>
+            )}
+            {show.dampers && section('dampers',
               <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
                 <Field label="Демпферы">
                   <Select value={f.dampersMat} onChange={(v) => set({ dampersMat: v || undefined })} placeholder="— материал —" options={materialOptions(d, 'cork')} />
                 </Field>
-                <Field label="Количество на подсвечник">
+                <Field label="Количество на изделие">
                   <NumInput value={f.dampersCount} onChange={(v) => set({ dampersCount: v })} suffix="шт" />
                 </Field>
               </SimpleGrid>
@@ -141,6 +183,7 @@ export function HolderCommentField({ value, onChange }: { value: string; onChang
 }
 
 export interface CandleSections {
+  wick?: boolean
   pour?: boolean
   decor?: boolean
 }
@@ -165,7 +208,7 @@ export function CandleFields({ f, onChange, show, wickHint, sharedPour }: { f: C
           <Field label="Название / дизайн" helper={wickHint ? 'пусто — как у формы; видно получателю' : 'видно получателю'}>
             <TextInput value={f.name} onChange={(v) => set({ name: v })} />
           </Field>
-          <Field label="Схема фитиля" helper={wickHint}>
+          {show.wick !== false && <Field label="Схема фитиля" helper={wickHint}>
             <Chips
               value={f.scheme}
               onChange={(v) => {
@@ -173,11 +216,11 @@ export function CandleFields({ f, onChange, show, wickHint, sharedPour }: { f: C
               }}
               options={Object.entries(wickSchemeLabel).map(([value, label]) => ({ value: value as WickScheme, label }))}
             />
-          </Field>
+          </Field>}
           <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
-            <Field label="Длина фитиля" helper={wickHint}>
+            {show.wick !== false && <Field label="Длина фитиля" helper={wickHint}>
               <NumInput value={f.lengthCm} onChange={(v) => set({ lengthCm: v })} suffix="см" />
-            </Field>
+            </Field>}
             <Field label="Инструкция">
               <Select
                 value={f.instructionId}

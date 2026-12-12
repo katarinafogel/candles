@@ -11,7 +11,6 @@ import Candles from '../pages/Candles'
 const Decor = lazy(() => import('../pages/Decor'))
 const HolderPage = lazy(() => import('../pages/HolderPage'))
 import Holders from '../pages/Holders'
-import Home from '../pages/Home'
 const Instructions = lazy(() => import('../pages/Instructions'))
 const MaterialPage = lazy(() => import('../pages/MaterialPage'))
 const MixPage = lazy(() => import('../pages/MixPage'))
@@ -29,7 +28,7 @@ const Reviews = lazy(() => import('../pages/Reviews'))
 const Settings = lazy(() => import('../pages/Settings'))
 const Stock = lazy(() => import('../pages/Stock'))
 const UiKit = lazy(() => import('../pages/UiKit'))
-import { useWorkshopSync, WorkshopRunner } from '../components/grimoire/WorkshopRun'
+import { useWorkshopSync } from '../components/grimoire/WorkshopRun'
 import { useIsAdmin } from '../store'
 import { GoApp } from '../lib/apps'
 
@@ -38,7 +37,6 @@ export default function WorkshopApp() {
   useWorkshopSync()
   return (
     <>
-      <WorkshopRunner />
       <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route
@@ -55,7 +53,7 @@ export default function WorkshopApp() {
           <Route path="/apps" element={<GoApp app="showcase" to="/projects" />} />
           <Route path="/dev/components" element={<AdminOnly><UiKit /></AdminOnly>} />
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            <Route index element={<Navigate to="/holders" replace />} />
             <Route path="holders" element={<Holders />} />
             <Route path="holders/new" element={<AddHolders />} />
             <Route path="holders/:id" element={<HolderPage />} />

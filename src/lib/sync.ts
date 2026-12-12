@@ -15,7 +15,8 @@ import type { GrimoireState } from '@grimoire-core/grimoire/types'
 import type { DataState, Review } from '@workshop-core/types'
 import { confirmAction } from '@shared/components/ui'
 import { testAccountEmail } from './config'
-import { migrate } from '@workshop-core/lib/migrate'
+import { dryingProgress } from '@workshop-core/lib/workflow'
+import { migrate, migrateHolder, migrateCandle } from '@workshop-core/lib/migrate'
 import { supabase } from '@shared/lib/supabase'
 
 type WorkshopKind = 'mold' | 'material' | 'mix' | 'holder' | 'candle' | 'pour' | 'decor' | 'person' | 'instruction' | 'meta' | 'review'
@@ -70,6 +71,38 @@ interface StoreLike {
 }
 
 let store: StoreLike | undefined
+/** The effective time travels with the row even when the device reconnects days later. */
+type TimedHolder = DataState['holders'][string] & { modifiedAt?: string }
+
+export function timestampHolder(change: Change, now: string, automatic = false, queued?: Change): Change {
+  if (change.kind !== 'holder' || !change.data) return change
+  const h = change.data as TimedHolder
+  const last = h.history[h.history.length - 1]
+  const due = automatic && last?.auto && last.date
+  // A local edit to the drying date can itself make an item overdue.
+  const previous = (queued?.data as TimedHolder | undefined)?.modifiedAt ?? h.modifiedAt
+  const modifiedAt = due ? (previous && previous > due ? previous : due) : now
+  return { ...change, data: { ...h, modifiedAt } }
+}
+
+export function migrateQueuedChange(c: Change): Change {
+  if (!c.data || c.deleteDate) return c
+  if (c.kind === 'holder') return { ...c, data: migrateHolder(c.data as TimedHolder) }
+  if (c.kind === 'candle') return { ...c, data: migrateCandle(c.data as DataState['candles'][string]) }
+  return c
+}
+
+export function settleWorkshop() {
+  if (!store) return
+  const { data, local } = store.getState()
+  if (!local.ownerId || !local.roles?.includes('master')) return
+  const now = new Date()
+  if (Object.values(data.holders).some(h => dryingProgress(h, data.settings, now)?.progress === 1)) {
+    store.dispatch(actions.settleDrying({ now: now.toISOString() }))
+  }
+}
+
+let editSequence = 0
 const pending = new Map<string, Change>()
 let flushTimer: ReturnType<typeof setTimeout> | undefined
 let flushing: Promise<void> | undefined
@@ -88,9 +121,14 @@ async function saveQueue() {
   }
 }
 
-function enqueue(changes: Change[]) {
+function enqueue(changes: Change[], automatic = false) {
   if (!changes.length) return
-  for (const c of changes) pending.set(`${c.kind}:${c.id}`, c)
+  editSequence++
+  const now = new Date().toISOString()
+  for (const c of changes) {
+    const key = `${c.kind}:${c.id}`
+    pending.set(key, timestampHolder(c, now, automatic, pending.get(key)))
+  }
   report({})
   void saveQueue()
   clearTimeout(flushTimer)
@@ -134,7 +172,7 @@ export const syncMiddleware: Middleware = (api) => (next) => (action) => {
   // not be refreshed yet). Others' devices keep no workshop: the server will refuse it without the role.
   if (a.type.startsWith('data/') && state.data !== before.data && (state.local.roles?.includes('master') || hasLocalData(before.data)))
     // A cancelled mix drops rows like a deleted item: they die on the other devices too.
-    enqueue(diff(before.data, state.data, actions.deleteItem.match(a) || actions.cancelMix.match(a) ? a.payload.date : undefined))
+    enqueue(diff(before.data, state.data, actions.deleteItem.match(a) || actions.cancelMix.match(a) || actions.cancelCandle.match(a) ? a.payload.date : undefined), actions.settleDrying.match(a))
   // Without the witch role the server refuses grimoire rows, and one refused row would fail the whole batch.
   if (a.type.startsWith('grimoire/') && state.grimoire !== before.grimoire && state.local.roles?.includes('witch'))
     enqueue(diffGrimoire(before.grimoire, state.grimoire))
@@ -241,7 +279,13 @@ export async function load(): Promise<void> {
   if (pending.size) return // offline or failing: keep working on the local copy
   report({ syncing: true })
   try {
+    const version = editSequence
     const { data, grimoire, empty } = await fetchAll()
+    // Never replace an edit made while the snapshot was in flight.
+    if (version !== editSequence || ownerId !== store.getState().local.ownerId) {
+      report({ syncing: false })
+      return
+    }
     if (witch) store.dispatch(fromServer(grimoireActions.replaceAll(grimoire)))
     const local = store.getState().data
     if (noWorkshop) {
@@ -255,6 +299,7 @@ export async function load(): Promise<void> {
     } else {
       store.dispatch(fromServer(actions.replaceAll(data)))
     }
+    settleWorkshop()
     store.dispatch(localActions.setSync({ loadedAt: new Date().toISOString(), error: undefined, syncing: false }))
   } catch (e) {
     report({ syncing: false, error: (e as Error).message })
@@ -275,7 +320,8 @@ export async function startSync(userId: string, email?: string) {
   pending.clear()
   const saved = (await localforage.getItem<Change[]>(queueKey()).catch(() => null)) ?? []
   // coin_tx: the old coin journal, no longer accepted by the database (0011_drop_coins.sql).
-  for (const c of saved) if ((c.kind as string) !== 'coin_tx') pending.set(`${c.kind}:${c.id}`, c)
+  for (const c of saved) if ((c.kind as string) !== 'coin_tx') pending.set(`${c.kind}:${c.id}`, migrateQueuedChange(c))
+  settleWorkshop()
   report({})
   await load()
 }
