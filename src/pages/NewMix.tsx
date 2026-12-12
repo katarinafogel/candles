@@ -166,15 +166,15 @@ export default function NewMix() {
 
   function cancelSaved() {
     if (!saved) return
-    dispatch(actions.cancelMix({ id: saved.id, date: toIso(date) }))
+    dispatch(actions.cancelMix({ id: saved.id, date: new Date().toISOString() }))
     setSaved(undefined)
   }
 
-  const toItems = () => nav('/holders?stage=drying')
+  const toItems = () => nav('/holders?stage=cast')
 
   return (
     <>
-      <PageHeader title="Создать подсвечники" back="/" />
+      <PageHeader title="Новый замес" back="/holders" />
       <StepBar names={STEPS} current={step} open={open} onGo={setStep} />
 
       {step === 0 && (
@@ -350,19 +350,18 @@ export default function NewMix() {
           }
         >
           <Text fontSize="sm" color="fg.muted">
-            «Отменить» вернёт материалы и уберёт изделия, которые ещё сохнут, — форма останется здесь,
-            на шаге 3, со всеми данными. Номера изделий при этом останутся пропущенными, как после
-            удаления.
+            «Отменить» вернёт материалы и уберёт нетронутые отливки. Введённые данные сохранятся на шаге 3.
+            Номера удалённых изделий останутся пропущенными.
           </Text>
         </Modal>
       )}
 
       <FormActions
-        onCancel={() => nav(-1)}
+        onCancel={() => nav('/holders')}
         onBack={step ? () => setStep(step - 1) : undefined}
         onSave={step === LAST ? save : next}
-        saveLabel={step === LAST ? `Сохранить · ${items} подсвечн.` : 'Далее'}
-        disabled={step === 0 ? !mainIds.length : colorMissing}
+        saveLabel={step === LAST ? `Сохранить · ${items} шт.` : 'Далее'}
+        disabled={step === 0 ? !mainIds.length : !date || colorMissing}
       />
     </>
   )

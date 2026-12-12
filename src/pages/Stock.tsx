@@ -1,12 +1,12 @@
 import { Badge, Box, Button, Flex, HStack, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { LuPlus, LuShoppingCart, LuTriangleAlert } from 'react-icons/lu'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Check, Chips, DateInput, Empty, Field, Modal, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { fmt, stockOf } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
 import { categoryLabel, categoryUnit, scentNotes, seasons, unitLabel } from '@workshop-core/lib/labels'
-import { needsRestock } from '@workshop-core/lib/selectors'
+import { lowMaterials, needsRestock } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { Material, MaterialCategory, Unit } from '@workshop-core/types'
@@ -226,6 +226,7 @@ export default function Stock() {
   const [buy, setBuy] = useState<string>()
   const [inv, setInv] = useState<string>()
 
+  const restock = lowMaterials(d)
   const all = Object.values(d.materials).filter((m) => !m.archived)
   const filtered = all.filter(
     (m) =>
@@ -251,6 +252,20 @@ export default function Stock() {
           <LuShoppingCart /> Купить · {all.filter((m) => m.toBuy).length}
         </Button>
       </Flex>
+      {restock.length > 0 && (
+        <Section title={`Докупить · ${restock.length}`}>
+          <Stack gap="2">
+            {restock.map((m) => (
+              <Link key={m.id} to={`/materials/${m.id}`}>
+                <Flex justify="space-between" gap="2" _hover={{ textDecoration: 'underline' }}>
+                  <Text>{m.name}{m.maker && ` · ${m.maker}`}</Text>
+                  <Text color={stockOf(m) <= 0 ? 'red.400' : 'orange.300'}>{fmt(stockOf(m))} {unitLabel[m.unit]}</Text>
+                </Flex>
+              </Link>
+            ))}
+          </Stack>
+        </Section>
+      )}
       {!filtered.length && <Empty>Материалов пока нет.</Empty>}
       {cats.map((cat) => (
         <Section key={cat} title={categoryLabel[cat]}>

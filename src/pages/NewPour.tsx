@@ -1,8 +1,7 @@
-import { Box, Button, Flex, HStack, IconButton, Input, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, HStack, IconButton, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { StockHint } from '../components/StockHint'
 import { Check, Chips, DateInput, Empty, Field, FormActions, Link, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { calcWax, fmt, round2 } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
@@ -11,7 +10,6 @@ import { capacityOf, dyeColorOf, materialOptions, moldOfCandle } from '@workshop
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { WaxPart } from '@workshop-core/types'
-import { withUndo } from '../lib/undo'
 
 export default function NewPour() {
   const d = useData()
@@ -23,7 +21,8 @@ export default function NewPour() {
     .filter((c) => c.stage === 'wicked')
     .sort((a, b) => a.id.localeCompare(b.id, 'ru', { numeric: true }))
 
-  const [sel, setSel] = useState<string[]>(() => (sp.get('ids') ?? '').split(',').filter((i) => d.candles[i]?.stage === 'wicked'))
+  const [picked, setSel] = useState<string[]>(() => (sp.get('ids') ?? '').split(',').filter((i) => d.candles[i]?.stage === 'wicked'))
+  const sel = [...new Set(picked)].filter((id) => d.candles[id]?.stage === 'wicked')
   const firstMold = sel.length ? moldOfCandle(d, d.candles[sel[0]]) : undefined
   const [date, setDate] = useState(nowLocal())
   const [waxes, setWaxes] = useState<WaxPart[]>([{ materialId: undefined, share: 100 }])
@@ -55,34 +54,33 @@ export default function NewPour() {
   function save() {
     if (!sel.length) return notify('Отметьте свечи', 'warning')
     if (Math.abs(shareSum - 100) > 0.01) return notify('Доли воска должны давать 100%', 'warning')
-    const pour = () =>
-      dispatch(
-        actions.createPour({
-          pour: {
-            date: toIso(date),
-            candleIds: sel,
-            waxes,
-            lossPct: lossPct ?? 0,
-            fragrance: { materialId: fragranceId, pct: fPct },
-            dye: { materialId: dyeId, pct: dyePct ?? 0, color: dyeColor, form: dyeForm },
-            tempFragranceC: tFrag,
-            tempPourC: tPour,
-            tempMoldC: noHeat ? 'none' : tMold,
-            calc: { totalG: calc.totalG, waxG: calc.waxG, fragranceG: calc.fragranceG, dyeG: calc.dyeG },
-            fact: { waxG: waxFact.map((x) => round2(x ?? 0)), fragranceG: round2(fragFact), dyeG: round2(dyeFact) },
-            comment,
-          },
-        }),
-      )
-    withUndo('candle', sel, pour, `Заливка сохранена: свечей ${sel.length}, дозревают`)
+    dispatch(
+      actions.createPour({
+        pour: {
+          date: toIso(date),
+          candleIds: sel,
+          waxes,
+          lossPct: lossPct ?? 0,
+          fragrance: { materialId: fragranceId, pct: fPct },
+          dye: { materialId: dyeId, pct: dyePct ?? 0, color: dyeColor, form: dyeForm },
+          tempFragranceC: tFrag,
+          tempPourC: tPour,
+          tempMoldC: noHeat ? 'none' : tMold,
+          calc: { totalG: calc.totalG, waxG: calc.waxG, fragranceG: calc.fragranceG, dyeG: calc.dyeG },
+          fact: { waxG: waxFact.map((x) => round2(x ?? 0)), fragranceG: round2(fragFact), dyeG: round2(dyeFact) },
+          comment,
+        },
+      }),
+    )
+    notify(`Заливка сохранена: свечей ${sel.length}, дозревают`)
     nav('/candles?stage=curing')
   }
 
   return (
     <>
-      <PageHeader title="Создать свечи" back="/" />
-      <Section title="Подсвечники">
-        {!candidates.length && <Empty>Нет подсвечников с приклеенным фитилём. Приклейте фитиль на подсвечниках с демпферами.</Empty>}
+      <PageHeader title="Залить свечи" back="/candles" />
+      <Section title="Свечи с фитилём">
+        {!candidates.length && <Empty>Нет свечей для заливки. Приклейте фитиль в списке свечей.</Empty>}
         <Stack gap="1">
           {candidates.map((c) => {
             const on = sel.includes(c.id)
@@ -93,11 +91,11 @@ export default function NewPour() {
                 <Check checked={on} onChange={(v) => setSel(v ? [...sel, c.id] : sel.filter((x) => x !== c.id))} />
                 <Box flex="1">
                   <Text fontWeight={on ? 'semibold' : 'normal'}>
-                    {/* A new tab, so that reading the holder does not empty the half-filled pour. */}
-                    {h ? <Link to={`/holders/${h.id}`} newTab>{h.id}</Link> : <Link to={`/candles/${c.id}`} newTab>{c.id}</Link>} · {c.name || m?.name}
+                    <Link to={`/candles/${c.id}`} newTab>{c.id}</Link>
+                    {h && <> · <Link to={`/holders/${h.id}`} newTab>{h.id}</Link></>} · {c.name || m?.name}
                   </Text>
                   <Text fontSize="xs" color="fg.muted">
-                    {m?.waxCapacityG ?? '?'} г · {wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см
+                    {m?.waxCapacityG ?? '?'} г{c.wick && <> · {wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см</>}
                   </Text>
                 </Box>
               </Flex>
@@ -220,7 +218,6 @@ export default function NewPour() {
                 <Table.Row key={i}>
                   <Table.Cell>
                     {w.materialId ? d.materials[w.materialId]?.name : 'Воск'} {waxes.length > 1 && `(${fmt(w.share)}%)`}
-                    <StockHint materialId={w.materialId} need={waxFact[i] ?? 0} />
                   </Table.Cell>
                   <Table.Cell textAlign="end">{fmt(calc.waxByPart[i])}</Table.Cell>
                   <Table.Cell minW="110px">
@@ -231,7 +228,6 @@ export default function NewPour() {
               <Table.Row>
                 <Table.Cell>
                   Отдушка ({fmt(fPct)}%)
-                  <StockHint materialId={fragranceId} need={fragFact} />
                 </Table.Cell>
                 <Table.Cell textAlign="end">{fmt(calc.fragranceG)}</Table.Cell>
                 <Table.Cell>
@@ -241,7 +237,6 @@ export default function NewPour() {
               <Table.Row>
                 <Table.Cell>
                   Краситель ({fmt(dyePct)}%)
-                  <StockHint materialId={dyeId} need={dyeFact} />
                 </Table.Cell>
                 <Table.Cell textAlign="end">{fmt(calc.dyeG)}</Table.Cell>
                 <Table.Cell>
@@ -256,7 +251,7 @@ export default function NewPour() {
         </Field>
       </Section>
 
-      <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!sel.length} saveLabel={`Сохранить · ${sel.length} св.`} />
+      <FormActions onCancel={() => nav('/candles')} onSave={save} disabled={!sel.length || !date} saveLabel={`Сохранить · ${sel.length} св.`} />
     </>
   )
 }

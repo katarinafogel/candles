@@ -1,21 +1,20 @@
-import { Box, Button, Flex, HStack, Input, SimpleGrid, Stack, Text, Wrap } from '@chakra-ui/react'
+import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
-import { LuDroplets, LuGift, LuPlus, LuPrinter, LuSparkles, LuCheck, LuTrash2, LuTriangleAlert, LuMoon } from 'react-icons/lu'
+import { LuDroplets, LuGift, LuPlus, LuPrinter, LuSparkles, LuCheck, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { DecorateDialog, DefectDialog } from '../components/StepDialogs'
 import { ArcanaCard } from '../components/ArcanaCard'
-import { Check, Chips, confirmAction, DateInput, Empty, Field, IdBadge, Modal, notify, NumInput, PageHeader, Select, TextInput } from '@shared/components/ui'
+import { Check, confirmAction, DateInput, Empty, Field, Modal, notify, NumInput, PageHeader, Select, TextInput } from '@shared/components/ui'
 import { fmt } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
 import { candleStageLabel, candleStageOrder, wickSchemeLabel } from '@workshop-core/lib/labels'
 import { byId, candleRating, materialOptions, moldOfCandle, sootShare, sortMolds } from '@workshop-core/lib/selectors'
-import { useAppDispatch, useData, useIsWitch } from '../store'
+import { useAppDispatch, useData } from '../store'
 import { appHref } from '../lib/apps'
-import { FromWorkshopDialog } from '../components/grimoire/FromWorkshop'
+import { CandleWickDialog } from '../components/CandleWickDialog'
 import { actions } from '@workshop-core/store/dataSlice'
-import type { Candle, CandleStage, WickScheme } from '@workshop-core/types'
+import type { Candle, CandleStage } from '@workshop-core/types'
 import { useFollowStage } from '@workshop-core/lib/followStage'
-import { withUndo } from '../lib/undo'
 import { figureOf } from '../components/MoldIcons'
 import { GiveDialog } from './CandlePage'
 
@@ -29,9 +28,11 @@ function ReadyDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
       title={`Готова · ${ids.length} шт.`}
       footer={
         <Button
+          disabled={!date}
           onClick={() => {
             const iso = toIso(date)
-            withUndo('candle', ids, () => dispatch(actions.advanceCandles({ ids, date: iso, params: { step: 'ready', readyAt: iso } })), 'Свечи готовы')
+            dispatch(actions.advanceCandles({ ids, date: iso, params: { step: 'ready', readyAt: iso } }))
+            notify('Свечи готовы')
             onClose()
           }}
         >
@@ -53,9 +54,6 @@ function MoldedCandleDialog({ onClose }: { onClose: () => void }) {
   const [moldId, setMoldId] = useState(molds[0]?.id ?? '')
   const mold = d.molds[moldId]
   const [name, setName] = useState(mold?.name ?? '')
-  const [scheme, setScheme] = useState<WickScheme>(mold?.defaultWick?.scheme ?? 'double05')
-  const [length, setLength] = useState<number | undefined>(mold?.defaultWick?.lengthCm)
-  const [materialId, setMaterialId] = useState<string>()
   const [count, setCount] = useState<number | undefined>(1)
   return (
     <Modal
@@ -64,20 +62,18 @@ function MoldedCandleDialog({ onClose }: { onClose: () => void }) {
       title="Формовая свеча"
       footer={
         <Button
-          disabled={!moldId || !length}
+          disabled={!moldId || !count || count < 1 || !Number.isInteger(count)}
           onClick={() => {
             for (let i = 0; i < (count ?? 1); i++)
               dispatch(
                 actions.createMoldedCandle({
                   moldId,
                   name: name || mold?.name || '',
-                  wick: { scheme, lengthCm: length! },
-                  materialId,
                   instructionId: 'default',
                   date: new Date().toISOString(),
                 }),
               )
-            notify('Свечи созданы с фитилём')
+            notify('Свечи созданы и ждут фитиля')
             onClose()
           }}
         >
@@ -94,8 +90,6 @@ function MoldedCandleDialog({ onClose }: { onClose: () => void }) {
               setMoldId(v)
               const m = d.molds[v]
               setName(m?.name ?? '')
-              setLength(m?.defaultWick?.lengthCm)
-              if (m?.defaultWick) setScheme(m.defaultWick.scheme)
             }}
             options={molds.map((m) => ({ value: m.id, label: m.name }))}
           />
@@ -103,21 +97,8 @@ function MoldedCandleDialog({ onClose }: { onClose: () => void }) {
         <Field label="Название">
           <TextInput value={name} onChange={setName} />
         </Field>
-        <Field label="Схема фитиля">
-          <Chips
-            value={scheme}
-            onChange={(v) => v && setScheme(v as WickScheme)}
-            options={Object.entries(wickSchemeLabel).map(([value, label]) => ({ value: value as WickScheme, label }))}
-          />
-        </Field>
-        <Field label="Длина фитиля">
-          <NumInput value={length} onChange={setLength} suffix="см" />
-        </Field>
-        <Field label="Фитиль со склада">
-          <Select value={materialId} onChange={(v) => setMaterialId(v || undefined)} placeholder="— не списывать —" options={materialOptions(d, 'wick')} />
-        </Field>
         <Field label="Сколько штук">
-          <NumInput value={count} onChange={setCount} />
+          <NumInput integer value={count} onChange={setCount} />
         </Field>
       </Stack>
     </Modal>
@@ -135,25 +116,22 @@ export default function Candles() {
   const [f, setF] = useState({ fragrance: '', wax: '', person: '', scheme: '', moldTemp: '', minRating: '' })
   const [sort, setSort] = useState<Sort>('id')
   const [sel, setSel] = useState<string[]>([])
-  const [toGrimoire, setToGrimoire] = useState(false)
-  const witch = useIsWitch()
-  const [dialog, setDialog] = useState<'decor' | 'ready' | 'give' | 'defect' | 'molded' | null>(null)
+  const [dialog, setDialog] = useState<'wick' | 'decor' | 'ready' | 'give' | 'defect' | 'molded' | null>(null)
 
-  // A holder with a wick is still a holder until it is poured; molded candles have no holder to wait on.
-  const all = byId(d.candles).filter((c) => !(c.holderId && c.stage === 'wicked'))
+  const all = byId(d.candles)
   const passes = (c: Candle) => {
     const pour = c.pourId ? d.pours[c.pourId] : undefined
     if (f.fragrance && pour?.fragrance.materialId !== f.fragrance) return false
     if (f.wax && !pour?.waxes.some((w) => w.materialId === f.wax)) return false
     if (f.person && (f.person === 'self' ? !c.burnedBySelf : c.personId !== f.person)) return false
-    if (f.scheme && c.wick.scheme !== f.scheme) return false
+    if (f.scheme && (c.wick?.scheme ?? 'none') !== f.scheme) return false
     if (f.moldTemp === 'none' && pour?.tempMoldC !== 'none') return false
     if (f.moldTemp === 'heated' && (pour?.tempMoldC == null || pour.tempMoldC === 'none')) return false
     if (f.minRating && (candleRating(d, c.id) ?? -1) < Number(f.minRating)) return false
     return true
   }
   const filtered = all.filter(passes)
-  const list = filtered.filter((c) => !stage || c.stage === stage || (stage === 'curing' && c.stage === 'decorated'))
+  const list = filtered.filter((c) => !stage || c.stage === stage)
   if (sort === 'rating') list.sort((a, b) => (candleRating(d, b.id) ?? -1) - (candleRating(d, a.id) ?? -1))
   if (sort === 'soot') list.sort((a, b) => (sootShare(d, b.id) ?? -1) - (sootShare(d, a.id) ?? -1))
 
@@ -195,7 +173,7 @@ export default function Candles() {
         </Button>
         <Button asChild size="sm">
           <RouterLink to="/pours/new">
-            <LuDroplets /> Создать свечи
+            <LuDroplets /> Залить свечи
           </RouterLink>
         </Button>
       </PageHeader>
@@ -227,7 +205,7 @@ export default function Candles() {
           value={f.scheme}
           onChange={(v) => setF({ ...f, scheme: v })}
           placeholder="Любой фитиль"
-          options={Object.entries(wickSchemeLabel).map(([value, label]) => ({ value, label }))}
+          options={[{ value: 'none', label: 'Фитиль не указан' }, ...Object.entries(wickSchemeLabel).map(([value, label]) => ({ value, label }))]}
         />
         <Select
           size="sm"
@@ -290,9 +268,7 @@ export default function Candles() {
               <Text color={c.stage === 'defect' ? 'red.300' : 'fg'} fontWeight="medium">
                 {candleStageLabel[c.stage]}
               </Text>
-              <Text>
-                {wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см
-              </Text>
+              {c.wick && <Text>{wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см</Text>}
               {pour?.fragrance.materialId && <Text lineClamp={2}>{d.materials[pour.fragrance.materialId]?.name}</Text>}
               {person && <Text>{person}</Text>}
               {soot != null && soot > 0 && <Text color="orange.200">коптила {Math.round(soot * 100)}%</Text>}
@@ -306,6 +282,9 @@ export default function Candles() {
       {selected.length > 0 && (
         <Box position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
           <Flex gap="2" p="2" bg="bg.panel" borderWidth="1px" borderColor="emerald.700" borderRadius="l3" maxW="720px" mx="auto" wrap="wrap" justify="center">
+            {allIn('pending') && (
+              <Button size="sm" onClick={() => setDialog('wick')}>Приклеить фитиль · {selected.length}</Button>
+            )}
             {allIn('wicked') && (
               <Button size="sm" onClick={() => nav(`/pours/new?ids=${selected.join(',')}`)}>
                 <LuDroplets /> Залить · {selected.length}
@@ -329,33 +308,27 @@ export default function Candles() {
             <Button size="sm" variant="outline" onClick={() => nav(`/print?ids=${selected.join(',')}`)}>
               <LuPrinter /> QR-лист
             </Button>
+            {allIn('defect') && (
+              <Button size="sm" variant="outline" onClick={() => {
+                const date = new Date().toISOString()
+                for (const id of selected) dispatch(actions.undoDefect({ kind: 'candle', id, date }))
+                close()
+              }}>Отменить брак</Button>
+            )}
             {allIn('defect') ? (
               <Button size="sm" variant="outline" colorPalette="red" onClick={removeSelected}>
                 <LuTrash2 /> Удалить · {selected.length}
               </Button>
-            ) : (
+            ) : !stages.includes('defect') && (
               <Button size="sm" variant="outline" colorPalette="red" onClick={() => setDialog('defect')}>
                 <LuTriangleAlert /> Брак
-              </Button>
-            )}
-            {witch && (
-              <Button size="sm" variant="outline" onClick={() => setToGrimoire(true)}>
-                <LuMoon /> В гримуар
               </Button>
             )}
           </Flex>
         </Box>
       )}
 
-      {toGrimoire && (
-        <FromWorkshopDialog
-          preset={{ kind: 'candle', ids: selected }}
-          onClose={() => {
-            setToGrimoire(false)
-            setSel([])
-          }}
-        />
-      )}
+      {dialog === 'wick' && <CandleWickDialog ids={selected} onClose={close} />}
       {dialog === 'decor' && <DecorateDialog ids={selected} onClose={close} />}
       {dialog === 'ready' && <ReadyDialog ids={selected} onClose={close} />}
       {dialog === 'give' && (

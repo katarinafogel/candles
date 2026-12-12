@@ -64,7 +64,7 @@ export default function MixPage() {
   if (!mix) return <Empty>Замес {id} не найден</Empty>
   const back = (loc.state as { back?: string } | null)?.back ?? '/mixes'
   const holders = mix.holderIds.map((hid) => d.holders[hid]).filter((h): h is Holder => !!h)
-  const drying = holders.filter(untouchedCast).length
+  const cast = holders.filter((h) => h.stage === 'cast').length
   const defect = holders.filter((h) => h.stage === 'defect').length
   const counts = new Map<string, number>()
   for (const mid of mix.moldIds) counts.set(mid, (counts.get(mid) ?? 0) + 1)
@@ -107,7 +107,7 @@ export default function MixPage() {
         }
       >
         <Text fontSize="sm" color="fg.muted" mb="2">
-          всего {holders.length} · сохнет {drying} · брак {defect}
+          всего {holders.length} · залито {cast} · брак {defect}
         </Text>
         {!holders.length && <Text color="fg.subtle" fontSize="sm">Ни одного изделия здесь не осталось.</Text>}
         <Stack gap="1">

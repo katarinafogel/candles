@@ -8,25 +8,26 @@ import { MoldPicker } from '../components/MoldPicker'
 import { DateInput, Empty, Field, FormActions, notify, PageHeader, Section, Select, TextInput } from '@shared/components/ui'
 import { nowLocal, toIso, toLocal } from '@shared/lib/dates'
 import { candleToForm, emptyCandleForm, emptyHolderForm, formToDecor, formToHolder, formToPour, holderToForm, type CandleForm } from '@workshop-core/lib/itemForms'
-import { isPlaster, plasterPurposes } from '@workshop-core/lib/labels'
+import { candleStageLabel, holderStageLabel, isPlaster, plasterPurposes } from '@workshop-core/lib/labels'
 import { sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
-import { actions } from '@workshop-core/store/dataSlice'
-import type { Holder } from '@workshop-core/types'
+import { actions, applicableStages } from '@workshop-core/store/dataSlice'
+import type { Holder, HolderStage, CandleStage } from '@workshop-core/types'
 
 const itemsOf = (counts: Record<string, number>) => Object.entries(counts).filter(([, n]) => n > 0).map(([moldId, count]) => ({ moldId, count }))
 const total = (counts: Record<string, number>) => Object.values(counts).reduce((a, n) => a + n, 0)
 const noStock = 'Со склада ничего не спишется.'
 const sharesOk = (f: CandleForm) => Math.abs(f.waxes.reduce((a, w) => a + w.share, 0) - 100) <= 0.01
 
-/** What an existing holder has been through; a ready-made one can have any of it. */
-const reachedOf = (h: Holder): HolderSections => ({
-  mix: h.premade || !!h.mix,
-  // A dish or a figurine is never varnished inside; the field stays only where it was really done.
-  varnishIn: h.purpose === 'holder' ? h.premade || !!h.varnishIn : !!h.varnishIn,
-  painting: h.premade || !!h.painting,
-  varnishOut: h.premade || !!h.varnishOut,
-  dampers: h.purpose === 'holder' && (h.premade || !!h.dampers),
+// Keep skipped steps editable without moving the item backwards.
+const sectionsFor = (h: Holder, allowHardware?: boolean): HolderSections => ({
+  mix: !h.mixId,
+  primer: h.purpose !== 'figurine',
+  varnishIn: h.purpose === 'holder',
+  painting: true,
+  varnishOut: true,
+  hardware: allowHardware || !!h.hardware,
+  dampers: true,
 })
 
 export function AddHolders() {
@@ -38,31 +39,51 @@ export function AddHolders() {
   const [date, setDate] = useState(nowLocal())
   const [f, setF] = useState(emptyHolderForm)
   const n = total(counts)
-  const anyHolder = itemsOf(counts).some((i) => d.molds[i.moldId]?.purpose === 'holder')
+  const selected = itemsOf(counts).map(({ moldId }) => d.molds[moldId])
+  const [requested, setRequested] = useState<HolderStage>()
+  const options = selected.map(applicableStages)
+  const stages = (options[0] ?? []).filter((s) => s !== 'used' && s !== 'defect' && options.every((o) => o.includes(s)))
+  const stage = requested && stages.includes(requested) ? requested : undefined
+  const show = {
+    mix: true, painting: true, varnishOut: true, dampers: true,
+    varnishIn: selected.every((m) => m.purpose === 'holder'),
+    primer: selected.every((m) => m.purpose !== 'figurine'),
+    hardware: !!n && selected.every((m) => m.allowHardware),
+  }
   function save() {
-    dispatch(actions.addReadyHolders({ items: itemsOf(counts), date: toIso(date), details: formToHolder(f, d.settings.plasterDensity) }))
+    dispatch(actions.addReadyHolders({ items: itemsOf(counts), date: toIso(date), stage, details: {
+      ...formToHolder(f, d.settings.plasterDensity),
+      ...(!show.primer && { primer: undefined }),
+      ...(!show.hardware && { hardware: undefined }),
+      ...(!show.varnishIn && { varnishIn: undefined }),
+    } }))
     notify(`Добавлено: ${n} шт.`)
-    nav(`/holders?stage=${anyHolder ? 'dampers' : 'done'}`)
+    const targets = new Set(selected.map((m) => stage ?? (m.purpose === 'holder' ? 'dampers' : 'ready')))
+    nav(`/holders?stage=${[...targets].join(',')}`)
   }
   return (
     <>
       <PageHeader title="Добавить готовые изделия" back="/holders" />
       <Section>
         <Text fontSize="sm" color="fg.muted" mb="4">
-          Подсвечники встанут на этап «ждёт фитиля», тарелки и фигурки сразу будут готовы. Заполните что помните, всё необязательно. {noStock}
+          По умолчанию для подсвечников выбран этап «Демпферы», для остальных изделий — «Готов». Заполните что помните, всё необязательно. {noStock}
         </Text>
         <MoldPicker molds={molds} kinds={plasterPurposes} counts={counts} onChange={setCounts} />
       </Section>
       <Section>
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+          <Field label="Начальный этап">
+            <Select value={stage} placeholder="По типу изделия" onChange={(v) => setRequested(v as HolderStage || undefined)}
+              options={stages.map((value) => ({ value, label: holderStageLabel[value] }))} />
+          </Field>
           <Field label="Дата">
             <DateInput kind="datetime-local" value={date} onChange={setDate} />
           </Field>
           <HolderCommentField value={f.comment} onChange={(v) => setF({ ...f, comment: v })} />
         </SimpleGrid>
       </Section>
-      <HolderFields f={f} onChange={setF} show={{ mix: true, varnishIn: anyHolder || !n, painting: true, varnishOut: true, dampers: anyHolder || !n }} />
-      <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!n} saveLabel={`Сохранить · ${n}`} />
+      <HolderFields f={f} onChange={setF} show={show} />
+      <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!n || !date} saveLabel={`Сохранить · ${n}`} />
     </>
   )
 }
@@ -79,13 +100,16 @@ export function AddCandles() {
   const [date, setDate] = useState(nowLocal())
   const [f, setF] = useState(emptyCandleForm)
   const [hf, setHf] = useState(emptyHolderForm)
+  const [stage, setStage] = useState<CandleStage>('ready')
+  const hasPour = stage !== 'pending' && stage !== 'wicked'
+  const hasDecor = stage === 'ready' || stage === 'decorated' || stage === 'given'
   const [gift, setGift] = useState('')
   const [newPerson, setNewPerson] = useState('')
   const [givenAt, setGivenAt] = useState(nowLocal())
   const n = total(counts)
   const anyHolder = itemsOf(counts).some((i) => d.molds[i.moldId]?.purpose === 'holder')
   function save() {
-    if (!sharesOk(f)) return notify('Доли воска должны давать 100%', 'warning')
+    if (hasPour && !sharesOk(f)) return notify('Доли воска должны давать 100%', 'warning')
     let personId = gift && gift !== giftSelf && gift !== giftNew ? gift : undefined
     if (gift === giftNew && newPerson.trim()) {
       personId = nanoid(8)
@@ -96,39 +120,44 @@ export function AddCandles() {
       actions.addReadyCandles({
         items: itemsOf(counts),
         date: toIso(date),
+        stage,
         name: f.name.trim(),
         scheme: f.scheme,
         lengthCm: f.lengthCm,
         instructionId: f.instructionId,
         comment: f.comment.trim() || undefined,
-        decor: formToDecor(f),
-        pour: formToPour(f),
+        decor: hasDecor ? formToDecor(f) : [],
+        pour: hasPour ? formToPour(f) : undefined,
         holder: formToHolder(hf, d.settings.plasterDensity),
         given,
       }),
     )
     notify(`Добавлено свечей: ${n}`)
-    nav(`/candles?stage=${given ? 'given' : 'ready'}`)
+    nav(`/candles?stage=${stage}`)
   }
   return (
     <>
       <PageHeader title="Добавить готовые свечи" back="/candles" />
       <Section>
         <Text fontSize="sm" color="fg.muted" mb="4">
-          Свечи встанут на этап «готова» или «подарена». Заполните что помните, всё необязательно. Значения общие для всех выбранных свечей. {noStock}
+          Заполните что помните, всё необязательно. Значения общие для всех выбранных свечей. {noStock}
         </Text>
         <MoldPicker molds={molds} kinds={['holder', 'candle']} counts={counts} onChange={setCounts} />
       </Section>
       <Section>
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
-          <Field label="Дата готовности">
+          <Field label="Начальный этап">
+            <Select value={stage} onChange={(v) => { setStage(v as CandleStage); setGift('') }}
+              options={Object.entries(candleStageLabel).filter(([s]) => s !== 'defect').map(([value, label]) => ({ value, label }))} />
+          </Field>
+          <Field label="Дата этапа">
             <DateInput kind="datetime-local" value={date} onChange={setDate} />
           </Field>
-          <Field label="Кому подарена">
+          {stage === 'given' && <Field label="Кому подарена">
             <Select
               value={gift}
               onChange={setGift}
-              placeholder="— пока не подарена —"
+              placeholder="— выберите получателя —"
               options={[
                 { value: giftSelf, label: 'сожгла сама' },
                 { value: giftNew, label: '+ новый человек' },
@@ -137,7 +166,7 @@ export function AddCandles() {
                   .map((p) => ({ value: p.id, label: p.name })),
               ]}
             />
-          </Field>
+          </Field>}
           {gift === giftNew && (
             <Field label="Имя нового человека">
               <TextInput value={newPerson} onChange={setNewPerson} />
@@ -150,16 +179,16 @@ export function AddCandles() {
           )}
         </SimpleGrid>
       </Section>
-      <CandleFields f={f} onChange={setF} show={{ pour: true, decor: true }} wickHint="пусто — из формы" />
+      <CandleFields f={f} onChange={setF} show={{ wick: stage !== 'pending', pour: hasPour, decor: hasDecor }} wickHint={stage === 'wicked' ? 'пусто — из формы' : 'необязательно'} />
       {anyHolder && (
         <>
           <Text fontWeight="semibold" mb="2">
             Подсвечник
           </Text>
-          <HolderFields f={hf} onChange={setHf} show={{ mix: true, varnishIn: anyHolder, painting: true, varnishOut: true, dampers: true }} />
+          <HolderFields f={hf} onChange={setHf} show={{ mix: true, primer: true, hardware: itemsOf(counts).some(({ moldId }) => d.molds[moldId]?.allowHardware), varnishIn: anyHolder, painting: true, varnishOut: true, dampers: true }} />
         </>
       )}
-      <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!n} saveLabel={`Сохранить · ${n}`} />
+      <FormActions onCancel={() => nav(-1)} onSave={save} disabled={!n || !date || (stage === 'given' && (!gift || !givenAt || (gift === giftNew && !newPerson.trim())))} saveLabel={`Сохранить · ${n}`} />
     </>
   )
 }
@@ -177,13 +206,13 @@ function EditHolderForm({ h }: { h: Holder }) {
   const dispatch = useAppDispatch()
   const nav = useNavigate()
   const [f, setF] = useState(() => holderToForm(h))
-  const [dryStart, setDryStart] = useState(toLocal(h.dryStart))
+  const [dryStart, setDryStart] = useState(h.dryStart ? toLocal(h.dryStart).slice(0, 10) : '')
   const [dryEnd, setDryEnd] = useState(h.dryEnd ? toLocal(h.dryEnd) : '')
   function save() {
     dispatch(
       actions.editHolder({
         id: h.id,
-        details: { ...formToHolder(f, d.settings.plasterDensity, h), dryStart: toIso(dryStart), dryEnd: h.dryEnd && dryEnd ? toIso(dryEnd) : h.dryEnd },
+        details: { ...formToHolder(f, d.settings.plasterDensity, h), dryStart: dryStart && dryStart !== (h.dryStart && toLocal(h.dryStart).slice(0, 10)) ? toIso(dryStart + 'T00:00') : h.dryStart, dryEnd: h.dryEnd && dryEnd ? toIso(dryEnd) : h.dryEnd },
       }),
     )
     notify('Сохранено')
@@ -197,9 +226,12 @@ function EditHolderForm({ h }: { h: Holder }) {
           Правки меняют запись об изделии. Склад и себестоимость остаются как были.
         </Text>
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
-          <Field label={h.premade ? 'Дата' : 'Начало сушки'}>
-            <DateInput kind="datetime-local" value={dryStart} onChange={setDryStart} />
-          </Field>
+          {h.dryStart && (!h.premade || h.history.some((e) => e.stage === 'drying')) && (
+            <Field label="Дата распалубки">
+              <DateInput value={dryStart} onChange={setDryStart} />
+            </Field>
+          )}
+          {h.mixId && <Text>Рецепт гипса редактируется в замесе {h.mixId}.</Text>}
           {h.dryEnd && (
             <Field label="Конец сушки">
               <DateInput kind="datetime-local" value={dryEnd} onChange={setDryEnd} />
@@ -208,7 +240,7 @@ function EditHolderForm({ h }: { h: Holder }) {
           <HolderCommentField value={f.comment} onChange={(v) => setF({ ...f, comment: v })} />
         </SimpleGrid>
       </Section>
-      <HolderFields f={f} onChange={setF} show={reachedOf(h)} showMixComment={!h.premade} />
+      <HolderFields f={f} onChange={setF} holder={h} show={sectionsFor(h, d.molds[h.moldId]?.allowHardware)} />
       <FormActions onCancel={() => nav(-1)} onSave={save} />
     </>
   )
@@ -234,16 +266,18 @@ function EditCandleForm({ id }: { id: string }) {
   const [pouredAt, setPouredAt] = useState(c.pouredAt ? toLocal(c.pouredAt) : '')
   const [givenAt, setGivenAt] = useState(c.givenAt ? toLocal(c.givenAt) : '')
   const [personId, setPersonId] = useState(c.burnedBySelf ? giftSelf : (c.personId ?? ''))
+  const canEditPour = !!pour || (!!c.premade && !!c.pouredAt)
+  const canEditWick = !!c.wick || (!!c.premade && !!c.pouredAt)
   const others = pour ? pour.candleIds.length - 1 : 0
   function save() {
-    if ((pour || c.premade) && !sharesOk(f)) return notify('Доли воска должны давать 100%', 'warning')
+    if (canEditPour && !sharesOk(f)) return notify('Доли воска должны давать 100%', 'warning')
     const given = c.stage === 'given'
     dispatch(
       actions.editCandle({
         id,
         details: {
           name: f.name,
-          wick: { scheme: f.scheme ?? c.wick.scheme, lengthCm: f.lengthCm ?? c.wick.lengthCm },
+          wick: canEditWick && (f.scheme || f.lengthCm) ? { scheme: f.scheme ?? 'double05', lengthCm: f.lengthCm ?? 0 } : c.wick,
           instructionId: f.instructionId,
           comment: f.comment.trim() || undefined,
           decor: formToDecor(f),
@@ -255,7 +289,7 @@ function EditCandleForm({ id }: { id: string }) {
             personId: personId && personId !== giftSelf ? personId : undefined,
           }),
         },
-        pour: pour || c.premade ? formToPour(f, pour) : undefined,
+        pour: canEditPour ? formToPour(f, pour) : undefined,
       }),
     )
     if (h) dispatch(actions.editHolder({ id: h.id, details: formToHolder(hf, d.settings.plasterDensity, h) }))
@@ -281,12 +315,12 @@ function EditCandleForm({ id }: { id: string }) {
             {c.stage === 'given' && (
               <>
                 <Field label="Кому">
-                  <Select
+                  {c.burnedBySelf ? <Text>Сожгла сама</Text> : <Select
                     value={personId}
                     onChange={setPersonId}
                     placeholder="— не указано —"
-                    options={[{ value: giftSelf, label: 'сожгла сама' }, ...Object.values(d.people).map((p) => ({ value: p.id, label: p.name }))]}
-                  />
+                    options={Object.values(d.people).map((p) => ({ value: p.id, label: p.name }))}
+                  />}
                 </Field>
                 <Field label="Дата выдачи">
                   <DateInput kind="datetime-local" value={givenAt} onChange={setGivenAt} />
@@ -302,7 +336,7 @@ function EditCandleForm({ id }: { id: string }) {
       <CandleFields
         f={f}
         onChange={setF}
-        show={{ pour: !!pour || c.premade, decor: c.premade || c.decor.length > 0 || c.history.some((e) => e.stage === 'decorated') }}
+        show={{ wick: canEditWick, pour: canEditPour, decor: (c.premade && !!c.pouredAt) || c.decor.length > 0 || c.history.some((e) => e.stage === 'decorated') }}
         sharedPour={others > 0 ? `Заливка ${c.pourId} общая ещё для свечей: ${others}. Изменения коснутся всех.` : undefined}
       />
       {h && (
@@ -310,7 +344,7 @@ function EditCandleForm({ id }: { id: string }) {
           <Text fontWeight="semibold" mb="2">
             Подсвечник {h.id}
           </Text>
-          <HolderFields f={hf} onChange={setHf} show={reachedOf(h)} showMixComment={!h.premade} />
+          <HolderFields f={hf} onChange={setHf} holder={h} show={sectionsFor(h, d.molds[h.moldId]?.allowHardware)} />
         </>
       )}
       <FormActions onCancel={() => nav(-1)} onSave={save} />

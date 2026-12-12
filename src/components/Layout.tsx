@@ -1,7 +1,8 @@
 import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import { useEffect, type ReactNode, Suspense } from 'react'
-import { LuBox, LuBeaker, LuEllipsis, LuFlame, LuHouse, LuLayers, LuLayoutGrid, LuMessageSquare, LuScrollText, LuSettings, LuSparkles, LuUsers, LuWarehouse } from 'react-icons/lu'
+import { LuBox, LuBeaker, LuEllipsis, LuFlame, LuLayers, LuMessageSquare, LuScrollText, LuSparkles, LuUsers, LuWarehouse } from 'react-icons/lu'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { settleWorkshop } from '../lib/sync'
 import { GoApp } from '../lib/apps'
 import { Eucalyptus, MoonPhases, Sparkle } from '@shared/components/Magic'
 import { HeaderRight } from './UserMenu'
@@ -18,7 +19,6 @@ interface NavItem {
 }
 
 const primary: NavItem[] = [
-  { to: '/', label: 'Главная', icon: <LuHouse /> },
   { to: '/holders', label: 'Подсвечники', icon: <LuBox /> },
   { to: '/candles', label: 'Свечи', icon: <LuFlame /> },
   { to: '/mixes', label: 'Замесы', icon: <LuBeaker /> },
@@ -31,8 +31,6 @@ const secondary: NavItem[] = [
   { to: '/people', label: 'Люди', icon: <LuUsers /> },
   { to: '/reviews', label: 'Отзывы', icon: <LuMessageSquare /> },
   { to: '/instructions', label: 'Инструкции', icon: <LuScrollText /> },
-  { to: '/settings', label: 'Настройки', icon: <LuSettings /> },
-  { to: '/apps', label: 'Другие проекты', icon: <LuLayoutGrid /> },
 ]
 
 export const moreItems = secondary
@@ -65,7 +63,7 @@ function SideLink({ item, badge }: { item: NavItem; badge?: number }) {
   )
 }
 
-const moreRoutes = ['/more', ...secondary.map((s) => s.to)]
+const moreRoutes = ['/more', '/settings', '/apps', ...secondary.map((s) => s.to)]
 
 function BottomLink({ item }: { item: NavItem }) {
   const loc = useLocation()
@@ -94,6 +92,15 @@ const hasWorkshopData = (d: { molds: object; materials: object; holders: object;
 
 export default function Layout() {
   const dispatch = useAppDispatch()
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) settleWorkshop() }
+    const timer = window.setInterval(tick, 60_000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [])
   const unread = useAppSelector((s) => Object.values(s.data.reviews).filter((r) => !r.read).length)
   const loc = useLocation()
 
