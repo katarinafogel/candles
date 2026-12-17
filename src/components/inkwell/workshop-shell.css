@@ -3,6 +3,7 @@
 .workshop-shell {
   --workshop-header-height: 72px;
   --workshop-sidebar-width: 248px;
+  --workshop-sidebar-inset: 16px;
   display: grid;
   grid-template-columns: var(--workshop-sidebar-width) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
@@ -44,7 +45,7 @@
   position: sticky;
   top: var(--workshop-header-height);
   height: calc(100dvh - var(--workshop-header-height));
-  padding: 5px 16px 24px;
+  padding: 5px var(--workshop-sidebar-inset) 24px;
   overflow: auto;
 }
 .workshop-shell__phases { margin-inline: auto; }
@@ -60,6 +61,31 @@
 }
 .workshop-shell__nav-link:hover { background: var(--inkwell-raised); }
 .workshop-shell__nav-link[aria-current="page"] { background: var(--inkwell-page); }
+
+/* The expanded active row joins the canvas; the corners curve into the same surface. */
+.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"] {
+  --workshop-active-curve: 14px;
+  position: relative;
+  margin-inline-end: calc(-1 * var(--workshop-sidebar-inset));
+  border-radius: 22px 0 0 22px;
+}
+.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::before,
+.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0;
+  width: var(--workshop-active-curve);
+  height: var(--workshop-active-curve);
+  pointer-events: none;
+}
+.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::before {
+  bottom: 100%;
+  background: radial-gradient(circle at top left, transparent 13px, var(--inkwell-page) 14px);
+}
+.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::after {
+  top: 100%;
+  background: radial-gradient(circle at bottom left, transparent 13px, var(--inkwell-page) 14px);
+}
 .workshop-shell__nav-icon { color: var(--inkwell-muted); font-size: 20px; flex: none; }
 .workshop-shell__nav-link[aria-current="page"] .workshop-shell__nav-icon { color: var(--inkwell-gold); }
 .workshop-shell__nav-link:focus-visible, .workshop-shell__bottom a:focus-visible {
