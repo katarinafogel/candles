@@ -1,52 +1,33 @@
-import { Box, Button, Flex, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
-import { LuFlaskConical, LuPlus, LuTrash2 } from 'react-icons/lu'
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArcanaCard } from '../components/ArcanaCard'
+import { LuSearch, LuX } from 'react-icons/lu'
+import { Link as RouterLink, useSearchParams } from 'react-router-dom'
+import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
+import { InkwellProgress, InkwellTicket } from '../components/inkwell/ListCard'
+import { InkwellCheck, InkwellMultiFilter } from '../components/inkwell/ListFilters'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
-import { DryingProgress, HolderControls, useDryingClock } from '../components/HolderControls'
+import { HolderControls, useDryingClock } from '../components/HolderControls'
 import { holderFilters } from '../components/holderFilters'
-import { Check, confirmAction, Empty, notify, PageHeader } from '@shared/components/ui'
+import { confirmAction, notify } from '@shared/components/ui'
 import { fmtDate } from '@workshop-core/lib/calc'
-import { holderStageLabel, moldPurposeLabel, holderStageOrder, isPlaster } from '@workshop-core/lib/labels'
+import { defectReasonLabel, holderStageLabel, moldPurposeLabel, holderStageOrder, isPlaster } from '@workshop-core/lib/labels'
 import { byId, sortMixes, sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
-import { actions } from '@workshop-core/store/dataSlice'
+import { actions, coatingOf, dryingProgress, varnishTarget } from '@workshop-core/store/dataSlice'
 import { useFollowStage } from '@workshop-core/lib/followStage'
-import { figureOf } from '../components/MoldIcons'
-
-interface FilterProps {
-  title: string
-  options: { id: string; label: string }[]
-  values: string[]
-  onToggle: (value: string) => void
-}
-
-function Filter({ title, options, values, onToggle }: FilterProps) {
-  return (
-    <Box minW="0" borderWidth="1px" borderRadius="l2" px="3" py="1.5" fontSize="sm">
-      <details>
-        <summary style={{ cursor: 'pointer' }}>{title}{!!values.length && ` · ${values.length}`}</summary>
-        <Stack maxH="56" overflowY="auto" pt="2">
-          {options.map(({ id, label }) => (
-            <Check key={id} checked={values.includes(id)} onChange={() => onToggle(id)}>{label}</Check>
-          ))}
-        </Stack>
-      </details>
-    </Box>
-  )
-}
+import { holderCount, holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
+import './holders-inkwell.css'
 
 export default function Holders() {
   const d = useData()
   const dispatch = useAppDispatch()
-  const nav = useNavigate()
   const now = useDryingClock()
   const [sp, setSp] = useSearchParams()
   const [sel, setSel] = useState<string[]>([])
+  const [searchOpen, setSearchOpen] = useState(false)
   const { matches, list, stages, molds, mixes, query, follow, canSelectAll } = holderFilters(byId(d.holders), sp)
   const selected = list.filter((h) => sel.includes(h.id))
   const clear = () => setSel([])
+  const listKey = sp.toString()
   function setFilter(key: string, values: string[]) {
     const updated = new URLSearchParams(sp)
     updated.delete(key)
@@ -56,7 +37,7 @@ export default function Holders() {
   }
   const toggle = (key: string, values: string[], value: string) =>
     setFilter(key, values.includes(value) ? values.filter((v) => v !== value) : [...values, value])
-  useFollowStage(sp.toString(), follow, matches, (s) => setFilter('stage', [s]))
+  useFollowStage(listKey, follow, matches, (s) => setFilter('stage', [s]))
 
   async function removeSelected() {
     if (!(await confirmAction(`Удалить изделия (${selected.length})? Материалы на склад не вернутся.`))) return
@@ -67,91 +48,113 @@ export default function Holders() {
   }
 
   return (
-    <>
-      <PageHeader title="Подсвечники">
-        <Button asChild size="sm" variant="outline">
-          <RouterLink to="/holders/new"><LuPlus /> Добавить готовые</RouterLink>
-        </Button>
-        <Button asChild size="sm">
-          <RouterLink to="/mixes/new"><LuFlaskConical /> Новый замес</RouterLink>
-        </Button>
-      </PageHeader>
-      <Flex gap="2" mb="3" overflowX="auto" pb="1">
-        <Button size="xs" borderRadius="full" variant={!stages.length ? 'solid' : 'outline'} onClick={() => setFilter('stage', [])}>
-          В работе
-        </Button>
-        {holderStageOrder.map((stage) => (
-          <Button key={stage} size="xs" borderRadius="full" flexShrink={0} aria-pressed={stages.includes(stage)}
-            variant={stages.includes(stage) ? 'solid' : 'outline'} onClick={() => toggle('stage', stages, stage)}>
-            {holderStageLabel[stage]} · {matches.filter((h) => h.stage === stage).length}
-          </Button>
-        ))}
-      </Flex>
-      <SimpleGrid columns={{ base: 2, md: 4 }} gap="2" alignItems="start" mb="4">
-        <Filter title="Формы" values={molds} onToggle={(v) => toggle('mold', molds, v)}
-          options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
-        <Filter title="Замесы" values={mixes} onToggle={(v) => toggle('mix', mixes, v)}
+    <section className="inkwell-holders" aria-labelledby="holders-title">
+      <header className="inkwell-holders__header">
+        <div>
+          <h1 id="holders-title">Подсвечники</h1>
+          <p>Найдено {holderCount(list.length)}</p>
+        </div>
+        <div className="inkwell-holders__create">
+          <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
+            <RouterLink to="/holders/new">Добавить готовый</RouterLink>
+          </InkwellButton>
+          <InkwellButton tone="primary" className="inkwell-button--compact" asChild>
+            <RouterLink to="/mixes/new">Новый замес</RouterLink>
+          </InkwellButton>
+        </div>
+      </header>
+      <div className="inkwell-holders__filters" role="group" aria-label="Фильтры подсвечников">
+        <InkwellMultiFilter label="Статусы" placeholder="Все статусы" values={stages}
+          onToggle={(v) => toggle('stage', stages, v)} onClear={() => setFilter('stage', [])}
+          options={holderStageOrder.map((id) => ({ id, label: holderStageLabel[id] }))} />
+        <InkwellMultiFilter label="Замесы" placeholder="Все замесы" values={mixes}
+          onToggle={(v) => toggle('mix', mixes, v)} onClear={() => setFilter('mix', [])}
           options={sortMixes(byId(d.mixes), 'new').map((m) => ({ id: m.id, label: `${m.id} · ${fmtDate(m.date)}` }))} />
-        <Input type="search" aria-label="Поиск по ID" placeholder="Поиск по ID" size="sm" value={query}
-          onChange={(e) => setFilter('q', [e.currentTarget.value])} />
-        <Button size="sm" variant="outline" onClick={() => { setSp({}, { replace: true }); clear() }}>Сбросить</Button>
-      </SimpleGrid>
-      {canSelectAll && (
-        <Box mb="2">
-          <Check checked={selected.length === list.length} onChange={(v) => setSel(v ? list.map((h) => h.id) : [])}>
-            Выбрать все ({list.length})
-          </Check>
-        </Box>
-      )}
-      <WorkshopCardList label="Подсвечники" resetKey={sp.toString()}>
-        {!list.length && <Empty>Здесь пока пусто.</Empty>}
-        <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }}>
+        <InkwellMultiFilter label="Формы" placeholder="Все формы" values={molds}
+          onToggle={(v) => toggle('mold', molds, v)} onClear={() => setFilter('mold', [])}
+          options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
+        {searchOpen || query ? (
+          <InkwellInput className="inkwell-holders__search" type="search" autoFocus={searchOpen} aria-label="Поиск по ID"
+            placeholder="Поиск по ID" value={query} onChange={(e) => setFilter('q', [e.currentTarget.value])}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && !query) {
+                e.preventDefault()
+                setSearchOpen(false)
+                requestAnimationFrame(() => document.getElementById('holders-search-toggle')?.focus())
+              }
+            }} />
+        ) : (
+          <InkwellButton id="holders-search-toggle" tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
+            aria-label="Поиск по ID" onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
+        )}
+        <InkwellButton tone="outline" className="inkwell-button--compact inkwell-holders__reset"
+          onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
+        {canSelectAll && <div className="inkwell-holders__select-all">
+          <InkwellCheck showLabel label="Выбрать все" checked={selected.length === list.length}
+            mixed={selected.length > 0 && selected.length < list.length}
+            onChange={(v) => setSel(v ? list.map((h) => h.id) : [])} />
+        </div>}
+      </div>
+      <WorkshopCardList label="Список подсвечников" resetKey={listKey}>
+        {!list.length && <p className="inkwell-holders__empty">
+          {stages.length || molds.length || mixes.length || query ? 'Ничего не найдено' : 'Здесь пока пусто.'}
+        </p>}
+        <div className="inkwell-holders__grid">
           {list.map((h) => {
             const mold = d.molds[h.moldId]
             const on = sel.includes(h.id)
             const mix = h.mixId ? d.mixes[h.mixId] : undefined
-            const date = mix?.date ?? h.history[0]?.date
-            const color = (mix ?? h.mix)?.dye.color
+            const color = mix?.dye.color || h.mix?.dye.color
+            const drying = dryingProgress(h, d.settings, now)
+            const time = drying && holderDryingTime(h.stage, drying.start, drying.end, now)
+            const coating = coatingOf(h.stage)
+            const badge = coating
+              ? `${holderStageLabel[h.stage]} · ${holderLayerLabel(h.layersDone ?? h[coating]?.layers ?? 0, varnishTarget(d, coating))}`
+              : holderStageLabel[h.stage]
+            const materialName = (id?: string) => id ? d.materials[id]?.name : undefined
             const finishes = [
-              h.primer && `Грунт ×${h.primer.layers}`,
-              h.varnishIn && `Лак внутри ×${h.varnishIn.layers}`,
-              h.painting?.done && (h.painting.description || 'Покраска'),
-              h.varnishOut && `Лак снаружи ×${h.varnishOut.layers}`,
-              h.hardware && `Фурнитура ×${h.hardware.count}`,
-              h.dampers && `Демпферы ×${h.dampers.count}`,
+              h.primer && coating !== 'primer' && (materialName(h.primer.materialId) || 'Грунтовка'),
+              h.varnishIn && coating !== 'varnishIn' && (materialName(h.varnishIn.materialId) || 'Лак внутри'),
+              h.painting?.done && (h.painting.description || h.painting.paintIds.map(materialName).filter(Boolean).join(' · ') || 'Покраска'),
+              h.varnishOut && coating !== 'varnishOut' && (materialName(h.varnishOut.materialId) || 'Лак снаружи'),
+              h.hardware && (materialName(h.hardware.materialId) || 'Фурнитура'),
+              h.dampers && (materialName(h.dampers.materialId) || 'Демпферы'),
             ].filter(Boolean)
+            const terminal = h.stage === 'used' || h.stage === 'defect'
             return (
-              <ArcanaCard key={h.id} tone="pearl" figure={figureOf(mold)} title={mold?.name ?? '—'} sub={h.id}
-                selected={on} dim={h.stage === 'defect'} corner={moldPurposeLabel[h.purpose]}
-                select={<Check checked={on} onChange={(v) => setSel(v ? [...sel, h.id] : sel.filter((x) => x !== h.id))} />}
-                onClick={() => nav(`/holders/${h.id}`, { state: { back: `/holders${sp.size ? `?${sp}` : ''}` } })}
-                footer={h.stage !== 'used' && <HolderControls items={[h]} card />}>
-                <Text color={h.stage === 'defect' ? 'red.600' : 'fg'} fontWeight="medium">{holderStageLabel[h.stage]}</Text>
-                <DryingProgress item={h} now={now} />
-                <Text>{h.mixId ? `Замес ${h.mixId}` : 'Добавлен вручную'}{date && ` · ${fmtDate(date)}`}</Text>
-                {color && <Text>{color}</Text>}
-                {!!finishes.length && <Text overflowWrap="anywhere">{finishes.join(' · ')}</Text>}
-                {h.comment && <Text lineClamp={3} overflowWrap="anywhere">{h.comment}</Text>}
-                {h.candleId && <Text>Свеча {h.candleId}</Text>}
-                {h.useKind === 'gift' && <Text>Подарок · {d.people[h.personId ?? '']?.name || h.personId}</Text>}
-              </ArcanaCard>
+              <InkwellTicket key={h.id} selected={on} ready={h.stage === 'ready'}
+                title={<RouterLink to={`/holders/${h.id}`} state={{ back: `/holders${listKey ? `?${listKey}` : ''}` }}>
+                  {mold?.name ?? h.id}
+                </RouterLink>}
+                meta={`${moldPurposeLabel[h.purpose]} · ${h.id}`} color={color} swatch={holderSwatch(color)} badge={badge}
+                selection={<InkwellCheck label={`Выбрать ${h.id}`} checked={on}
+                  onChange={(v) => setSel((prev) => v ? [...prev, h.id] : prev.filter((x) => x !== h.id))} />}
+                footer={!terminal && <HolderControls items={[h]} card appearance="inkwell" />}
+                progress={drying && time &&
+                  <InkwellProgress label={holderStageLabel[h.stage]} value={drying.progress}
+                    caption={time.caption} detail={time.detail} />}>
+                {!terminal && !!finishes.length && <p>{finishes.join(' · ')}</p>}
+                {!terminal && h.comment && <p className="inkwell-holders__comment">{h.comment}</p>}
+                {h.stage === 'defect' && h.defect && <p>Причина: {defectReasonLabel[h.defect.reason]}{h.defect.comment && ` · ${h.defect.comment}`}</p>}
+                {h.stage === 'used' && h.candleId && <p>Свеча: <RouterLink to={`/candles/${h.candleId}`}>{h.candleId}</RouterLink></p>}
+                {h.useKind === 'gift' && <p>Подарок · {d.people[h.personId ?? '']?.name || h.personId}</p>}
+              </InkwellTicket>
             )
           })}
-        </SimpleGrid>
-        {!!selected.length && <Box className="workshop-card-list__spacer" h="260px" />}
+        </div>
+        {!!selected.length && <div aria-hidden="true" className="inkwell-holders__spacer" />}
       </WorkshopCardList>
       {!!selected.length && (
-        <Box className="workshop-card-actions" position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
-          <Flex gap="2" p="3" bg="bg.panel" borderWidth="1px" borderColor="emerald.700" borderRadius="l3" maxW="560px" mx="auto"
-            justify="center" align="center" wrap="wrap" maxH="50vh" overflowY="auto">
-            <Button size="sm" variant="ghost" onClick={clear}>Снять выбор · {selected.length}</Button>
-            <HolderControls items={selected} onFinish={clear} />
-            {selected.every((h) => h.stage === 'defect' && !h.candleId) && (
-              <Button size="sm" variant="outline" colorPalette="red" onClick={removeSelected}><LuTrash2 /> Удалить</Button>
-            )}
-          </Flex>
-        </Box>
+        <div className="inkwell-holders__actions" role="group" aria-label="Действия с выбранными подсвечниками">
+          <span className="inkwell-holders__selected">Выбрано: {selected.length}
+            <InkwellButton tone="text" aria-label="Снять выбор" onClick={clear}><LuX aria-hidden="true" /></InkwellButton>
+          </span>
+          <HolderControls items={selected} onFinish={clear} appearance="inkwell" />
+          {selected.every((h) => h.stage === 'defect' && !h.candleId) && (
+            <InkwellButton tone="danger" className="inkwell-button--compact" onClick={removeSelected}>Удалить</InkwellButton>
+          )}
+        </div>
       )}
-    </>
+    </section>
   )
 }

@@ -14,6 +14,6 @@ export function holderFilters(items: Holder[], search: URLSearchParams) {
     (!q || h.id.toLowerCase().includes(q)))
   const list = matches.filter((h) => stages.length ? stages.includes(h.stage) : h.stage !== 'used' && h.stage !== 'defect')
   const follow = stages.length === 1 && !mixes.length && !q ? stages[0] : ''
-  const canSelectAll = list.length > 0 && list.every((h) => h.stage === list[0].stage)
+  const canSelectAll = list.length > 0
   return { matches, list, stages, molds, mixes, query, follow, canSelectAll }
 }

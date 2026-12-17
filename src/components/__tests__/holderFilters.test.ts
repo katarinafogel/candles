@@ -27,10 +27,10 @@ describe('holder list URL filters', () => {
     expect(ids('stage=used&mix=G2')).toEqual([])
     expect(filter('stage=ready&mold=A').matches.map((h) => h.id)).toEqual(['P-01', 'P-04', 'P-05'])
   })
-  it('permits select all only on a nonempty single-stage result', () => {
+  it('permits select all on any nonempty result', () => {
     expect(filter('q=P-02').canSelectAll).toBe(true)
     expect(filter('stage=ready').canSelectAll).toBe(true)
-    expect(filter('stage=cast&stage=ready').canSelectAll).toBe(false)
+    expect(filter('stage=cast&stage=ready').canSelectAll).toBe(true)
     expect(filter('q=missing').canSelectAll).toBe(false)
   })
   it('follows a single stage only without batch and search restrictions', () => {
