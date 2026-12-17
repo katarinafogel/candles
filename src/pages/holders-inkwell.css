@@ -47,10 +47,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 20px;
 }
-.inkwell .inkwell-ticket .inkwell-button { font-size: 13px; }
-.inkwell-ticket__actions { flex-wrap: wrap; }
-.inkwell-ticket__actions > .inkwell-button { flex: 1 1 100px; }
-.inkwell .inkwell-holder-layers { width: auto; position: relative; flex-basis: 100%; }
+.inkwell .inkwell-holder-layers { width: auto; position: relative; }
 .inkwell-holder-layers button { display: grid; place-items: center; min-width: 25px; min-height: 26px; cursor: pointer; }
 .inkwell-holder-layers button:focus-visible { outline: 2px solid var(--inkwell-gold); border-radius: 4px; }
 .inkwell-layer-diamond {
@@ -60,7 +57,7 @@
   border: 1.5px solid var(--inkwell-gold);
 }
 .inkwell-holder-layers button[aria-pressed="true"] .inkwell-layer-diamond { background: var(--inkwell-gold); }
-.inkwell-holders__comment { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.inkwell-holders__comment { color: var(--inkwell-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .inkwell-holders__actions {
   position: fixed;
   z-index: 3;
@@ -80,7 +77,6 @@
   border-radius: var(--inkwell-panel-radius);
   font: 500 16px/1.25 var(--inkwell-display);
 }
-.inkwell-holders__actions .inkwell-holder-layers { flex-basis: auto; }
 .inkwell-holders__selected { display: inline-flex; align-items: center; gap: 8px; }
 .inkwell-holders__selected .inkwell-button[data-inkwell-tone="text"] { min-width: 32px; min-height: 32px; color: var(--inkwell-muted); }
 .inkwell-holders__selected svg { width: 14px; height: 14px; }

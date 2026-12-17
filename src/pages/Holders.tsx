@@ -5,16 +5,16 @@ import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
 import { InkwellProgress, InkwellTicket } from '../components/inkwell/ListCard'
 import { InkwellCheck, InkwellMultiFilter } from '../components/inkwell/ListFilters'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
-import { HolderControls, useDryingClock } from '../components/HolderControls'
+import { HolderControls, HolderLayerCounter, useDryingClock } from '../components/HolderControls'
 import { holderFilters } from '../components/holderFilters'
 import { confirmAction, notify } from '@shared/components/ui'
 import { fmtDate } from '@workshop-core/lib/calc'
-import { holderStageLabel, moldPurposeLabel, holderStageOrder, isPlaster } from '@workshop-core/lib/labels'
+import { defectReasonLabel, holderStageLabel, moldPurposeLabel, holderStageOrder, isPlaster } from '@workshop-core/lib/labels'
 import { byId, sortMixes, sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions, coatingOf, dryingProgress, varnishTarget } from '@workshop-core/store/dataSlice'
 import { useFollowStage } from '@workshop-core/lib/followStage'
-import { holderCount, holderDays, holderSwatch } from '../components/inkwell/holderDisplay'
+import { holderCount, holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
 import './holders-inkwell.css'
 
 export default function Holders() {
@@ -104,39 +104,39 @@ export default function Holders() {
             const mold = d.molds[h.moldId]
             const on = sel.includes(h.id)
             const mix = h.mixId ? d.mixes[h.mixId] : undefined
-            const date = mix?.date ?? h.history[0]?.date
-            const color = (mix ?? h.mix)?.dye.color
+            const color = mix?.dye.color || h.mix?.dye.color
             const drying = dryingProgress(h, d.settings, now)
-            const days = drying && holderDays(drying.start, drying.end, now)
+            const time = drying && holderDryingTime(h.stage, drying.start, drying.end, now)
             const coating = coatingOf(h.stage)
-            const layers = coating && (h.layersDone ?? h[coating]?.layers ?? 0)
             const badge = coating
-              ? `${holderStageLabel[h.stage]} · ${layers}/${varnishTarget(d, coating)} слоёв`
-              : h.stage === 'ready' ? 'Готово' : holderStageLabel[h.stage]
+              ? `${holderStageLabel[h.stage]} · ${holderLayerLabel(h.layersDone ?? h[coating]?.layers ?? 0, varnishTarget(d, coating))}`
+              : holderStageLabel[h.stage]
+            const materialName = (id?: string) => id ? d.materials[id]?.name : undefined
             const finishes = [
-              h.primer && `Грунт ×${h.primer.layers}`,
-              h.varnishIn && `Лак внутри ×${h.varnishIn.layers}`,
-              h.painting?.done && (h.painting.description || 'Покраска'),
-              h.varnishOut && `Лак снаружи ×${h.varnishOut.layers}`,
-              h.hardware && `Фурнитура ×${h.hardware.count}`,
-              h.dampers && `Демпферы ×${h.dampers.count}`,
+              h.primer && coating !== 'primer' && (materialName(h.primer.materialId) || 'Грунтовка'),
+              h.varnishIn && coating !== 'varnishIn' && (materialName(h.varnishIn.materialId) || 'Лак внутри'),
+              h.painting?.done && (h.painting.description || h.painting.paintIds.map(materialName).filter(Boolean).join(' · ') || 'Покраска'),
+              h.varnishOut && coating !== 'varnishOut' && (materialName(h.varnishOut.materialId) || 'Лак снаружи'),
+              h.hardware && (materialName(h.hardware.materialId) || 'Фурнитура'),
+              h.dampers && (materialName(h.dampers.materialId) || 'Демпферы'),
             ].filter(Boolean)
+            const terminal = h.stage === 'used' || h.stage === 'defect'
             return (
-              <InkwellTicket key={h.id} selected={on} danger={h.stage === 'defect'}
+              <InkwellTicket key={h.id} selected={on} ready={h.stage === 'ready'}
                 title={<RouterLink to={`/holders/${h.id}`} state={{ back: `/holders${listKey ? `?${listKey}` : ''}` }}>
                   {mold?.name ?? h.id}
                 </RouterLink>}
                 meta={`${moldPurposeLabel[h.purpose]} · ${h.id}`} color={color} swatch={holderSwatch(color)} badge={badge}
                 selection={<InkwellCheck label={`Выбрать ${h.id}`} checked={on}
                   onChange={(v) => setSel((prev) => v ? [...prev, h.id] : prev.filter((x) => x !== h.id))} />}
-                footer={h.stage !== 'used' && <HolderControls items={[h]} card appearance="inkwell" />}>
-                {!!finishes.length && <p>{finishes.join(' · ')}</p>}
-                {drying && days && <InkwellProgress label={holderStageLabel[h.stage]} value={drying.progress}
-                  caption={`${days.elapsed}/${days.total} дней`}
-                  detail={days.remaining ? `До готовности: ${days.remaining} дн. · ${fmtDate(drying.end)}` : `До ${fmtDate(drying.end)}`} />}
-                <small>{h.mixId ? `Замес ${h.mixId}` : 'Добавлен вручную'}{date && ` · ${fmtDate(date)}`}</small>
-                {h.comment && <p className="inkwell-holders__comment">{h.comment}</p>}
-                {h.candleId && <p>Свеча {h.candleId}</p>}
+                footer={!terminal && <HolderControls items={[h]} card showLayers={false} appearance="inkwell" />}
+                progress={coating ? <HolderLayerCounter items={[h]} inkwell /> : drying && time &&
+                  <InkwellProgress label={holderStageLabel[h.stage]} value={drying.progress}
+                    caption={time.caption} detail={time.detail} />}>
+                {!terminal && !!finishes.length && <p>{finishes.join(' · ')}</p>}
+                {!terminal && h.comment && <p className="inkwell-holders__comment">{h.comment}</p>}
+                {h.stage === 'defect' && h.defect && <p>Причина: {defectReasonLabel[h.defect.reason]}{h.defect.comment && ` · ${h.defect.comment}`}</p>}
+                {h.stage === 'used' && h.candleId && <p>Свеча: <RouterLink to={`/candles/${h.candleId}`}>{h.candleId}</RouterLink></p>}
                 {h.useKind === 'gift' && <p>Подарок · {d.people[h.personId ?? '']?.name || h.personId}</p>}
               </InkwellTicket>
             )

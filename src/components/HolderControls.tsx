@@ -41,7 +41,7 @@ export function DryingProgress({ item, now }: { item: Holder; now: Date }) {
   )
 }
 
-function LayerCounter({ items, inkwell }: { items: Holder[]; inkwell: boolean }) {
+export function HolderLayerCounter({ items, inkwell }: { items: Holder[]; inkwell: boolean }) {
   const d = useData()
   const dispatch = useAppDispatch()
   const coating = coatingOf(items[0].stage)
@@ -72,6 +72,7 @@ function LayerCounter({ items, inkwell }: { items: Holder[]; inkwell: boolean })
 interface Props {
   items: Holder[]
   card?: boolean
+  showLayers?: boolean
   onFinish?: () => void
   appearance?: 'legacy' | 'inkwell'
 }
@@ -86,7 +87,7 @@ function HolderAction({ inkwell, tone, ...props }: ButtonProps & {
 }
 
 /** One set of transitions for a card, detail header and multi-selection. */
-export function HolderControls({ items, card = false, onFinish, appearance = 'legacy' }: Props) {
+export function HolderControls({ items, card = false, showLayers = true, onFinish, appearance = 'legacy' }: Props) {
   const d = useData()
   const dispatch = useAppDispatch()
   const [dialog, setDialog] = useState<HolderDialog | 'defect'>()
@@ -127,7 +128,7 @@ export function HolderControls({ items, card = false, onFinish, appearance = 'le
       {mixed && (
         <Text fontSize="sm" w="100%">Выбраны изделия разных типов. В списке только этапы, доступные для всех выбранных изделий</Text>
       )}
-      {coatingOf(stage) && <LayerCounter items={items} inkwell={inkwell} />}
+      {showLayers && coatingOf(stage) && <HolderLayerCounter items={items} inkwell={inkwell} />}
       {stage === 'ready' && next.includes('used') ? (
         <>
           <HolderAction {...button} tone="secondary" onClick={() => setDialog('gift')}>Подарить</HolderAction>

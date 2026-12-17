@@ -1,3 +1,5 @@
+import type { HolderStage } from '@workshop-core/types'
+
 const plurals = new Intl.PluralRules('ru')
 
 export function holderCount(count: number) {
@@ -21,12 +23,36 @@ export function holderDays(start: string, end: string, now: Date) {
   return { elapsed, total, remaining: total - elapsed }
 }
 
+export function holderLayerLabel(done: number, target: number) {
+  const form = plurals.select(target)
+  return `${done}/${target} ${form === 'one' ? 'слой' : form === 'few' ? 'слоя' : 'слоёв'}`
+}
+
+export function holderDryingTime(stage: HolderStage, start: string, end: string, now: Date) {
+  if (stage === 'drying') {
+    const { elapsed, total, remaining } = holderDays(start, end, now)
+    return {
+      caption: `${elapsed}/${total} ${plurals.select(total) === 'one' ? 'день' : plurals.select(total) === 'few' ? 'дня' : 'дней'}`,
+      detail: `До готовности: ${remaining} дн.`,
+    }
+  }
+
+  const from = Date.parse(start)
+  const deadline = Date.parse(end)
+  const total = Math.max(1, Math.ceil((deadline - from) / 3_600_000))
+  const remaining = Math.min(total, Math.max(0, Math.ceil((deadline - now.getTime()) / 3_600_000)))
+  return { caption: `${total - remaining}/${total} ч`, detail: `До готовности: ${remaining} ч` }
+}
+
 /** Named swatches specified by the design; unconfigured shades get an outline, not a guessed colour. */
 const swatches = new Map([
   ['индиго', '#5865a8'],
   ['молочный', '#f2e8d5'],
   ['шалфей', '#9fb5af'],
   ['песочный', '#c6a777'],
+  ['красный', '#c56666'],
+  ['жёлтый', '#d9b563'],
+  ['желтый', '#d9b563'],
 ])
 
 export function holderSwatch(color?: string) {
