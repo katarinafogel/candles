@@ -8,7 +8,8 @@ import { HeaderRight } from './UserMenu'
 import { useAppDispatch, useAppSelector, useIsMaster, useIsWitch } from '../store'
 import { PageLoading } from './PageLoading'
 import { NoAccess } from './NoAccess'
-import { WorkshopMark, WorkshopPhases } from './inkwell/WorkshopBrand'
+import { WorkshopMark } from './inkwell/WorkshopBrand'
+import { loadSidebarCollapsed, saveSidebarCollapsed } from './inkwell/sidebarPreference'
 import { InkwellButton } from './inkwell/Controls'
 import './inkwell/workshop-shell.css'
 import { localActions } from '../store/localSlice'
@@ -36,13 +37,17 @@ const secondary: NavItem[] = [
 
 export const moreItems = secondary
 
-function SideLink({ item, badge }: { item: NavItem; badge?: number }) {
+function SideLink({ item, badge = 0, collapsed }: { item: NavItem; badge?: number; collapsed: boolean }) {
   const label = badge ? `${item.label}: ${badge} непрочитанных` : item.label
+  const count = badge > 99 ? '99+' : badge
   return (
-    <NavLink to={item.to} className="workshop-shell__nav-link" aria-label={label} title={label}>
-      <span className="workshop-shell__nav-icon" aria-hidden="true">{item.icon}</span>
+    <NavLink to={item.to} className="workshop-shell__nav-link" aria-label={label} title={collapsed ? label : undefined}>
+      <span className="workshop-shell__nav-icon" aria-hidden="true">
+        {item.icon}
+        {!!badge && <span className="workshop-shell__badge workshop-shell__badge--rail">{count}</span>}
+      </span>
       <span className="workshop-shell__nav-label">{item.label}</span>
-      {!!badge && <span className="workshop-shell__badge" aria-hidden="true">{badge}</span>}
+      {!!badge && <span className="workshop-shell__badge workshop-shell__badge--wide" aria-hidden="true">{count}</span>}
     </NavLink>
   )
 }
@@ -76,7 +81,12 @@ const hasWorkshopData = (d: { molds: object; materials: object; holders: object;
 
 export default function Layout() {
   const dispatch = useAppDispatch()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(loadSidebarCollapsed)
+  const toggleSidebar = () => {
+    const next = !collapsed
+    setCollapsed(next)
+    saveSidebarCollapsed(next)
+  }
   useEffect(() => {
     const tick = () => { if (!document.hidden) settleWorkshop() }
     const timer = window.setInterval(tick, 60_000)
@@ -116,21 +126,22 @@ export default function Layout() {
       </header>
 
       <nav className="workshop-shell__sidebar" id="workshop-sidebar" aria-label="Разделы Мастерской">
-        <div className="workshop-shell__phases"><WorkshopPhases shell /></div>
         <Stack gap="1">
-          {primary.map((item) => <SideLink key={item.to} item={item} />)}
-          <Box h="1px" bg="var(--inkwell-neutral)" my="2" />
-          {secondary.map((item) => <SideLink key={item.to} item={item} badge={item.to === '/reviews' ? unread : undefined} />)}
+          {primary.map((item) => <SideLink key={item.to} item={item} collapsed={collapsed} />)}
+          <Box className="workshop-shell__divider" h="1px" bg="var(--inkwell-neutral)" my="2" />
+          {secondary.map((item) => <SideLink key={item.to} item={item} collapsed={collapsed} badge={item.to === '/reviews' ? unread : undefined} />)}
         </Stack>
         <InkwellButton
-          tone="secondary"
+          tone="text"
           className="workshop-shell__collapse"
           aria-controls="workshop-sidebar"
           aria-expanded={!collapsed}
           aria-label={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
-          onClick={() => setCollapsed((value) => !value)}
+          onClick={toggleSidebar}
         >
-          {collapsed ? <LuChevronRight aria-hidden="true" /> : <LuChevronLeft aria-hidden="true" />}
+          <span className="workshop-shell__collapse-icon" aria-hidden="true">
+            {collapsed ? <LuChevronRight strokeWidth={1.35} /> : <LuChevronLeft strokeWidth={1.35} />}
+          </span>
           <span className="workshop-shell__nav-label">Свернуть меню</span>
         </InkwellButton>
       </nav>
