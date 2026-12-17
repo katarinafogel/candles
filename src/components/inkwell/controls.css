@@ -16,7 +16,13 @@
   padding-inline: 12px;
 }
 .inkwell .inkwell-input::placeholder { color: var(--inkwell-muted); opacity: 1; }
-.inkwell .inkwell-input:focus { border-color: var(--inkwell-gold); }
+.inkwell .inkwell-input:focus {
+  /* The input border is the focus indicator; keep its text in the same position. */
+  border-color: var(--inkwell-gold);
+  border-width: 2px;
+  padding-inline: 11px;
+  outline: none;
+}
 .inkwell .inkwell-input[aria-invalid="true"] { border-color: var(--inkwell-error); }
 .inkwell .inkwell-input:is(:autofill, :-webkit-autofill) {
   box-shadow: inset 0 0 0 100px var(--inkwell-page);
@@ -49,7 +55,7 @@
 .inkwell .inkwell-button[data-inkwell-tone="text"]:not(:disabled):hover { text-decoration: underline; }
 .inkwell .inkwell-button:not([data-inkwell-tone="text"]):not(:disabled):hover { filter: brightness(1.08); }
 .inkwell .inkwell-button:disabled { cursor: default; opacity: .64; }
-.inkwell :is(.inkwell-input, .inkwell-button):focus-visible {
+.inkwell .inkwell-button:focus-visible {
   outline: 2px solid var(--inkwell-gold);
   outline-offset: 2px;
 }
