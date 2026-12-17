@@ -5,6 +5,7 @@
   /* 248px on the 1440px reference; give the content room on smaller desktops. */
   --workshop-sidebar-width: clamp(208px, 17.223vw, 248px);
   --workshop-sidebar-inset: 16px;
+  --workshop-sidebar-top-inset: 5px;
   display: grid;
   grid-template-columns: var(--workshop-sidebar-width) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
@@ -49,7 +50,7 @@
   position: sticky;
   top: var(--workshop-header-height);
   height: calc(100dvh - var(--workshop-header-height));
-  padding: 5px var(--workshop-sidebar-inset) 24px;
+  padding: var(--workshop-sidebar-top-inset) var(--workshop-sidebar-inset) 24px;
   overflow: auto;
 }
 .workshop-shell__phases { margin-inline: auto; }
@@ -128,6 +129,20 @@
   padding: 16px 0 0 16px;
   background: var(--inkwell-page);
   border-top-left-radius: 16px;
+}
+/* The first collapsed row starts just below the header. Draw a single
+   curve there instead of clipping a larger one against the canvas corner. */
+.workshop-shell[data-nav="collapsed"] .workshop-shell__nav-link:first-of-type[aria-current="page"]::before {
+  width: var(--workshop-sidebar-top-inset);
+  height: var(--workshop-sidebar-top-inset);
+  background: radial-gradient(
+    circle at top left,
+    transparent calc(var(--workshop-sidebar-top-inset) - 1px),
+    var(--inkwell-page) var(--workshop-sidebar-top-inset)
+  );
+}
+.workshop-shell[data-nav="collapsed"]:has(.workshop-shell__sidebar .workshop-shell__nav-link:first-of-type[aria-current="page"]) .workshop-shell__main {
+  border-top-left-radius: 0;
 }
 .workshop-shell__legacy {
   min-height: calc(100dvh - var(--workshop-header-height) - 16px);
