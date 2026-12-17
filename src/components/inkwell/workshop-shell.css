@@ -2,7 +2,8 @@
 
 .workshop-shell {
   --workshop-header-height: 72px;
-  --workshop-sidebar-width: 248px;
+  /* 248px on the 1440px reference; give the content room on smaller desktops. */
+  --workshop-sidebar-width: clamp(208px, 17.223vw, 248px);
   --workshop-sidebar-inset: 16px;
   display: grid;
   grid-template-columns: var(--workshop-sidebar-width) minmax(0, 1fr);
@@ -101,7 +102,12 @@
   text-align: center;
   font: 400 11px/18px var(--inkwell-control);
 }
-.workshop-shell .workshop-shell__collapse { margin-top: auto; flex: none; }
+.inkwell.workshop-shell .workshop-shell__collapse[data-inkwell-tone="secondary"] {
+  margin-top: auto;
+  flex: none;
+  border-radius: 8px;
+  background: var(--inkwell-raised);
+}
 .workshop-shell[data-nav="collapsed"] .workshop-shell__sidebar { padding-inline: 12px; }
 .workshop-shell[data-nav="collapsed"] :is(.workshop-shell__nav-label, .workshop-shell__phases, .workshop-shell__badge) { display: none; }
 .workshop-shell[data-nav="collapsed"] .workshop-shell__nav-link { justify-content: center; padding: 0; }
@@ -114,6 +120,8 @@
 .workshop-shell__legacy {
   min-height: calc(100dvh - var(--workshop-header-height) - 16px);
   padding: 16px clamp(16px, 2.25vw, 32px) 40px;
+  /* Add to the canvas's 16px gutter, for the reference's 32px start. */
+  padding-inline-start: 16px;
   background: var(--g-bg);
   color: var(--g-fg);
   border-top-left-radius: var(--inkwell-panel-radius);
