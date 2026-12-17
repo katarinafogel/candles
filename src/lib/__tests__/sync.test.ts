@@ -7,6 +7,17 @@ const { diff, timestampHolder, migrateQueuedChange } = await import('../sync')
 const { default: reducer, actions, initialData, holderOptions } = await import('@workshop-core/store/dataSlice')
 
 describe('sync diff', () => {
+  it('upgrades a queued self-burn without replacing its history or references', () => {
+    const date = '2026-11-01T10:00:00.000Z'
+    const data = { id: 'S-0001', stage: 'given', givenAt: date, burnedBySelf: true,
+      holderId: 'P-0001', pourId: 'W-0001', history: [{ stage: 'given', date, consumption: [] }] }
+    const change = { op: 'upsert' as const, kind: 'candle' as const, id: data.id, data }
+    const migrated = migrateQueuedChange(change)
+    expect(migrated.data).toMatchObject({ ...data, stage: 'burned', burnedAt: date })
+    expect(migrateQueuedChange(migrated)).toEqual(migrated)
+    const deleted = { ...change, deleteDate: date }
+    expect(migrateQueuedChange(deleted)).toBe(deleted)
+  })
   it('sends only the entities a step touched, in one batch', () => {
     let s = reducer(initialData, actions.upsertMold({ name: 'Книжка', purpose: 'holder', copies: 1, waterVolumeMl: 250, waterPct: 35, waxCapacityG: 90, fragrancePct: 7, comment: '' }))
     s = reducer(s, actions.upsertMaterial({ id: 'g', category: 'plaster', name: 'Гипс', maker: '', unit: 'g', review: '', initialQty: 1000 }))
@@ -55,8 +66,8 @@ describe('sync diff', () => {
     expect(s.candles['S-0001']).toMatchObject({ stage: 'ready', readyAt: date, holderId: 'P-0004', name: 'Книжка' })
     expect(s.holders['P-0004']).toMatchObject({ stage: 'used', candleId: 'S-0001' })
     expect(s.candles['S-0002']).toMatchObject({ stage: 'ready', moldId: 'M-003', holderId: undefined })
-    const given = reducer(s, actions.advanceCandles({ ids: ['S-0001'], date, params: { step: 'given', burnedBySelf: true, givenAt: date } }))
-    expect(reducer(given, actions.undoGift({ id: 'S-0001', date }))).toBe(given)
+    const inUse = reducer(s, actions.advanceCandles({ ids: ['S-0001'], date, params: { step: 'inUse' } }))
+    expect(reducer(inUse, actions.undoGift({ id: 'S-0001', date }))).toBe(inUse)
   })
   it('hides a cancelled candle without deleting its holder', () => {
     const date = '2026-11-01T10:00:00.000Z'

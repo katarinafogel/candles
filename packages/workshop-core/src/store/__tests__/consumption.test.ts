@@ -84,9 +84,13 @@ it('wick, pour share and decor return exactly once while holder finishing and th
   expect(reducer(s, wick)).toBe(s)
   expect(stockOf(s.materials.wick)).toBe(76)
   s = reducer(s, pour)
-  s = reducer(s, actions.advanceCandles({ ids, date, params: {
-    step: 'decorated', decor: [{ materialId: 'decor', qty: 2, dyed: false }],
-  } }))
+  expect(s.candles[candle].stage).toBe('decorating')
+  const decorate = actions.advanceCandles({ ids: [candle, candle, other], date, params: {
+    step: 'curing', decor: [{ materialId: 'decor', qty: 2, dyed: false }],
+  } })
+  s = reducer(s, decorate)
+  expect(s.candles[candle].stage).toBe('curing')
+  expect(reducer(s, decorate)).toBe(s)
   expect(s.holders[id].stage).toBe('used')
   const x = reducer(s, cancel)
   expect(reducer(x, cancel)).toBe(x)
@@ -103,14 +107,26 @@ it('respects gift, self-burn and review guards, un-gifting leaves reviews and ho
   const s = reducer(setup(), actions.addReadyCandles({
     date, items: [{ moldId: 'M-001', count: 1 }], name: '', decor: [], holder: {},
   }))
-  const give = (burnedBySelf: boolean) => reducer(s, actions.advanceCandles({
-    ids: [candle], date, params: { step: 'given', personId: 'p', burnedBySelf, givenAt: date },
-  }))
+  const give = actions.advanceCandles({ ids: [candle], date, params: { step: 'given', personId: 'p', givenAt: date } })
   const undo = actions.undoGift({ id: candle, date })
-  const burned = give(true)
+  const inUse = reducer(s, actions.advanceCandles({ ids: [candle], date, params: { step: 'inUse' } }))
+  expect(inUse.candles[candle]).toMatchObject({ stage: 'inUse', firstBurnAt: date })
+  expect(reducer(inUse, give)).toBe(inUse)
+  expect(reducer(inUse, cancel)).toBe(inUse)
+  const abort = actions.undoBurn({ id: candle, date })
+  expect(reducer(inUse, abort).candles[candle].firstBurnAt).toBeUndefined()
+  expect(reducer(inUse, abort).candles[candle].stage).toBe('ready')
+  const finish = actions.advanceCandles({ ids: [candle], date, params: { step: 'burned', reviewComment: 'Ровное пламя' } })
+  const burned = reducer(inUse, finish)
+  expect(burned.candles[candle]).toMatchObject({ stage: 'burned', burnedAt: date, firstBurnAt: date })
+  expect(Object.values(burned.reviews)).toMatchObject([{ candleId: candle, comment: 'Ровное пламя', source: 'manual' }])
+  expect(burned.holders).toBe(s.holders)
+  expect(burned.materials).toBe(s.materials)
+  expect(reducer(burned, finish)).toBe(burned)
+  expect(reducer(burned, abort)).toBe(burned)
   expect(reducer(burned, undo)).toBe(burned)
   expect(reducer(burned, cancel)).toBe(burned)
-  const given = give(false)
+  const given = reducer(s, give)
   expect(reducer(given, cancel)).toBe(given)
   const reviewed = reducer(given, actions.addReviews([{ id: 'r', date, source: 'manual', candleId: candle, read: true }]))
   const x = reducer(reviewed, undo)
@@ -121,4 +137,20 @@ it('respects gift, self-burn and review guards, un-gifting leaves reviews and ho
   expect(x.holders).toBe(reviewed.holders)
   expect(x.materials).toBe(reviewed.materials)
   expect(reducer(x, cancel)).toBe(x)
+})
+
+it('skips decoration and curing without charging or advancing a mixed-stage batch', () => {
+  const s = createPair()
+  const waiting = { ...s.candles[candle], stage: 'decorating' as const, pouredAt: date }
+  const before = { ...s, candles: { ...s.candles, [candle]: waiting } }
+  const skip = actions.advanceCandles({ ids: [candle], date, params: { step: 'curing', decor: [] } })
+  expect(reducer(before, actions.advanceCandles({ ...skip.payload, ids: [candle, other] }))).toBe(before)
+  const curing = reducer(before, skip)
+  const ready = reducer(curing, actions.advanceCandles({ ids: [candle], date, params: { step: 'ready', readyAt: date, skipCuring: true } }))
+  expect(ready.candles[candle].history.slice(-2)).toMatchObject([
+    { stage: 'curing', consumption: [], params: { decor: [] } },
+    { stage: 'ready', consumption: [], params: { skipCuring: true } },
+  ])
+  expect(ready.materials).toBe(before.materials)
+  expect(ready.holders).toBe(before.holders)
 })

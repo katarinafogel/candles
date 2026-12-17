@@ -83,11 +83,24 @@ export function migrateHolder(old: Holder, molds: Record<string, Mold> = {}): Ho
   return h
 }
 
-// A wicked candle is already waiting for a pour. Only the holder's homonymous
-// stage changed meaning. Rows with no stage predate the pending/attached split.
 export function migrateCandle(c: Candle): Candle {
-  if (c.stage) return { ...c }
-  return { ...c, stage: c.pouredAt ? 'curing' : c.wick ? 'wicked' : 'pending' }
+  const stage = c.stage ?? (c.pouredAt ? 'curing' : c.wick ? 'wicked' : 'pending')
+  const normalize = (key: string) => {
+    if (key === 'decorated') return 'curing'
+    if (key === 'given' && c.burnedBySelf && !c.personId) return 'burned'
+    return key
+  }
+  const previous = c.defect?.stage
+  const migratedStage = normalize(stage) as Candle['stage']
+  const migratedPrevious = previous && normalize(previous)
+  return {
+    ...c,
+    stage: migratedStage,
+    ...(c.defect && migratedPrevious && migratedPrevious !== previous && {
+      defect: { ...c.defect, stage: migratedPrevious },
+    }),
+    ...((migratedStage === 'burned' || migratedPrevious === 'burned') && !c.burnedAt && c.givenAt && { burnedAt: c.givenAt }),
+  }
 }
 
 /** Fill missing reciprocal IDs only for unambiguous pairs. Never manufacture a candle. */

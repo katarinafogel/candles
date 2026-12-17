@@ -1,7 +1,7 @@
 // Legacy links only. Workshop changes close existing tasks without creating new ones.
-import { candleStageOrder, holderStageOrder } from '@workshop-core/lib/labels'
+import { holderStageOrder } from '@workshop-core/lib/labels'
 import { holderStageAlias } from '@workshop-core/lib/migrate'
-import type { Candle, CandleStage, DataState } from '@workshop-core/types'
+import type { Candle, DataState } from '@workshop-core/types'
 import type { Task, WorkshopLink } from '@grimoire-core/grimoire/types'
 
 export type ItemState = 'open' | 'done' | 'defect' | 'gone'
@@ -13,8 +13,19 @@ function candleState(c: Candle | undefined, step: string): ItemState {
   if (step === 'wicked') {
     return c.stage === 'wicked' || c.history.some((e) => e.stage === 'wicked' && !e.skipped) ? 'done' : 'open'
   }
-  const target = candleStageOrder.indexOf(step === 'pour' ? 'curing' : step as CandleStage)
-  return target >= 0 && candleStageOrder.indexOf(c.stage) >= target ? 'done' : 'open'
+  const active = c.stage
+  const ready = active === 'ready' || active === 'given' || active === 'inUse' || active === 'burned'
+  switch (step) {
+    case 'pending': return 'done'
+    case 'pour':
+    case 'curing': return c.pouredAt || active === 'decorating' || active === 'curing' || ready ? 'done' : 'open'
+    case 'decorated': return c.decor.length || c.history.some(e => e.stage === 'decorated' || Array.isArray(e.params?.decor)) || ready ? 'done' : 'open'
+    case 'ready': return ready ? 'done' : 'open'
+    case 'given': return active === 'given' || (active === 'burned' && c.burnedBySelf) ? 'done' : 'open'
+    case 'inUse': return active === 'inUse' || active === 'burned' ? 'done' : 'open'
+    case 'burned': return active === 'burned' ? 'done' : 'open'
+    default: return 'open'
+  }
 }
 
 export function itemState(d: DataState, link: WorkshopLink): ItemState {

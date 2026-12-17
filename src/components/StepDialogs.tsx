@@ -84,14 +84,14 @@ export function DecorateDialog({ ids, onClose }: { ids: string[]; onClose: () =>
     <Modal
       open
       onClose={onClose}
-      title={`Украсить · ${ids.length} шт.`}
+      title={ids.length === 1 ? 'Украшение' : `Украшение · ${ids.length} шт.`}
       footer={
         <Flex w="100%" justify="space-between">
           <Button variant="ghost" onClick={onClose}>
             Отмена
           </Button>
           <Button
-            disabled={!date}
+            disabled={!date || !items.some(i => i.key && i.qty > 0) || items.some(i => !i.key || !Number.isFinite(i.qty) || i.qty <= 0)}
             onClick={() => {
               const decor: DecorUse[] = items
                 .filter((i) => i.key)
@@ -101,7 +101,7 @@ export function DecorateDialog({ ids, onClose }: { ids: string[]; onClose: () =>
                   qty: i.qty,
                   dyed: i.dyed,
                 }))
-              dispatch(actions.advanceCandles({ ids, date: toIso(date), params: { step: 'decorated', decor } }))
+              dispatch(actions.advanceCandles({ ids, date: toIso(date), params: { step: 'curing', decor } }))
               notify('Свечи украшены')
               onClose()
             }}

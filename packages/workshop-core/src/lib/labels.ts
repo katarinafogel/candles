@@ -104,21 +104,23 @@ export const holderStageOrder = Object.keys(holderStageLabel) as HolderStage[]
 export const candleStageLabel: Record<CandleStage, string> = {
   pending: 'Ждёт фитиля',
   wicked: 'Ждёт заливки',
-  curing: 'Залита, дозревает',
-  decorated: 'Украшена',
+  decorating: 'Украшение',
+  curing: 'Дозревает',
   ready: 'Готова',
-  given: 'Подарена / сожжена',
+  given: 'Подарена',
+  inUse: 'В использовании',
+  burned: 'Сожжена',
   defect: 'Брак',
 }
 
 export const candleNextLabel: Partial<Record<CandleStage, string>> = {
   pending: 'Приклеить фитиль',
-  curing: 'Украсить',
-  decorated: 'Готова',
+  decorating: 'Украсить',
+  curing: 'Готова',
   ready: 'Подарить',
 }
 
-export const candleStageOrder: CandleStage[] = ['pending', 'wicked', 'curing', 'decorated', 'ready', 'given', 'defect']
+export const candleStageOrder = Object.keys(candleStageLabel) as CandleStage[]
 
 export const holderDefectReasons: DefectReason[] = ['pour', 'crack', 'chip', 'other']
 export const candleDefectReasons: DefectReason[] = ['pour', 'crack', 'leak', 'noLight', 'tooStrong', 'chip', 'other']

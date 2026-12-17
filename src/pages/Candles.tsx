@@ -1,52 +1,23 @@
 import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
-import { LuDroplets, LuGift, LuPlus, LuPrinter, LuSparkles, LuCheck, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
+import { LuDroplets, LuPlus, LuPrinter, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
-import { DecorateDialog, DefectDialog } from '../components/StepDialogs'
+import { DefectDialog } from '../components/StepDialogs'
 import { ArcanaCard } from '../components/ArcanaCard'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
-import { Check, confirmAction, DateInput, Empty, Field, Modal, notify, NumInput, PageHeader, Select, TextInput } from '@shared/components/ui'
-import { fmt } from '@workshop-core/lib/calc'
-import { nowLocal, toIso } from '@shared/lib/dates'
-import { candleStageLabel, candleStageOrder, wickSchemeLabel } from '@workshop-core/lib/labels'
+import { Check, confirmAction, Empty, Field, Modal, notify, NumInput, PageHeader, Select, TextInput } from '@shared/components/ui'
+import { fmt, fmtDate } from '@workshop-core/lib/calc'
+import { candleStageLabel, candleStageOrder, defectReasonLabel, wickSchemeLabel } from '@workshop-core/lib/labels'
 import { byId, candleRating, materialOptions, moldOfCandle, sootShare, sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { appHref } from '../lib/apps'
-import { CandleWickDialog } from '../components/CandleWickDialog'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { Candle, CandleStage } from '@workshop-core/types'
 import { useFollowStage } from '@workshop-core/lib/followStage'
 import { figureOf } from '../components/MoldIcons'
-import { GiveDialog } from './CandlePage'
-
-function ReadyDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
-  const dispatch = useAppDispatch()
-  const [date, setDate] = useState(nowLocal())
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={`Готова · ${ids.length} шт.`}
-      footer={
-        <Button
-          disabled={!date}
-          onClick={() => {
-            const iso = toIso(date)
-            dispatch(actions.advanceCandles({ ids, date: iso, params: { step: 'ready', readyAt: iso } }))
-            notify('Свечи готовы')
-            onClose()
-          }}
-        >
-          Сохранить
-        </Button>
-      }
-    >
-      <Field label="Дата окончания дозревания">
-        <DateInput kind="datetime-local" value={date} onChange={setDate} />
-      </Field>
-    </Modal>
-  )
-}
+import { CandleActions, CandleMaturation } from '../components/CandleActions'
+import { useDryingClock } from '../components/HolderControls'
+import { candleStageParam, candleStagesFromParams } from '@workshop-core/lib/workflow'
 
 function MoldedCandleDialog({ onClose }: { onClose: () => void }) {
   const d = useData()
@@ -113,18 +84,19 @@ export default function Candles() {
   const dispatch = useAppDispatch()
   const nav = useNavigate()
   const [sp, setSp] = useSearchParams()
-  const stage = (sp.get('stage') ?? '') as CandleStage | ''
+  const stageFilter = candleStagesFromParams(sp.getAll('stage'))
+  const now = useDryingClock()
   const [f, setF] = useState({ fragrance: '', wax: '', person: '', scheme: '', moldTemp: '', minRating: '' })
   const [sort, setSort] = useState<Sort>('id')
   const [sel, setSel] = useState<string[]>([])
-  const [dialog, setDialog] = useState<'wick' | 'decor' | 'ready' | 'give' | 'defect' | 'molded' | null>(null)
+  const [dialog, setDialog] = useState<'defect' | 'molded' | null>(null)
 
   const all = byId(d.candles)
   const passes = (c: Candle) => {
     const pour = c.pourId ? d.pours[c.pourId] : undefined
     if (f.fragrance && pour?.fragrance.materialId !== f.fragrance) return false
     if (f.wax && !pour?.waxes.some((w) => w.materialId === f.wax)) return false
-    if (f.person && (f.person === 'self' ? !c.burnedBySelf : c.personId !== f.person)) return false
+    if (f.person && (f.person === 'self' ? !c.burnedBySelf && c.stage !== 'burned' && c.stage !== 'inUse' && !c.firstBurnAt && !c.burnedAt : c.personId !== f.person)) return false
     if (f.scheme && (c.wick?.scheme ?? 'none') !== f.scheme) return false
     if (f.moldTemp === 'none' && pour?.tempMoldC !== 'none') return false
     if (f.moldTemp === 'heated' && (pour?.tempMoldC == null || pour.tempMoldC === 'none')) return false
@@ -132,7 +104,7 @@ export default function Candles() {
     return true
   }
   const filtered = all.filter(passes)
-  const list = filtered.filter((c) => !stage || c.stage === stage)
+  const list = filtered.filter((c) => !stageFilter.length || stageFilter.includes(c.stage))
   if (sort === 'rating') list.sort((a, b) => (candleRating(d, b.id) ?? -1) - (candleRating(d, a.id) ?? -1))
   if (sort === 'soot') list.sort((a, b) => (sootShare(d, b.id) ?? -1) - (sootShare(d, a.id) ?? -1))
 
@@ -143,20 +115,25 @@ export default function Candles() {
     setDialog(null)
     setSel([])
   }
-  const setStage = (v: string) => {
+  const setStages = (values: CandleStage[]) => {
     const n = new URLSearchParams(sp)
-    if (v) n.set('stage', v)
-    else n.delete('stage')
+    n.delete('stage')
+    for (const value of values) n.append('stage', candleStageParam(value))
     setSp(n, { replace: true })
     setSel([])
   }
-  useFollowStage(`${stage}:${JSON.stringify(f)}`, stage, filtered, setStage)
-  const removeSelected = async () => {
-    const holders = selected.filter((i) => d.candles[i].holderId).length
+  const toggleStage = (value: CandleStage) => setStages(stageFilter.includes(value)
+    ? stageFilter.filter(s => s !== value)
+    : [...stageFilter, value])
+  useFollowStage(JSON.stringify([stageFilter, f]), stageFilter.length === 1 ? stageFilter[0] : '', filtered, v => setStages([v as CandleStage]))
+  const removeCandles = async (ids: string[]) => {
+    const holders = ids.filter(id => d.candles[id]?.holderId).length
     const withHolders = holders ? ` Вместе с ними удалятся их подсвечники: ${holders}.` : ''
-    if (!(await confirmAction(`Удалить свечи (${selected.length}) и их отзывы?${withHolders} QR перестанет работать.`))) return
+    if (!(await confirmAction(`Удалить свечи (${ids.length}) и их отзывы?${withHolders} QR перестанет работать.`))) return
     const date = new Date().toISOString()
-    for (const id of selected) dispatch(actions.deleteItem({ kind: 'candle', id, date }))
+    for (const id of ids) {
+      if (d.candles[id]?.stage === 'defect') dispatch(actions.deleteItem({ kind: 'candle', id, date }))
+    }
     notify('Удалено')
     setSel([])
   }
@@ -181,11 +158,11 @@ export default function Candles() {
 
       {/* Still scrolls sideways on a narrow screen, just without a visible bar. */}
       <Flex gap="2" mb="3" overflowX="auto" pb="1" css={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
-        <Button size="xs" borderRadius="full" variant={!stage ? 'solid' : 'outline'} onClick={() => setStage('')}>
+        <Button size="xs" borderRadius="full" variant={!stageFilter.length ? 'solid' : 'outline'} onClick={() => setStages([])}>
           Все · {all.length}
         </Button>
         {candleStageOrder.map((s) => (
-          <Button key={s} size="xs" flexShrink={0} borderRadius="full" variant={stage === s ? 'solid' : 'outline'} onClick={() => setStage(s)}>
+          <Button key={s} size="xs" flexShrink={0} borderRadius="full" aria-pressed={stageFilter.includes(s)} variant={stageFilter.includes(s) ? 'solid' : 'outline'} onClick={() => toggleStage(s)}>
             {candleStageLabel[s]} · {all.filter((c) => c.stage === s).length}
           </Button>
         ))}
@@ -244,7 +221,7 @@ export default function Candles() {
           </Check>
         </Box>
       )}
-      <WorkshopCardList label="Свечи" resetKey={JSON.stringify([stage, f, sort])}>
+      <WorkshopCardList label="Свечи" resetKey={JSON.stringify([stageFilter, f, sort])}>
         {!list.length && <Empty>Свечей с такими условиями нет.</Empty>}
 
         <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }} gridAutoRows="1fr">
@@ -265,6 +242,10 @@ export default function Candles() {
                 dim={c.stage === 'defect'}
                 corner={rating != null ? `${rating}/10` : undefined}
                 select={<Check checked={on} onChange={(v) => setSel(v ? [...sel, c.id] : sel.filter((x) => x !== c.id))} />}
+                footer={<>
+                  {c.stage === 'defect' && <Button size="xs" variant="outline" colorPalette="red" onClick={() => void removeCandles([c.id])}>Удалить</Button>}
+                  <CandleActions items={[c]} card />
+                </>}
                 onClick={() => nav(`/candles/${c.id}`, { state: { back: `/candles${sp.size ? `?${sp}` : ''}` } })}
               >
                 <Text color={c.stage === 'defect' ? 'red.300' : 'fg'} fontWeight="medium">
@@ -273,6 +254,10 @@ export default function Candles() {
                 {c.wick && <Text>{wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см</Text>}
                 {pour?.fragrance.materialId && <Text lineClamp={2}>{d.materials[pour.fragrance.materialId]?.name}</Text>}
                 {person && <Text>{person}</Text>}
+                {c.stage === 'defect' && c.defect && <Text>{defectReasonLabel[c.defect.reason]}</Text>}
+                {c.stage === 'inUse' && c.firstBurnAt && <Text>Начало горения: {fmtDate(c.firstBurnAt)}</Text>}
+                {c.stage === 'burned' && c.burnedAt && <Text>Завершение: {fmtDate(c.burnedAt)}</Text>}
+                <CandleMaturation candle={c} settings={d.settings} now={now} />
                 {soot != null && soot > 0 && <Text color="orange.200">коптила {Math.round(soot * 100)}%</Text>}
               </ArcanaCard>
             )
@@ -285,41 +270,13 @@ export default function Candles() {
       {selected.length > 0 && (
         <Box className="workshop-card-actions" position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
           <Flex gap="2" p="2" bg="bg.panel" borderWidth="1px" borderColor="emerald.700" borderRadius="l3" maxW="720px" mx="auto" wrap="wrap" justify="center">
-            {allIn('pending') && (
-              <Button size="sm" onClick={() => setDialog('wick')}>Приклеить фитиль · {selected.length}</Button>
-            )}
-            {allIn('wicked') && (
-              <Button size="sm" onClick={() => nav(`/pours/new?ids=${selected.join(',')}`)}>
-                <LuDroplets /> Залить · {selected.length}
-              </Button>
-            )}
-            {allIn('curing') && (
-              <Button size="sm" onClick={() => setDialog('decor')}>
-                <LuSparkles /> Украсить
-              </Button>
-            )}
-            {allIn('curing', 'decorated') && (
-              <Button size="sm" onClick={() => setDialog('ready')}>
-                <LuCheck /> Готова
-              </Button>
-            )}
-            {allIn('ready') && (
-              <Button size="sm" onClick={() => setDialog('give')}>
-                <LuGift /> Подарить · {selected.length}
-              </Button>
-            )}
+            <CandleActions items={selected.map(id => d.candles[id])} onFinish={close}
+              onGift={() => window.open(appHref('workshop', `/print?ids=${selected.join(',')}`), '_blank')} />
             <Button size="sm" variant="outline" onClick={() => nav(`/print?ids=${selected.join(',')}`)}>
               <LuPrinter /> QR-лист
             </Button>
-            {allIn('defect') && (
-              <Button size="sm" variant="outline" onClick={() => {
-                const date = new Date().toISOString()
-                for (const id of selected) dispatch(actions.undoDefect({ kind: 'candle', id, date }))
-                close()
-              }}>Отменить брак</Button>
-            )}
             {allIn('defect') ? (
-              <Button size="sm" variant="outline" colorPalette="red" onClick={removeSelected}>
+              <Button size="sm" variant="outline" colorPalette="red" onClick={() => void removeCandles(selected)}>
                 <LuTrash2 /> Удалить · {selected.length}
               </Button>
             ) : !stages.includes('defect') && (
@@ -331,23 +288,8 @@ export default function Candles() {
         </Box>
       )}
 
-      {dialog === 'wick' && <CandleWickDialog ids={selected} onClose={close} />}
-      {dialog === 'decor' && <DecorateDialog ids={selected} onClose={close} />}
-      {dialog === 'ready' && <ReadyDialog ids={selected} onClose={close} />}
-      {dialog === 'give' && (
-        <GiveDialog
-          ids={selected}
-          onClose={close}
-          onDone={() => {
-            window.open(appHref('workshop', `/print?ids=${selected.join(',')}`), '_blank')
-            close()
-          }}
-        />
-      )}
       {dialog === 'defect' && <DefectDialog kind="candle" ids={selected} onClose={close} />}
       {dialog === 'molded' && <MoldedCandleDialog onClose={() => setDialog(null)} />}
     </>
   )
 }
-
-export { ReadyDialog }
