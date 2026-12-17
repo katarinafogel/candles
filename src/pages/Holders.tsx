@@ -5,7 +5,7 @@ import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
 import { InkwellProgress, InkwellTicket } from '../components/inkwell/ListCard'
 import { InkwellCheck, InkwellMultiFilter } from '../components/inkwell/ListFilters'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
-import { HolderControls, HolderLayerCounter, useDryingClock } from '../components/HolderControls'
+import { HolderControls, useDryingClock } from '../components/HolderControls'
 import { holderFilters } from '../components/holderFilters'
 import { confirmAction, notify } from '@shared/components/ui'
 import { fmtDate } from '@workshop-core/lib/calc'
@@ -129,8 +129,8 @@ export default function Holders() {
                 meta={`${moldPurposeLabel[h.purpose]} · ${h.id}`} color={color} swatch={holderSwatch(color)} badge={badge}
                 selection={<InkwellCheck label={`Выбрать ${h.id}`} checked={on}
                   onChange={(v) => setSel((prev) => v ? [...prev, h.id] : prev.filter((x) => x !== h.id))} />}
-                footer={!terminal && <HolderControls items={[h]} card showLayers={false} appearance="inkwell" />}
-                progress={coating ? <HolderLayerCounter items={[h]} inkwell /> : drying && time &&
+                footer={!terminal && <HolderControls items={[h]} card appearance="inkwell" />}
+                progress={drying && time &&
                   <InkwellProgress label={holderStageLabel[h.stage]} value={drying.progress}
                     caption={time.caption} detail={time.detail} />}>
                 {!terminal && !!finishes.length && <p>{finishes.join(' · ')}</p>}
@@ -142,10 +142,10 @@ export default function Holders() {
             )
           })}
         </div>
-        {!!selected.length && <div aria-hidden="true" className="workshop-card-list__spacer inkwell-holders__spacer" />}
+        {!!selected.length && <div aria-hidden="true" className="inkwell-holders__spacer" />}
       </WorkshopCardList>
       {!!selected.length && (
-        <div className="workshop-card-actions inkwell-holders__actions" role="group" aria-label="Действия с выбранными подсвечниками">
+        <div className="inkwell-holders__actions" role="group" aria-label="Действия с выбранными подсвечниками">
           <span className="inkwell-holders__selected">Выбрано: {selected.length}
             <InkwellButton tone="text" aria-label="Снять выбор" onClick={clear}><LuX aria-hidden="true" /></InkwellButton>
           </span>

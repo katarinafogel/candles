@@ -4,7 +4,7 @@ import { LeafMark, notify } from '@shared/components/ui'
 import { fmtDate } from '@workshop-core/lib/calc'
 import { holderStageLabel } from '@workshop-core/lib/labels'
 import {
-  actions, canMakeCandle, canSkip, coatingOf, dryingProgress, holderOptions, varnishTarget,
+  actions, canMakeCandle, coatingOf, dryingProgress, holderOptions, varnishTarget,
 } from '@workshop-core/store/dataSlice'
 import type { Holder } from '@workshop-core/types'
 import { useAppDispatch, useData } from '../store'
@@ -41,7 +41,7 @@ export function DryingProgress({ item, now }: { item: Holder; now: Date }) {
   )
 }
 
-export function HolderLayerCounter({ items, inkwell }: { items: Holder[]; inkwell: boolean }) {
+function HolderLayerCounter({ items, inkwell }: { items: Holder[]; inkwell: boolean }) {
   const d = useData()
   const dispatch = useAppDispatch()
   const coating = coatingOf(items[0].stage)
@@ -72,7 +72,6 @@ export function HolderLayerCounter({ items, inkwell }: { items: Holder[]; inkwel
 interface Props {
   items: Holder[]
   card?: boolean
-  showLayers?: boolean
   onFinish?: () => void
   appearance?: 'legacy' | 'inkwell'
 }
@@ -87,7 +86,7 @@ function HolderAction({ inkwell, tone, ...props }: ButtonProps & {
 }
 
 /** One set of transitions for a card, detail header and multi-selection. */
-export function HolderControls({ items, card = false, showLayers = true, onFinish, appearance = 'legacy' }: Props) {
+export function HolderControls({ items, card = false, onFinish, appearance = 'legacy' }: Props) {
   const d = useData()
   const dispatch = useAppDispatch()
   const [dialog, setDialog] = useState<HolderDialog | 'defect'>()
@@ -98,17 +97,22 @@ export function HolderControls({ items, card = false, showLayers = true, onFinis
   const mixed = items.some((h) => h.purpose !== purpose)
   const ids = items.map((h) => h.id)
   const next = holderOptions(d, items)
-  const skipAllowed = items.every(canSkip)
-  const showSkip = !!coatingOf(stage) || skipAllowed
+  const skipOptions = holderOptions(d, items, true)
   const inkwell = appearance === 'inkwell'
+  const working = stage !== 'ready' && stage !== 'used' && stage !== 'defect'
+  const coating = coatingOf(stage)
+  const showSkip = (inkwell && working) || !!coating || skipOptions.length > 0
   const button = { ...(card ? arcanaButton : { size: 'sm' as const }), inkwell }
+  const defectAction = !card && stage !== 'used' && stage !== 'defect' && (
+    <HolderAction inkwell={inkwell} tone="danger" size="sm" variant="outline" colorPalette="red" onClick={() => setDialog('defect')}>Брак</HolderAction>
+  )
   const close = () => setDialog(undefined)
   const done = () => {
     close()
     onFinish?.()
   }
   function move(skip: boolean) {
-    const options = skip ? holderOptions(d, items, true) : next
+    const options = skip ? skipOptions : next
     if (!options.length) return
     if (options.length > 1) return setDialog(skip ? 'skip' : 'next')
     const step = options[0]
@@ -128,7 +132,8 @@ export function HolderControls({ items, card = false, showLayers = true, onFinis
       {mixed && (
         <Text fontSize="sm" w="100%">Выбраны изделия разных типов. В списке только этапы, доступные для всех выбранных изделий</Text>
       )}
-      {showLayers && coatingOf(stage) && <HolderLayerCounter items={items} inkwell={inkwell} />}
+      {coating && !(inkwell && card) && <HolderLayerCounter items={items} inkwell={inkwell} />}
+      {inkwell && defectAction}
       {stage === 'ready' && next.includes('used') ? (
         <>
           <HolderAction {...button} tone="secondary" onClick={() => setDialog('gift')}>Подарить</HolderAction>
@@ -138,18 +143,16 @@ export function HolderControls({ items, card = false, showLayers = true, onFinis
         </>
       ) : (
         <>
-          {showSkip && <HolderAction {...button} tone="secondary" variant="outline" disabled={!skipAllowed} onClick={() => move(true)}>Пропустить</HolderAction>}
+          {showSkip && <HolderAction {...button} tone="secondary" variant="outline" disabled={!skipOptions.length} onClick={() => move(true)}>Пропустить</HolderAction>}
           {!!next.length && <HolderAction {...button} tone="primary" onClick={() => move(false)}>Дальше</HolderAction>}
         </>
       )}
       {stage === 'defect' && <HolderAction {...button} tone="secondary" onClick={restore}>Отменить брак</HolderAction>}
-      {!card && stage !== 'used' && stage !== 'defect' && (
-        <HolderAction inkwell={inkwell} tone="danger" size="sm" variant="outline" colorPalette="red" onClick={() => setDialog('defect')}>Брак</HolderAction>
-      )}
+      {!inkwell && defectAction}
       {dialog === 'defect' ? (
         <DefectDialog kind="holder" ids={ids} onClose={done} />
       ) : dialog && (
-        <HolderStepDialog items={items} mode={dialog} options={dialog === 'skip' ? holderOptions(d, items, true) : next}
+        <HolderStepDialog items={items} mode={dialog} options={dialog === 'skip' ? skipOptions : next}
           onClose={close} onDone={done} />
       )}
     </>

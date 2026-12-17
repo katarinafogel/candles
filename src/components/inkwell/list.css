@@ -97,8 +97,8 @@
   background: var(--inkwell-surface);
   border-radius: 12px;
 }
-.inkwell-ticket:is([data-selected], :has(h2 a:focus-visible))::after {
-  content: "";
+.inkwell-ticket:is([data-selected], :has(h2 a:focus-visible))::after { content: ""; }
+.inkwell-ticket:not(:has(.inkwell-ticket__actions))::after {
   border: 2px solid var(--inkwell-gold);
   border-radius: 12px;
 }
@@ -108,10 +108,17 @@
   border: solid transparent;
   border-width: 16px 16px 88px;
   /* Keep the notches, perforation and corners at their Figma sizes as the body grows. */
-  border-image: var(--ticket-art) 16 16 88 fill / 16px 16px 88px;
+  border-image: var(--ticket-art) var(--ticket-slices) fill / 16px 16px 88px;
 }
-.inkwell-ticket::before { --ticket-art: url('./assets/ticket.svg'); }
-.inkwell-ticket::after { --ticket-art: url('./assets/ticket-selected.svg'); }
+.inkwell-ticket::before {
+  --ticket-art: url('./assets/ticket.svg');
+  --ticket-slices: 16 16 88;
+}
+.inkwell-ticket::after {
+  --ticket-art: url('./assets/ticket-selected.svg');
+  /* The exported outline and fill place their first curves at different coordinates. */
+  --ticket-slices: 21 16 115;
+}
 .inkwell-ticket__body {
   display: flex;
   flex: 1;
@@ -175,7 +182,6 @@
 .inkwell-ticket__heading h2 a { color: inherit; }
 .inkwell-ticket__heading h2 a::after { content: ""; position: absolute; inset: 0; }
 .inkwell-ticket__heading h2 a:focus-visible { outline: none; }
-.inkwell-ticket__heading h2 a:hover { color: var(--inkwell-gold); }
 .inkwell-ticket__meta { color: var(--inkwell-muted); font-size: 15px; line-height: 18px; }
 .inkwell-ticket__meta::first-letter, .inkwell-ticket__color-name::first-letter { text-transform: uppercase; }
 .inkwell-ticket__color { display: flex; align-items: center; gap: 7px; }

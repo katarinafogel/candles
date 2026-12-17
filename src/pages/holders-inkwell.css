@@ -3,7 +3,11 @@
   color: var(--inkwell-text);
   background: transparent;
 }
-.inkwell-holders { min-width: 0; }
+.inkwell-holders {
+  --holder-actions-bottom: calc(64px + env(safe-area-inset-bottom));
+  --holder-actions-max-height: min(35dvh, 192px);
+  min-width: 0;
+}
 .inkwell-holders__header {
   display: flex;
   align-items: flex-start;
@@ -58,29 +62,46 @@
 }
 .inkwell-holder-layers button[aria-pressed="true"] .inkwell-layer-diamond { background: var(--inkwell-gold); }
 .inkwell-holders__comment { color: var(--inkwell-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.inkwell .inkwell-holders .inkwell-button:disabled {
+  cursor: not-allowed;
+  pointer-events: auto;
+}
 .inkwell-holders__actions {
   position: fixed;
   z-index: 3;
-  inset: auto 16px calc(64px + env(safe-area-inset-bottom)) 16px;
+  inset-inline: 16px;
+  inset-block-end: var(--holder-actions-bottom);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-  width: max-content;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  width: 696px;
   max-width: calc(100% - 32px);
-  max-height: 35dvh;
+  max-height: var(--holder-actions-max-height);
   overflow: auto;
   margin-inline: auto;
-  padding: 12px 16px;
+  padding: 14px 16px;
   background: var(--inkwell-surface);
   border-radius: var(--inkwell-panel-radius);
-  font: 500 16px/1.25 var(--inkwell-display);
+  font: 500 17px/1.25 var(--inkwell-display);
 }
-.inkwell-holders__selected { display: inline-flex; align-items: center; gap: 8px; }
-.inkwell-holders__selected .inkwell-button[data-inkwell-tone="text"] { min-width: 32px; min-height: 32px; color: var(--inkwell-muted); }
-.inkwell-holders__selected svg { width: 14px; height: 14px; }
-.inkwell-holders__spacer { height: 38dvh; }
+.inkwell .inkwell-holders__actions > .inkwell-button { flex: none; font-size: 13px; }
+.inkwell-holders__actions > [data-inkwell-tone="danger"] { width: 88px; }
+.inkwell-holders__actions > [data-inkwell-tone="secondary"] { width: 128px; }
+.inkwell-holders__actions > [data-inkwell-tone="primary"] { width: 144px; }
+.inkwell-holders__selected { display: inline-flex; align-items: center; gap: 10px; margin-inline-end: auto; white-space: nowrap; }
+.inkwell-holders__selected .inkwell-button[data-inkwell-tone="text"] { min-width: 24px; min-height: 32px; color: var(--inkwell-muted); }
+.inkwell-holders__selected svg { width: 12px; height: 12px; }
+.inkwell-holders__spacer { height: calc(var(--holder-actions-max-height) + var(--holder-actions-bottom)); }
+
+@media (min-width: 48rem) {
+  .inkwell-holders { --holder-actions-bottom: 28px; }
+  .inkwell-holders__actions {
+    inset-inline: calc(var(--workshop-sidebar-width) + 16px) 24px;
+    max-width: calc(100% - var(--workshop-sidebar-width) - 40px);
+  }
+}
 
 @media (min-width: 48rem) and (min-height: 36rem) {
   .workshop-shell:has(.workshop-shell__legacy > .inkwell-holders) {
@@ -94,12 +115,9 @@
   .inkwell-holders > :not(.workshop-card-list) { flex-shrink: 0; }
   /* Keep the desktop scrollbar near the viewport edge, not between the cards and filters. */
   .workshop-shell .inkwell-holders .workshop-card-list { margin-inline-end: -24px; padding-inline-end: 24px; }
-  .inkwell-holders .inkwell-holders__actions { position: static; margin-top: 8px; }
 }
 @media (min-width: 48rem) and (max-height: 35.999rem) {
   .workshop-shell .inkwell-holders .workshop-card-list { overflow: visible; }
-  .inkwell-holders .inkwell-holders__actions { position: sticky; bottom: 8px; }
-  .inkwell-holders .inkwell-holders__spacer { display: none; }
 }
 @media (max-width: 47.999rem) {
   .inkwell-holders__header h1 { font-size: 32px; }
