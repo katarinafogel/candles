@@ -12,7 +12,10 @@
   background: var(--inkwell-chrome);
   color: var(--inkwell-text);
 }
-.workshop-shell[data-nav="collapsed"] { --workshop-sidebar-width: 72px; }
+.workshop-shell[data-nav="collapsed"] {
+  --workshop-sidebar-width: 72px;
+  --workshop-sidebar-inset: 12px;
+}
 .workshop-shell__header {
   grid-column: 1 / -1;
   position: sticky;
@@ -62,15 +65,15 @@
 }
 .workshop-shell__nav-link[aria-current="page"] { background: var(--inkwell-page); }
 
-/* The expanded active row joins the canvas; the corners curve into the same surface. */
-.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"] {
+/* The active row joins the canvas in both sidebar widths; the corners curve into the same surface. */
+.workshop-shell .workshop-shell__nav-link[aria-current="page"] {
   --workshop-active-curve: 14px;
   position: relative;
   margin-inline-end: calc(-1 * var(--workshop-sidebar-inset));
   border-radius: 22px 0 0 22px;
 }
-.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::before,
-.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::after {
+.workshop-shell .workshop-shell__nav-link[aria-current="page"]::before,
+.workshop-shell .workshop-shell__nav-link[aria-current="page"]::after {
   content: "";
   position: absolute;
   inset-inline-end: 0;
@@ -78,11 +81,11 @@
   height: var(--workshop-active-curve);
   pointer-events: none;
 }
-.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::before {
+.workshop-shell .workshop-shell__nav-link[aria-current="page"]::before {
   bottom: 100%;
   background: radial-gradient(circle at top left, transparent 13px, var(--inkwell-page) 14px);
 }
-.workshop-shell[data-nav="expanded"] .workshop-shell__nav-link[aria-current="page"]::after {
+.workshop-shell .workshop-shell__nav-link[aria-current="page"]::after {
   top: 100%;
   background: radial-gradient(circle at bottom left, transparent 13px, var(--inkwell-page) 14px);
 }
@@ -114,9 +117,12 @@
   border-radius: 8px;
   background: var(--inkwell-raised);
 }
-.workshop-shell[data-nav="collapsed"] .workshop-shell__sidebar { padding-inline: 12px; }
 .workshop-shell[data-nav="collapsed"] :is(.workshop-shell__nav-label, .workshop-shell__phases, .workshop-shell__badge) { display: none; }
 .workshop-shell[data-nav="collapsed"] .workshop-shell__nav-link { justify-content: center; padding: 0; }
+.workshop-shell[data-nav="collapsed"] .workshop-shell__nav-link[aria-current="page"] {
+  /* Extend the fill without moving the icon off the rail's midpoint. */
+  padding-inline-end: var(--workshop-sidebar-inset);
+}
 .workshop-shell__main {
   min-width: 0;
   padding: 16px 0 0 16px;
