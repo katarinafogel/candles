@@ -27,6 +27,16 @@
 }
 .workshop-shell__brand { display: flex; align-items: center; gap: 8px; font: 600 27px/1.1 var(--inkwell-display); }
 .workshop-shell__brand img { flex: none; }
+.workshop-shell__refresh svg { width: 18px; height: 18px; }
+.workshop-shell__avatar-symbol {
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  /* Apple Color Emoji sits slightly above the center of its line box. */
+  transform: translateY(1px);
+}
 .workshop-shell__sidebar {
   display: flex;
   flex-direction: column;

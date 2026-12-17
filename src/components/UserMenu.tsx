@@ -18,6 +18,7 @@ export const avatarSigns = ['🌙', '🕯️', '🔮', '🐈‍⬛', '🦉', '�
 export function Avatar({ size = 8, inkwell = false }: { size?: number; inkwell?: boolean }) {
   const sign = useAppSelector((s) => s.data.settings.avatar)
   const name = useAppSelector((s) => s.local.profile?.name ?? '')
+  const symbol = sign || name.trim().charAt(0).toUpperCase() || '✦'
   return (
     <Flex
       w={size}
@@ -26,7 +27,7 @@ export function Avatar({ size = 8, inkwell = false }: { size?: number; inkwell?:
       align="center"
       justify="center"
       borderRadius="full"
-      bg={inkwell ? 'var(--inkwell-raised)' : 'ember.subtle'}
+      bg={inkwell ? 'var(--inkwell-neutral)' : 'ember.subtle'}
       borderWidth="1px"
       borderColor={inkwell ? 'var(--inkwell-gold)' : 'ember.muted'}
       color={inkwell ? 'var(--inkwell-gold)' : 'ember.200'}
@@ -35,7 +36,7 @@ export function Avatar({ size = 8, inkwell = false }: { size?: number; inkwell?:
       fontSize={sign ? `${size * 2.2}px` : `${size * 1.8}px`}
       lineHeight="1"
     >
-      {sign || name.trim().charAt(0).toUpperCase() || '✦'}
+      {inkwell && sign ? <span className="workshop-shell__avatar-symbol">{symbol}</span> : symbol}
     </Flex>
   )
 }
@@ -136,7 +137,8 @@ export function UserMenu({ inkwell = false }: { inkwell?: boolean } = {}) {
         <Menu.Trigger asChild>
           <Flex as="button" align="center" gap="2" pl="1" pr={{ base: '1', md: '2' }} py="1" borderRadius="full" cursor="pointer" _hover={{ bg: inkwell ? 'var(--inkwell-raised)' : 'bg.muted' }} aria-label="Меню профиля">
             <Avatar inkwell={inkwell} />
-            <Text display={{ base: 'none', md: 'block' }} fontWeight="medium" maxW="180px" truncate>
+            <Text display={{ base: 'none', md: 'block' }} fontWeight={inkwell ? 'semibold' : 'medium'}
+              fontSize={inkwell ? '17px' : undefined} maxW="180px" truncate>
               {name}
             </Text>
             <Box display={{ base: 'none', md: 'block' }} color={inkwell ? 'var(--inkwell-text)' : 'fg.subtle'} fontSize="sm">

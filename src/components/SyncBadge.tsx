@@ -35,6 +35,7 @@ export function SyncBadge({ inkwell = false }: { inkwell?: boolean } = {}) {
           ? [<LuRefreshCw key="i" />, `не отправлено: ${pending}`, 'orange.300']
           : [<LuCloud key="i" />, sync?.loadedAt ? `синхронизировано в ${new Date(sync.loadedAt).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}` : 'сохранено', 'fg.subtle']
 
+  const inkwellSynced = inkwell && online && !pending && !sync?.syncing && !sync?.error
   const inkwellColor = !online || (pending && !sync?.error && !sync?.syncing)
     ? 'var(--inkwell-warning)'
     : sync?.syncing ? 'var(--inkwell-muted)'
@@ -64,13 +65,13 @@ export function SyncBadge({ inkwell = false }: { inkwell?: boolean } = {}) {
       <HStack
         gap="1.5"
         color={inkwell ? inkwellColor : color}
-        fontSize="xs"
+        fontSize={inkwell ? { base: '13px', md: '16px' } : 'xs'}
         cursor={pending ? 'pointer' : undefined}
-        title={sync?.error}
+        title={inkwellSynced ? text : sync?.error}
         onClick={() => pending && void flush()}
       >
-        {icon}
-        <Text>{text}</Text>
+        {!inkwellSynced && icon}
+        <Text>{inkwellSynced && sync?.loadedAt ? 'Синхронизировано' : text}</Text>
       </HStack>
       <IconButton
         aria-label="Синхронизировать"
@@ -78,6 +79,7 @@ export function SyncBadge({ inkwell = false }: { inkwell?: boolean } = {}) {
         size="xs"
         variant="ghost"
         _hover={inkwell ? { bg: 'var(--inkwell-raised)' } : undefined}
+        className={inkwell ? 'workshop-shell__refresh' : undefined}
         color={inkwell ? 'var(--inkwell-text)' : 'fg.muted'}
         disabled={!online || busy || !!sync?.syncing}
         onClick={() => {
