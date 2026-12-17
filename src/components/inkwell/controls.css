@@ -59,3 +59,17 @@
   outline: 2px solid var(--inkwell-gold);
   outline-offset: 2px;
 }
+
+.inkwell .inkwell-button[data-inkwell-tone="outline"] {
+  border: 1px solid var(--inkwell-muted);
+  background: transparent;
+}
+.inkwell .inkwell-button[data-inkwell-tone="danger"] {
+  color: var(--inkwell-error);
+  background: var(--inkwell-danger-bg);
+}
+.inkwell .inkwell-button.inkwell-button--compact {
+  min-height: 38px;
+  padding: 4px 12px;
+  white-space: normal;
+}

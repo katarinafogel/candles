@@ -2,7 +2,7 @@ import { Button, Field, Input, type ButtonProps, type InputProps } from '@chakra
 import { cloneElement, forwardRef, useId, type ReactElement, type ReactNode } from 'react'
 import './controls.css'
 
-type Tone = 'primary' | 'secondary' | 'text'
+type Tone = 'primary' | 'secondary' | 'text' | 'outline' | 'danger'
 
 export const InkwellButton = forwardRef<HTMLButtonElement, ButtonProps & { tone: Tone }>(
   function InkwellButton({ tone, type = 'button', className, ...props }, ref) {

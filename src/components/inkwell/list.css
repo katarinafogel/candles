@@ -1,0 +1,190 @@
+@import './tokens.css';
+
+.inkwell .inkwell-check {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 38px;
+  position: relative;
+  cursor: pointer;
+}
+.inkwell-check > span { pointer-events: none; }
+.inkwell-check input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.inkwell-check:has(input:focus-visible) { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; border-radius: 4px; }
+.inkwell-check__diamond {
+  box-sizing: border-box;
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  color: var(--inkwell-muted);
+  pointer-events: none;
+}
+.inkwell-check:is([data-checked], [data-mixed]) .inkwell-check__diamond { color: var(--inkwell-gold); }
+.inkwell-check[data-checked] .inkwell-check__diamond { background: currentColor; }
+.inkwell-check[data-mixed] .inkwell-check__diamond { box-shadow: inset 0 0 0 2px var(--inkwell-page); background: currentColor; }
+
+.inkwell-multifilter { position: relative; min-width: 0; }
+.inkwell .inkwell-filter-trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 12px;
+  border: 1px solid var(--inkwell-muted);
+  border-radius: var(--inkwell-control-radius);
+  color: var(--inkwell-text);
+  background: var(--inkwell-page);
+  font: var(--inkwell-control-font);
+  cursor: pointer;
+}
+.inkwell-filter-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inkwell-filter-trigger > svg { flex: none; width: 20px; height: 20px; }
+.inkwell-filter-trigger:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
+.inkwell-filter-trigger[aria-expanded="true"] { border-color: var(--inkwell-gold); }
+.inkwell-multifilter__options {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 6px) auto auto 0;
+  inline-size: max(100%, 152px);
+  max-inline-size: calc(100vw - 32px);
+  max-block-size: min(16rem, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  padding: 5px;
+  border: 1px solid var(--inkwell-muted);
+  border-radius: var(--inkwell-control-radius);
+  background: var(--inkwell-surface);
+  font: var(--inkwell-control-font);
+}
+.inkwell-multifilter__options .inkwell-check { padding-inline: 8px; border-radius: var(--inkwell-control-radius); overflow-wrap: anywhere; }
+.inkwell-multifilter__options .inkwell-check:focus-within { outline-offset: -2px; }
+.inkwell-multifilter__options .inkwell-check[data-checked] { background: color-mix(in srgb, var(--inkwell-gold) 15%, transparent); }
+.inkwell-multifilter__options .inkwell-check:hover { background: var(--inkwell-neutral); }
+.inkwell-multifilter__empty { padding: 10px 8px; color: var(--inkwell-muted); }
+
+.inkwell-ticket {
+  --ticket-edge: transparent;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 280px;
+  isolation: isolate;
+  color: var(--inkwell-text);
+  font: 500 16px/1.2 var(--inkwell-display);
+}
+.inkwell-ticket:is([data-selected], :has(h2 a:focus-visible)) { --ticket-edge: var(--inkwell-gold); }
+.inkwell-ticket__body, .inkwell-ticket__actions {
+  background: var(--inkwell-surface);
+  border: 1px solid var(--ticket-edge);
+  min-width: 0;
+}
+.inkwell-ticket__body { flex: 1; border-radius: 14px; padding: 13px 7px 5px; }
+.inkwell-ticket:has(.inkwell-ticket__actions) .inkwell-ticket__body {
+  border-bottom: 0;
+  border-end-start-radius: 12px;
+  border-end-end-radius: 12px;
+}
+.inkwell-ticket__actions {
+  border-top: 0;
+  border-radius: 12px 12px 14px 14px;
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding: 10px 15px 13px;
+}
+.inkwell-ticket__actions > * { min-width: 0; }
+.inkwell-ticket__actions > .inkwell-button { flex: 1; }
+.inkwell-ticket__perforation {
+  height: 6px;
+  margin: -1px 12px;
+  background: radial-gradient(circle, var(--inkwell-page) 2px, transparent 3px) 0 50% / 12px 6px repeat-x var(--inkwell-surface);
+  z-index: -1;
+}
+.inkwell-ticket__header {
+  display: grid;
+  grid-template-columns: 24px 48px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
+  min-height: 60px;
+  padding: 0 6px 0 2px;
+}
+.inkwell-ticket__header > .inkwell-check { z-index: 1; justify-content: center; min-height: 48px; }
+.inkwell-ticket__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--inkwell-subdued);
+}
+.inkwell-ticket__heading { padding-top: 1px; overflow-wrap: anywhere; }
+.inkwell-ticket__heading h2 { font: 600 20px/1.05 var(--inkwell-display); }
+.inkwell-ticket__heading h2 a { color: inherit; }
+.inkwell-ticket__heading h2 a::after { content: ""; position: absolute; inset: 0; }
+.inkwell-ticket__heading h2 a:focus-visible { outline: none; }
+.inkwell-ticket__heading h2 a:hover { color: var(--inkwell-gold); }
+.inkwell-ticket__meta { color: var(--inkwell-muted); font-size: 15px; }
+.inkwell-ticket__color { display: flex; align-items: baseline; gap: 7px; }
+.inkwell-ticket__swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--swatch, transparent);
+  border: 1px solid var(--swatch, var(--inkwell-muted));
+}
+.inkwell-ticket__badge {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 4px 12px 5px;
+  border-radius: 15px;
+  background: var(--inkwell-control-surface);
+  font-size: 19px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+.inkwell-ticket[data-danger] .inkwell-ticket__badge { color: var(--inkwell-error); background: var(--inkwell-danger-bg); }
+.inkwell-ticket__details { display: grid; gap: 3px; padding: 2px 8px 0; overflow-wrap: anywhere; }
+.inkwell-ticket__details small { color: var(--inkwell-muted); font-size: 15px; }
+.inkwell-ticket__actions button { position: relative; z-index: 1; }
+.inkwell-progress {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  font: 500 15px/1.15 var(--inkwell-display);
+  color: var(--inkwell-muted);
+}
+.inkwell-progress progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  background: var(--inkwell-neutral);
+  color: var(--inkwell-gold);
+}
+.inkwell-progress progress::-webkit-progress-bar { background: var(--inkwell-neutral); border-radius: 3px; }
+.inkwell-progress progress::-webkit-progress-value { background: var(--inkwell-gold); border-radius: 3px; }
+.inkwell-progress progress::-moz-progress-bar { background: var(--inkwell-gold); border-radius: 3px; }
+
+@media (forced-colors: active) {
+  .inkwell-ticket:is([data-selected], :has(h2 a:focus-visible)) { --ticket-edge: Highlight; }
+  .inkwell-check__diamond { forced-color-adjust: none; color: CanvasText; }
+  .inkwell-check:is([data-checked], [data-mixed]) .inkwell-check__diamond { color: Highlight; }
+}

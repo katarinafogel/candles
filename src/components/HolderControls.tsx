@@ -1,4 +1,4 @@
-import { Button, Flex, Stack, Text } from '@chakra-ui/react'
+import { Button, Flex, Stack, Text, type ButtonProps } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { LeafMark, notify } from '@shared/components/ui'
 import { fmtDate } from '@workshop-core/lib/calc'
@@ -11,6 +11,7 @@ import { useAppDispatch, useData } from '../store'
 import { arcanaButton } from './ArcanaCard'
 import { HolderStepDialog, type HolderDialog } from './HolderStepDialog'
 import { DefectDialog } from './StepDialogs'
+import { InkwellButton } from './inkwell/Controls'
 
 // The settlement check leaves Redux unchanged until a deadline. Refresh the
 // displayed percentages on one clock per screen, independent of stock edits.
@@ -40,7 +41,7 @@ export function DryingProgress({ item, now }: { item: Holder; now: Date }) {
   )
 }
 
-function LayerCounter({ items }: { items: Holder[] }) {
+function LayerCounter({ items, inkwell }: { items: Holder[]; inkwell: boolean }) {
   const d = useData()
   const dispatch = useAppDispatch()
   const coating = coatingOf(items[0].stage)
@@ -54,13 +55,13 @@ function LayerCounter({ items }: { items: Holder[] }) {
     for (const h of items) dispatch(actions.setVarnishLayers({ id: h.id, done, date }))
   }
   return (
-    <Stack align="center" gap="1" w="100%">
-      <Text fontSize="xs">Слоёв · {most}/{target}</Text>
+    <Stack align="center" gap="1" w="100%" className={inkwell ? "inkwell-holder-layers" : undefined}>
+      {!inkwell && <Text fontSize="xs">Слоёв · {most}/{target}</Text>}
       <Flex wrap="wrap" justify="center">
         {Array.from({ length: Math.max(most, target) }, (_, i) => (
           <button type="button" key={i} aria-label={`Слой ${i + 1}`} aria-pressed={i < most}
             onClick={() => mark(uniform && i + 1 === most ? i : i + 1)}>
-            <LeafMark on={i < most} size={items.length > 1 ? 26 : 22} />
+            {inkwell ? <span className="inkwell-layer-diamond" aria-hidden="true" /> : <LeafMark on={i < most} size={items.length > 1 ? 26 : 22} />}
           </button>
         ))}
       </Flex>
@@ -72,10 +73,20 @@ interface Props {
   items: Holder[]
   card?: boolean
   onFinish?: () => void
+  appearance?: 'legacy' | 'inkwell'
+}
+
+function HolderAction({ inkwell, tone, ...props }: ButtonProps & {
+  inkwell: boolean
+  tone: 'primary' | 'secondary' | 'danger'
+}) {
+  if (!inkwell) return <Button {...props} />
+  const { children, onClick, disabled } = props
+  return <InkwellButton tone={tone} className="inkwell-button--compact" onClick={onClick} disabled={disabled}>{children}</InkwellButton>
 }
 
 /** One set of transitions for a card, detail header and multi-selection. */
-export function HolderControls({ items, card = false, onFinish }: Props) {
+export function HolderControls({ items, card = false, onFinish, appearance = 'legacy' }: Props) {
   const d = useData()
   const dispatch = useAppDispatch()
   const [dialog, setDialog] = useState<HolderDialog | 'defect'>()
@@ -88,7 +99,8 @@ export function HolderControls({ items, card = false, onFinish }: Props) {
   const next = holderOptions(d, items)
   const skipAllowed = items.every(canSkip)
   const showSkip = !!coatingOf(stage) || skipAllowed
-  const button = card ? arcanaButton : { size: 'sm' as const }
+  const inkwell = appearance === 'inkwell'
+  const button = { ...(card ? arcanaButton : { size: 'sm' as const }), inkwell }
   const close = () => setDialog(undefined)
   const done = () => {
     close()
@@ -115,23 +127,23 @@ export function HolderControls({ items, card = false, onFinish }: Props) {
       {mixed && (
         <Text fontSize="sm" w="100%">Выбраны изделия разных типов. В списке только этапы, доступные для всех выбранных изделий</Text>
       )}
-      {coatingOf(stage) && <LayerCounter items={items} />}
+      {coatingOf(stage) && <LayerCounter items={items} inkwell={inkwell} />}
       {stage === 'ready' && next.includes('used') ? (
         <>
-          <Button {...button} onClick={() => setDialog('gift')}>Подарить</Button>
+          <HolderAction {...button} tone="secondary" onClick={() => setDialog('gift')}>Подарить</HolderAction>
           {items.every((h) => canMakeCandle(d, h)) && (
-            <Button {...button} whiteSpace="normal" h="auto" minH="8" py="1" onClick={() => setDialog('candle')}>Сделать свечу</Button>
+            <HolderAction {...button} tone="primary" whiteSpace="normal" h="auto" minH="8" py="1" onClick={() => setDialog('candle')}>Сделать свечу</HolderAction>
           )}
         </>
       ) : (
         <>
-          {showSkip && <Button {...button} variant="outline" disabled={!skipAllowed} onClick={() => move(true)}>Пропустить</Button>}
-          {!!next.length && <Button {...button} onClick={() => move(false)}>Дальше</Button>}
+          {showSkip && <HolderAction {...button} tone="secondary" variant="outline" disabled={!skipAllowed} onClick={() => move(true)}>Пропустить</HolderAction>}
+          {!!next.length && <HolderAction {...button} tone="primary" onClick={() => move(false)}>Дальше</HolderAction>}
         </>
       )}
-      {stage === 'defect' && <Button {...button} onClick={restore}>Отменить брак</Button>}
+      {stage === 'defect' && <HolderAction {...button} tone="secondary" onClick={restore}>Отменить брак</HolderAction>}
       {!card && stage !== 'used' && stage !== 'defect' && (
-        <Button size="sm" variant="outline" colorPalette="red" onClick={() => setDialog('defect')}>Брак</Button>
+        <HolderAction inkwell={inkwell} tone="danger" size="sm" variant="outline" colorPalette="red" onClick={() => setDialog('defect')}>Брак</HolderAction>
       )}
       {dialog === 'defect' ? (
         <DefectDialog kind="holder" ids={ids} onClose={done} />
