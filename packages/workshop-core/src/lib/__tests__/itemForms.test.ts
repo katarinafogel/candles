@@ -45,7 +45,7 @@ describe('adding and editing', () => {
   const mold = (name: string, purpose: 'holder' | 'candle') => actions.upsertMold({ name, purpose, copies: 1, waterVolumeMl: 100, waterPct: 25, waxCapacityG: 50, fragrancePct: 7, comment: '' })
   const base = reducer(reducer(initialData, mold('Книжка', 'holder')), mold('Шар', 'candle'))
   const pour = formToPour({ ...emptyCandleForm(), fragranceId: 'f' })
-  const add = (given?: { burnedBySelf: boolean; givenAt: string }) =>
+  const add = (given?: { personId: string; givenAt: string }) =>
     reducer(base, actions.addReadyCandles({ items: [{ moldId: 'M-001', count: 1 }, { moldId: 'M-002', count: 1 }], date, name: '', decor: [], pour, holder: { comment: 'гипс' }, given }))
 
   it('puts a batch into one pour and passes details to its holders, taking no stock', () => {
@@ -56,8 +56,8 @@ describe('adding and editing', () => {
     expect(s.materials).toEqual(base.materials)
   })
   it('a ready candle that was already given goes back to ready', () => {
-    const s = add({ burnedBySelf: false, givenAt: date })
-    expect(s.candles['S-0001']).toMatchObject({ stage: 'given', burnedBySelf: false, givenAt: date })
+    const s = add({ personId: 'recipient', givenAt: date })
+    expect(s.candles['S-0001']).toMatchObject({ stage: 'given', personId: 'recipient', givenAt: date })
     expect(reducer(s, actions.undoGift({ id: 'S-0001', date })).candles['S-0001'].stage).toBe('ready')
   })
   it('editing changes the record, not the stage or stock', () => {

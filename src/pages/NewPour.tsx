@@ -73,7 +73,7 @@ export default function NewPour() {
       }),
     )
     notify(`Заливка сохранена: свечей ${sel.length}, дозревают`)
-    nav('/candles?stage=curing')
+    nav('/candles?stage=decorating')
   }
 
   return (
