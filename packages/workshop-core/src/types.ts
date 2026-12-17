@@ -215,7 +215,7 @@ export interface Holder {
   candleId?: string
 }
 
-export type CandleStage = 'pending' | 'wicked' | 'curing' | 'decorated' | 'ready' | 'given' | 'defect'
+export type CandleStage = 'pending' | 'wicked' | 'decorating' | 'curing' | 'ready' | 'given' | 'inUse' | 'burned' | 'defect'
 
 export interface DecorUse {
   decorId?: string
@@ -241,8 +241,11 @@ export interface Candle {
   stage: CandleStage
   history: StageEntry[]
   personId?: string
+  /** Historical gift flag, retained on migrated rows. */
   burnedBySelf?: boolean
   givenAt?: ISODate
+  firstBurnAt?: ISODate
+  burnedAt?: ISODate
   defect?: Defect
 }
 

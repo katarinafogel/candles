@@ -1,3 +1,4 @@
+import { candleStageParam } from '@workshop-core/lib/workflow'
 // Adding ready-made holders and candles with everything known about them, and editing existing ones.
 import { Input, SimpleGrid, Text } from '@chakra-ui/react'
 import { nanoid } from '@reduxjs/toolkit'
@@ -89,7 +90,6 @@ export function AddHolders() {
 }
 
 const giftNew = '__new'
-const giftSelf = '__self'
 
 export function AddCandles() {
   const d = useData()
@@ -102,7 +102,7 @@ export function AddCandles() {
   const [hf, setHf] = useState(emptyHolderForm)
   const [stage, setStage] = useState<CandleStage>('ready')
   const hasPour = stage !== 'pending' && stage !== 'wicked'
-  const hasDecor = stage === 'ready' || stage === 'decorated' || stage === 'given'
+  const hasDecor = hasPour && stage !== 'decorating'
   const [gift, setGift] = useState('')
   const [newPerson, setNewPerson] = useState('')
   const [givenAt, setGivenAt] = useState(nowLocal())
@@ -110,12 +110,12 @@ export function AddCandles() {
   const anyHolder = itemsOf(counts).some((i) => d.molds[i.moldId]?.purpose === 'holder')
   function save() {
     if (hasPour && !sharesOk(f)) return notify('Доли воска должны давать 100%', 'warning')
-    let personId = gift && gift !== giftSelf && gift !== giftNew ? gift : undefined
+    let personId = gift && gift !== giftNew ? gift : undefined
     if (gift === giftNew && newPerson.trim()) {
       personId = nanoid(8)
       dispatch(actions.upsertPerson({ id: personId, name: newPerson.trim(), contact: '', notes: '' }))
     }
-    const given = personId || gift === giftSelf ? { personId, burnedBySelf: gift === giftSelf, givenAt: toIso(givenAt) } : undefined
+    const given = personId ? { personId, givenAt: toIso(givenAt) } : undefined
     dispatch(
       actions.addReadyCandles({
         items: itemsOf(counts),
@@ -133,7 +133,7 @@ export function AddCandles() {
       }),
     )
     notify(`Добавлено свечей: ${n}`)
-    nav(`/candles?stage=${stage}`)
+    nav(`/candles?stage=${candleStageParam(stage)}`)
   }
   return (
     <>
@@ -159,7 +159,6 @@ export function AddCandles() {
               onChange={setGift}
               placeholder="— выберите получателя —"
               options={[
-                { value: giftSelf, label: 'сожгла сама' },
                 { value: giftNew, label: '+ новый человек' },
                 ...Object.values(d.people)
                   .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
@@ -265,7 +264,12 @@ function EditCandleForm({ id }: { id: string }) {
   const [readyAt, setReadyAt] = useState(c.readyAt ? toLocal(c.readyAt) : '')
   const [pouredAt, setPouredAt] = useState(c.pouredAt ? toLocal(c.pouredAt) : '')
   const [givenAt, setGivenAt] = useState(c.givenAt ? toLocal(c.givenAt) : '')
-  const [personId, setPersonId] = useState(c.burnedBySelf ? giftSelf : (c.personId ?? ''))
+  const [personId, setPersonId] = useState(c.personId ?? '')
+  const [firstBurnAt, setFirstBurnAt] = useState(c.firstBurnAt ? toLocal(c.firstBurnAt) : '')
+  const [burnedAt, setBurnedAt] = useState(c.burnedAt ? toLocal(c.burnedAt) : '')
+  const useStage = c.defect?.stage ?? c.stage
+  const showFirstBurn = useStage === 'inUse' || useStage === 'burned'
+  const showBurnedAt = useStage === 'burned'
   const canEditPour = !!pour || (!!c.premade && !!c.pouredAt)
   const canEditWick = !!c.wick || (!!c.premade && !!c.pouredAt)
   const others = pour ? pour.candleIds.length - 1 : 0
@@ -283,10 +287,11 @@ function EditCandleForm({ id }: { id: string }) {
           decor: formToDecor(f),
           readyAt: c.readyAt && readyAt ? toIso(readyAt) : c.readyAt,
           pouredAt: c.pouredAt && pouredAt ? toIso(pouredAt) : c.pouredAt,
+          ...(showFirstBurn && { firstBurnAt: firstBurnAt ? toIso(firstBurnAt) : c.firstBurnAt }),
+          ...(showBurnedAt && { burnedAt: burnedAt ? toIso(burnedAt) : c.burnedAt }),
           ...(given && {
             givenAt: givenAt ? toIso(givenAt) : c.givenAt,
-            burnedBySelf: personId === giftSelf,
-            personId: personId && personId !== giftSelf ? personId : undefined,
+            personId: personId || undefined,
           }),
         },
         pour: canEditPour ? formToPour(f, pour) : undefined,
@@ -299,7 +304,7 @@ function EditCandleForm({ id }: { id: string }) {
   return (
     <>
       <PageHeader title={`Редактировать ${id}`} back={`/candles/${id}`} />
-      {(c.readyAt || c.pouredAt || c.stage === 'given') && (
+      {(c.readyAt || c.pouredAt || c.stage === 'given' || showFirstBurn || showBurnedAt) && (
         <Section>
           <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
             {c.pouredAt && (
@@ -312,15 +317,21 @@ function EditCandleForm({ id }: { id: string }) {
                 <DateInput kind="datetime-local" value={readyAt} onChange={setReadyAt} />
               </Field>
             )}
+            {showFirstBurn && <Field label="Дата первого горения">
+              <DateInput kind="datetime-local" value={firstBurnAt} onChange={setFirstBurnAt} />
+            </Field>}
+            {showBurnedAt && <Field label="Дата завершения горения">
+              <DateInput kind="datetime-local" value={burnedAt} onChange={setBurnedAt} />
+            </Field>}
             {c.stage === 'given' && (
               <>
                 <Field label="Кому">
-                  {c.burnedBySelf ? <Text>Сожгла сама</Text> : <Select
+                  <Select
                     value={personId}
                     onChange={setPersonId}
                     placeholder="— не указано —"
                     options={Object.values(d.people).map((p) => ({ value: p.id, label: p.name }))}
-                  />}
+                  />
                 </Field>
                 <Field label="Дата выдачи">
                   <DateInput kind="datetime-local" value={givenAt} onChange={setGivenAt} />

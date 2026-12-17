@@ -22,11 +22,11 @@ import type {
   WickScheme,
 } from '../types'
 import type { HolderDetails, PourDetails } from '../lib/itemForms'
-import { applicableStages, canCancelCandle, canMakeCandle, canUndoGift, coatingOf, dryingProgress, holderOptions, interveningStages, varnishTarget } from '../lib/workflow'
+import { applicableStages, canCancelCandle, canMakeCandle, canUndoBurn, canUndoGift, candleTransitionFrom, coatingOf, dryingProgress, holderOptions, interveningStages, varnishTarget } from '../lib/workflow'
 export * from '../lib/workflow'
 import { isPlaster } from '../lib/labels'
 
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 export const defaultSettings: Settings = {
   plasterDensity: 1.82,
@@ -150,9 +150,11 @@ export interface PourPayload {
 
 export type CandleStepParams =
   | { step: 'wicked'; wick: Wick; materialId: string }
-  | { step: 'decorated'; decor: DecorUse[] }
-  | { step: 'ready'; readyAt: string }
-  | { step: 'given'; personId?: string; burnedBySelf: boolean; givenAt: string }
+  | { step: 'curing'; decor: DecorUse[] }
+  | { step: 'ready'; readyAt: string; skipCuring?: boolean }
+  | { step: 'given'; personId: string; givenAt: string }
+  | { step: 'inUse' }
+  | { step: 'burned'; reviewComment?: string }
 
 function newCandle(
   s: DataState,
@@ -544,7 +546,7 @@ const slice = createSlice({
         decor: DecorUse[]
         pour?: PourDetails
         holder: HolderDetails
-        given?: { personId?: string; burnedBySelf: boolean; givenAt: string }
+        given?: { personId?: string; givenAt: string }
       }>,
     ) {
       const { items, date, name, scheme, lengthCm, instructionId, comment, decor, pour, holder, given } = a.payload
@@ -569,6 +571,8 @@ const slice = createSlice({
           if (poured) c.pouredAt = date
           if (stage === 'ready' || stage === 'given') c.readyAt = date
           if (stage === 'given') Object.assign(c, given, { givenAt: given?.givenAt ?? date })
+          if (stage === 'inUse') c.firstBurnAt = date
+          if (stage === 'burned') c.burnedAt = date
           c.history.push({ stage, date, consumption: [], comment: 'добавлена готовой', params: stage === 'given' ? { ...given } : undefined })
           if (holderId)
             s.holders[holderId] = {
@@ -610,7 +614,7 @@ const slice = createSlice({
       const { id, details, pour } = a.payload
       const c = s.candles[id]
       if (!c) return
-      for (const key of ['name', 'comment', 'instructionId', 'wick', 'decor', 'readyAt', 'pouredAt', 'personId', 'givenAt'] as const) {
+      for (const key of ['name', 'comment', 'instructionId', 'wick', 'decor', 'readyAt', 'pouredAt', 'personId', 'givenAt', 'firstBurnAt', 'burnedAt'] as const) {
         if (key in details) Object.assign(c, { [key]: details[key] })
       }
       if (!pour) return
@@ -663,36 +667,52 @@ const slice = createSlice({
         ]
         c.pourId = id
         c.pouredAt = p.date
-        c.stage = 'curing'
-        c.history.push({ stage: 'curing', date: p.date, consumption, eventId: id, params: { pourId: id } })
+        c.stage = 'decorating'
+        c.history.push({ stage: 'decorating', date: p.date, consumption, eventId: id, params: { pourId: id } })
       }
       s.pours[id] = { ...p, id }
     },
 
     advanceCandles(s, a: PayloadAction<{ ids: string[]; date: string; params: CandleStepParams; comment?: string }>) {
       const { ids, date, params, comment } = a.payload
+      const candles = [...new Set(ids)].map(id => s.candles[id])
+      if (!candles.length || !Number.isFinite(Date.parse(date)) ||
+        candles.some(c => c?.stage !== candleTransitionFrom[params.step])) return
+      if (params.step === 'wicked') {
+        const m = s.materials[params.materialId]
+        if (m?.category !== 'wick' || m.archived || !Number.isFinite(params.wick.lengthCm) || params.wick.lengthCm <= 0) return
+      }
+      if (params.step === 'curing' && params.decor.some(d =>
+        !Number.isFinite(d.qty) || d.qty <= 0 ||
+        (d.decorId ? !!d.materialId || !s.decor[d.decorId] :
+          !d.materialId || s.materials[d.materialId]?.category !== 'decor' || s.materials[d.materialId].archived))) return
+      if (params.step === 'ready' && !Number.isFinite(Date.parse(params.readyAt))) return
+      if (params.step === 'given' && (!params.personId || !Number.isFinite(Date.parse(params.givenAt)))) return
+      if (params.step === 'burned' && candles.some(c =>
+        c.firstBurnAt && Date.parse(date) < Date.parse(c.firstBurnAt))) return
       const eventId = nanoid()
-      for (const cid of ids) {
-        const c = s.candles[cid]
-        if (!c) continue
+      for (const c of candles) {
         let consumption: Consumption[] = []
         if (params.step === 'wicked') {
-          const m = s.materials[params.materialId]
-          if (c.stage !== 'pending' || m?.category !== 'wick' || m.archived || !(params.wick.lengthCm > 0)) continue
           c.wick = params.wick
-          consumption = take(s, params.materialId, params.wick.lengthCm * 2, date, eventId, cid)
-        } else if (params.step === 'decorated') {
-          if (c.stage !== 'curing') continue
+          consumption = take(s, params.materialId, params.wick.lengthCm * 2, date, eventId, c.id)
+        } else if (params.step === 'curing') {
           c.decor = params.decor
-          consumption = params.decor.flatMap((d) => takeDecor(s, d, date, eventId, cid))
+          consumption = params.decor.flatMap((d) => takeDecor(s, d, date, eventId, c.id))
         } else if (params.step === 'ready') {
-          if (c.stage !== 'curing' && c.stage !== 'decorated') continue
           c.readyAt = params.readyAt
         } else if (params.step === 'given') {
-          if (c.stage !== 'ready') continue
           c.personId = params.personId
-          c.burnedBySelf = params.burnedBySelf
           c.givenAt = params.givenAt
+        } else if (params.step === 'inUse') {
+          c.firstBurnAt = date
+        } else if (params.step === 'burned') {
+          c.burnedAt = date
+          const reviewComment = params.reviewComment?.trim()
+          if (reviewComment) {
+            const id = nanoid()
+            s.reviews[id] = { id, candleId: c.id, date, comment: reviewComment, source: 'manual', read: true }
+          }
         }
         c.stage = params.step
         c.history.push({ stage: params.step, date, eventId, params: { ...params }, comment, consumption })
@@ -707,6 +727,14 @@ const slice = createSlice({
       delete c.personId
       delete c.burnedBySelf
       c.history.push({ stage: 'ready', date: a.payload.date, params: { undoGift: true }, consumption: [] })
+    },
+
+    undoBurn(s, a: PayloadAction<{ id: string; date: string }>) {
+      const c = s.candles[a.payload.id]
+      if (!c || !canUndoBurn(c)) return
+      c.stage = 'ready'
+      delete c.firstBurnAt
+      c.history.push({ stage: 'ready', date: a.payload.date, params: { undoBurn: true }, consumption: [] })
     },
 
     cancelCandle(s, a: PayloadAction<{ id: string; date: string }>) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { migrate } from '../migrate'
-import type { DataState } from '../../types'
+import { migrate, migrateCandle } from '../migrate'
+import type { Candle, DataState } from '../../types'
+import { candleCuringProgress, candleStageParam, candleStagesFromParams } from '../workflow'
 
 const base = { copies: 1, waterVolumeMl: 100, waterPct: 25, waxCapacityG: 50, fragrancePct: 7, comment: '' }
 
@@ -44,7 +45,7 @@ describe('v4 migration', () => {
   it.each([['done', 'ready'], ['varnishIn', 'varnishedIn'], ['varnishOut', 'varnishedOut'], ['dried', 'dried']])(
     'keeps dates, stock records and preferences for %s', (from, to) => {
       const d = load(legacy(from))
-      expect(d.schemaVersion).toBe(4)
+      expect(d.schemaVersion).toBe(5)
       expect(d.settings.dryDays).toBe(9)
       expect(d.holders.p).toMatchObject({ stage: to, history: [{ stage: to, date, consumption: [{ qty: 2 }] }] })
       expect(migrate(d)).toEqual(d)
@@ -65,5 +66,49 @@ describe('v4 migration', () => {
     expect(migrate(d)).toEqual(d)
     expect(load(legacy('candle', { candleId: 'c' }), { c: { ...c, stage: 'given' } }).candles.c.stage).toBe('given')
     expect(load(legacy('wicked')).candles).toEqual({})
+  })
+})
+
+describe('v5 candle migration', () => {
+  const date = '2026-12-01T10:00:00.000Z'
+  const history = [{ stage: 'decorated', date, eventId: 'operation', comment: 'Декор', consumption: [{ materialId: 'm', qty: 2 }] }]
+  const legacy = { id: 'c', name: 'Свеча', holderId: 'p', pourId: 'w', stage: 'decorated', decor: [{ materialId: 'm', qty: 2, dyed: false }], history }
+
+  it('keeps the previous decor event, ledger and reciprocal holder link', () => {
+    const input = {
+      schemaVersion: 4,
+      candles: { c: legacy },
+      holders: { p: { id: 'p', stage: 'used', candleId: 'c', purpose: 'holder', useKind: 'candle', history: [] } },
+      pours: { w: { id: 'w', candleIds: ['c'] } },
+      materials: { m: { id: 'm', movements: [{ eventId: 'operation', qty: -2 }] } },
+      reviews: { r: { id: 'r', candleId: 'c', comment: 'Отзыв' } },
+    } as unknown as Partial<DataState>
+    const d = migrate(input)
+    expect(d.candles.c).toMatchObject({ ...legacy, stage: 'curing' })
+    expect(d.candles.c.history).toBe(history)
+    expect(d.holders.p.candleId).toBe('c')
+    expect(d.pours).toBe(input.pours)
+    expect(d.materials).toBe(input.materials)
+    expect(d.reviews).toBe(input.reviews)
+    expect(migrate({ ...d, schemaVersion: undefined })).toEqual(d)
+  })
+
+  it('separates recorded self-burns from gifts and preserves the previous stage under a defect', () => {
+    const self: Candle = { ...legacy, stage: 'given', burnedBySelf: true, givenAt: date }
+    const burned = migrateCandle(self)
+    expect(burned).toMatchObject({ stage: 'burned', burnedAt: date, givenAt: date })
+    expect(burned.firstBurnAt).toBeUndefined()
+    expect(migrateCandle({ ...self, personId: 'recipient' }).stage).toBe('given')
+    expect(migrateCandle({ ...self, stage: 'defect', defect: { stage: 'given', date, reason: 'crack', comment: '' } }))
+      .toMatchObject({ stage: 'defect', burnedAt: date, defect: { stage: 'burned' } })
+    expect(migrateCandle(burned)).toEqual(burned)
+  })
+
+  it('preserves legacy candle links and calculates curing from the pour date', () => {
+    expect(candleStagesFromParams(['given'])).toEqual(['given', 'burned'])
+    expect(candleStagesFromParams([candleStageParam('given'), 'decorated'])).toEqual(['curing', 'given'])
+    const candle = migrateCandle({ ...legacy, stage: 'curing', pouredAt: '2026-12-01' })
+    expect(candleCuringProgress(candle, { cureDays: 14 }, new Date(2026, 11, 8, 12)))
+      .toEqual({ elapsed: 7, total: 14, remaining: 7, progress: 0.5 })
   })
 })

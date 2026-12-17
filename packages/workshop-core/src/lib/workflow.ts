@@ -1,5 +1,5 @@
-import type { Candle, DataState, Holder, HolderStage, Mold, Settings } from '../types'
-import { holderStageOrder, isPlaster } from './labels'
+import type { Candle, CandleStage, DataState, Holder, HolderStage, Mold, Settings, StageEntry } from '../types'
+import { candleStageOrder, holderStageOrder, isPlaster } from './labels'
 
 const coatings = {
   primer: ['priming', 'primingDrying', 'primed'],
@@ -37,9 +37,50 @@ const free = (s: DataState, h: Holder) =>
 
 export const canMakeCandle = (s: DataState, h: Holder) => h.purpose === 'holder' && free(s, h)
 export const canUndoGift = (c: Candle) => c.stage === 'given' && !c.burnedBySelf
+export const canUndoBurn = (c: Candle) => c.stage === 'inUse'
+const usedCandleStages = new Set<string>(['given', 'inUse', 'burned'])
 export const canCancelCandle = (s: DataState, c: Candle) =>
-  c.stage !== 'given' && c.defect?.stage !== 'given' && !c.givenAt && !c.burnedBySelf &&
+  !usedCandleStages.has(c.stage) && !usedCandleStages.has(c.defect?.stage ?? '') &&
+  !c.givenAt && !c.burnedBySelf && !c.firstBurnAt && !c.burnedAt &&
   !Object.values(s.reviews).some(r => r.candleId === c.id)
+
+export const candleTransitionFrom = {
+  wicked: 'pending',
+  curing: 'decorating',
+  ready: 'curing',
+  given: 'ready',
+  inUse: 'ready',
+  burned: 'inUse',
+} satisfies Partial<Record<CandleStage, CandleStage>>
+
+export function candleHistoryStage(entry: StageEntry): string {
+  if (entry.stage === 'given' && entry.params?.burnedBySelf === true) return 'burned'
+  return entry.stage
+}
+
+// Old links to «Подарена / сожжена» continue to show both kinds of record.
+export const candleStageParam = (stage: CandleStage) => stage === 'given' ? 'gifted' : stage
+
+export function candleStagesFromParams(values: string[]): CandleStage[] {
+  const keys = values.flatMap(value => value.split(',')).flatMap(value => {
+    if (value === 'given') return ['given', 'burned']
+    if (value === 'gifted') return ['given']
+    if (value === 'decorated') return ['curing']
+    return [value]
+  })
+  return candleStageOrder.filter(stage => keys.includes(stage))
+}
+
+/** Use calendar days from the pour. The operator records when curing is complete. */
+export function candleCuringProgress(candle: Candle, settings: Pick<Settings, 'cureDays'>, now: Date) {
+  if (candle.stage !== 'curing' || !candle.pouredAt) return
+  const from = localDate(candle.pouredAt)
+  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
+  if (!Number.isFinite(from.getTime())) return
+  const total = settings.cureDays
+  const elapsed = Math.min(total, Math.max(0, day(now) - day(from)))
+  return { elapsed, total, remaining: total - elapsed, progress: total ? elapsed / total : 1 }
+}
 
 export function interveningStages(s: DataState, h: Holder, to: HolderStage, skip: boolean) {
   const allowed = applicableStages({ purpose: h.purpose, allowHardware: s.molds[h.moldId]?.allowHardware })
