@@ -10,7 +10,7 @@ import { notify } from '@shared/components/ui'
  * what is waiting, then takes the server's copy (edits made on another device). load() never lets
  * the server copy overwrite changes that could not be sent.
  */
-export function SyncBadge() {
+export function SyncBadge({ inkwell = false }: { inkwell?: boolean } = {}) {
   const sync = useAppSelector((s) => s.local.sync)
   const [online, setOnline] = useState(navigator.onLine)
   useEffect(() => {
@@ -35,6 +35,11 @@ export function SyncBadge() {
           ? [<LuRefreshCw key="i" />, `не отправлено: ${pending}`, 'orange.300']
           : [<LuCloud key="i" />, sync?.loadedAt ? `синхронизировано в ${new Date(sync.loadedAt).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}` : 'сохранено', 'fg.subtle']
 
+  const inkwellColor = !online || (pending && !sync?.error && !sync?.syncing)
+    ? 'var(--inkwell-warning)'
+    : sync?.syncing ? 'var(--inkwell-muted)'
+      : sync?.error ? 'var(--inkwell-error)' : 'var(--inkwell-gold)'
+
   const [busy, setBusy] = useState(false)
   const syncNow = async () => {
     if (busy || !online) return
@@ -58,7 +63,7 @@ export function SyncBadge() {
     <HStack gap="1">
       <HStack
         gap="1.5"
-        color={color}
+        color={inkwell ? inkwellColor : color}
         fontSize="xs"
         cursor={pending ? 'pointer' : undefined}
         title={sync?.error}
@@ -72,7 +77,8 @@ export function SyncBadge() {
         title={online ? 'Синхронизировать' : 'нет сети'}
         size="xs"
         variant="ghost"
-        color="fg.muted"
+        _hover={inkwell ? { bg: 'var(--inkwell-raised)' } : undefined}
+        color={inkwell ? 'var(--inkwell-text)' : 'fg.muted'}
         disabled={!online || busy || !!sync?.syncing}
         onClick={() => {
           setPressed(true)

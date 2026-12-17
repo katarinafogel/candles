@@ -15,7 +15,7 @@ import { Field, Modal, notify, TextInput } from '@shared/components/ui'
 export const avatarSigns = ['🌙', '🕯️', '🔮', '🐈‍⬛', '🦉', '🐸', '🦇', '🐍', '🍄', '🌿', '🌸', '🍂', '⭐', '🧿', '🪄', '🌕', '🔥', '💀', '🪶', '🫖']
 
 /** The chosen sign in a round frame; until one is chosen, the first letter of the name. */
-export function Avatar({ size = 8 }: { size?: number }) {
+export function Avatar({ size = 8, inkwell = false }: { size?: number; inkwell?: boolean }) {
   const sign = useAppSelector((s) => s.data.settings.avatar)
   const name = useAppSelector((s) => s.local.profile?.name ?? '')
   return (
@@ -26,10 +26,10 @@ export function Avatar({ size = 8 }: { size?: number }) {
       align="center"
       justify="center"
       borderRadius="full"
-      bg="ember.subtle"
+      bg={inkwell ? 'var(--inkwell-raised)' : 'ember.subtle'}
       borderWidth="1px"
-      borderColor="ember.muted"
-      color="ember.200"
+      borderColor={inkwell ? 'var(--inkwell-gold)' : 'ember.muted'}
+      color={inkwell ? 'var(--inkwell-gold)' : 'ember.200'}
       fontFamily="heading"
       fontWeight="semibold"
       fontSize={sign ? `${size * 2.2}px` : `${size * 1.8}px`}
@@ -109,7 +109,7 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
   )
 }
 
-export function UserMenu() {
+export function UserMenu({ inkwell = false }: { inkwell?: boolean } = {}) {
   const go = useGo()
   const witch = useIsWitch()
   const master = useIsMaster()
@@ -134,12 +134,12 @@ export function UserMenu() {
     <>
       <Menu.Root onSelect={(e) => pick(e.value)} positioning={{ placement: 'bottom-end' }}>
         <Menu.Trigger asChild>
-          <Flex as="button" align="center" gap="2" pl="1" pr={{ base: '1', md: '2' }} py="1" borderRadius="full" cursor="pointer" _hover={{ bg: 'bg.muted' }} aria-label="Меню профиля">
-            <Avatar />
+          <Flex as="button" align="center" gap="2" pl="1" pr={{ base: '1', md: '2' }} py="1" borderRadius="full" cursor="pointer" _hover={{ bg: inkwell ? 'var(--inkwell-raised)' : 'bg.muted' }} aria-label="Меню профиля">
+            <Avatar inkwell={inkwell} />
             <Text display={{ base: 'none', md: 'block' }} fontWeight="medium" maxW="180px" truncate>
               {name}
             </Text>
-            <Box display={{ base: 'none', md: 'block' }} color="fg.subtle" fontSize="sm">
+            <Box display={{ base: 'none', md: 'block' }} color={inkwell ? 'var(--inkwell-text)' : 'fg.subtle'} fontSize="sm">
               <LuChevronDown />
             </Box>
           </Flex>
@@ -197,11 +197,11 @@ export function UserMenu() {
 }
 
 /** Right side of the header in both apps. */
-export function HeaderRight() {
+export function HeaderRight({ inkwell = false }: { inkwell?: boolean } = {}) {
   return (
     <Flex align="center" gap="3">
-      <SyncBadge />
-      <UserMenu />
+      <SyncBadge inkwell={inkwell} />
+      <UserMenu inkwell={inkwell} />
     </Flex>
   )
 }

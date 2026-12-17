@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { notify, Sheet } from '@shared/components/ui'
 import { ColorDot } from '@shared/components/ColorDot'
 import { Icon, iconSets } from '@shared/icons'
+import { InkwellButton, InkwellField, InkwellInput } from '../components/inkwell/Controls'
 
 interface Section {
   id: string
@@ -13,10 +14,27 @@ interface Section {
 }
 
 const sections: Section[] = [
+  { id: 'inkwell', label: 'Inkwell · поля и кнопки', render: () => <InkwellDemo /> },
   { id: 'icons', label: 'Иконки', render: () => <Icons /> },
   { id: 'sheet', label: 'Шторка', render: () => <SheetDemo /> },
   { id: 'color', label: 'Свой цвет', render: () => <ColorDemo /> },
 ]
+
+function InkwellDemo() {
+  return (
+    <Stack className="inkwell" bg="var(--inkwell-surface)" color="var(--inkwell-text)" p="6" gap="4" maxW="480px">
+      <InkwellField label="Электронная почта">
+        <InkwellInput type="email" placeholder="name@example.com" />
+      </InkwellField>
+      <InkwellField label="Пароль" error="Пароль слишком короткий">
+        <InkwellInput type="password" defaultValue="abc" />
+      </InkwellField>
+      <InkwellButton tone="primary">Войти</InkwellButton>
+      <InkwellButton tone="secondary">Продолжить с Google</InkwellButton>
+      <InkwellButton tone="text">Зарегистрироваться</InkwellButton>
+    </Stack>
+  )
+}
 
 /** Sheet: the phone's menu slides up from the bottom. */
 function SheetDemo() {
