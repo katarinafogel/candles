@@ -35,7 +35,8 @@ export function canSkip(h: Holder) {
 const free = (s: DataState, h: Holder) =>
   h.stage === 'ready' && !h.useKind && !h.candleId && !Object.values(s.candles).some(c => c.holderId === h.id)
 
-export const canMakeCandle = (s: DataState, h: Holder) => h.purpose === 'holder' && free(s, h)
+export const canMakeCandle = (s: DataState, h: Holder) =>
+  (h.purpose === 'holder' || h.purpose === 'figurine') && free(s, h)
 export const canUndoGift = (c: Candle) => c.stage === 'given' && !c.burnedBySelf
 export const canUndoBurn = (c: Candle) => c.stage === 'inUse'
 const usedCandleStages = new Set<string>(['given', 'inUse', 'burned'])

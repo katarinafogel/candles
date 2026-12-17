@@ -9,7 +9,7 @@ import {
 import type { Holder } from '@workshop-core/types'
 import { useAppDispatch, useData } from '../store'
 import { arcanaButton } from './ArcanaCard'
-import { HolderStepDialog, type HolderDialog } from './HolderStepDialog'
+import { HolderStepDialog, holderStepNeedsInput, type HolderDialog } from './HolderStepDialog'
 import { DefectDialog } from './StepDialogs'
 import { InkwellButton } from './inkwell/Controls'
 
@@ -112,9 +112,9 @@ export function HolderControls({ items, card = false, onFinish, appearance = 'le
   }
   function move(skip: boolean) {
     const options = skip ? skipOptions : next
-    if (!options.length) return
-    if (options.length > 1) return setDialog(skip ? 'skip' : 'next')
     const step = options[0]
+    if (!step) return
+    if (options.length > 1 || holderStepNeedsInput(step)) return setDialog(skip ? 'skip' : 'next')
     dispatch(actions.advanceHolders({ ids, params: { step }, date: new Date().toISOString(), skip }))
     notify(`${holderStageLabel[step]} · ${ids.length} шт.`)
     done()

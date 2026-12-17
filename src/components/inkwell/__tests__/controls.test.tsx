@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { HolderControls } from '../../HolderControls'
+import { holderStepNeedsInput } from '../../HolderStepDialog'
 import { InkwellButton, InkwellField, InkwellInput } from '../Controls'
 
 vi.mock('../../../store', () => ({
@@ -58,5 +59,27 @@ describe('Inkwell controls', () => {
     const selection = render(<HolderControls items={[{ ...coating, layersDone: 2 }]} appearance="inkwell" />)
     expect(selection).toMatch(/<button[^>]+disabled=""[^>]*>Пропустить<\/button>/)
     expect(selection).toContain('aria-label="Слой 1"')
+  })
+
+  it('offers both ready actions on a figurine and gates bulk transitions by stage', () => {
+    const figurine: Holder = {
+      id: 'P-0001', moldId: 'M-0001', purpose: 'figurine', stage: 'ready',
+      dryStart: '', history: [],
+    }
+    const card = render(<HolderControls items={[figurine]} card appearance="inkwell" />)
+    expect(card).toMatch(/>Подарить<\/button>/)
+    expect(card).toMatch(/>Сделать свечу<\/button>/)
+
+    const mixed = render(<HolderControls items={[figurine, { ...figurine, id: 'P-0002', stage: 'drying' }]} appearance="inkwell" />)
+    expect(mixed).toContain('Выберите изделия на одном этапе.')
+    expect(mixed).not.toMatch(/>(Дальше|Подарить|Пропустить)<\/button>/)
+  })
+
+  it('requires input when a single transition enters a material or finishing stage', () => {
+    for (const step of ['priming', 'varnishingIn', 'varnishingOut', 'painted', 'hardware', 'dampers'] as const) {
+      expect(holderStepNeedsInput(step)).toBe(true)
+    }
+    expect(holderStepNeedsInput('dried')).toBe(false)
+    expect(holderStepNeedsInput('ready')).toBe(false)
   })
 })

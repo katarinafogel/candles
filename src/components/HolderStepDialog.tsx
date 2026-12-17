@@ -7,10 +7,30 @@ import { DateInput, Field, Modal, notify, NumInput, Select, TextArea, TextInput 
 import { holderStageLabel } from '@workshop-core/lib/labels'
 import { dyeColorOf, materialOptions } from '@workshop-core/lib/selectors'
 import { actions, coatingOf, lastVarnish, type HolderStepParams } from '@workshop-core/store/dataSlice'
-import type { Holder, HolderStage } from '@workshop-core/types'
+import type { DataState, Holder, HolderStage } from '@workshop-core/types'
 import { useAppDispatch, useData } from '../store'
 
 export type HolderDialog = 'next' | 'skip' | 'gift' | 'candle'
+
+const pieceCategory = (step?: HolderStage) => step === 'hardware' ? 'decor' : step === 'dampers' ? 'cork' : undefined
+const defaultCount = (step?: HolderStage) => step === 'hardware' ? 1 : step === 'dampers' ? 3 : undefined
+
+export function holderStepNeedsInput(step: HolderStage) {
+  return !!coatingOf(step) || !!pieceCategory(step) || step === 'painted'
+}
+
+function stepMaterials(d: DataState, step?: HolderStage) {
+  const pieces = pieceCategory(step)
+  const category = (step && coatingOf(step)) ?? pieces
+  return category ? materialOptions(d, category).filter(o => !pieces || d.materials[o.value].unit === 'pcs') : []
+}
+
+function defaultMaterial(d: DataState, step?: HolderStage) {
+  const coating = step && coatingOf(step)
+  if (coating) return lastVarnish(d, coating)?.materialId ?? ''
+  const options = stepMaterials(d, step)
+  return options.length === 1 ? options[0].value : ''
+}
 
 interface Props {
   items: Holder[]
@@ -24,11 +44,12 @@ export function HolderStepDialog({ items, mode, options, onClose, onDone }: Prop
   const d = useData()
   const dispatch = useAppDispatch()
   const useKind = mode === 'gift' || mode === 'candle' ? mode : undefined
-  const [step, setStep] = useState<HolderStage | undefined>(useKind ? 'used' : undefined)
+  const initialStep = useKind ? 'used' : options.length === 1 ? options[0] : undefined
+  const [step, setStep] = useState<HolderStage | undefined>(initialStep)
   const [date, setDate] = useState(nowLocal)
   const [comment, setComment] = useState('')
-  const [materialId, setMaterialId] = useState('')
-  const [count, setCount] = useState<number>()
+  const [materialId, setMaterialId] = useState(() => defaultMaterial(d, initialStep))
+  const [count, setCount] = useState(() => defaultCount(initialStep))
   const [description, setDescription] = useState('')
   const [paints, setPaints] = useState<{ materialId: string; qty: number }[]>([])
   const [personId, setPersonId] = useState('')
@@ -36,19 +57,15 @@ export function HolderStepDialog({ items, mode, options, onClose, onDone }: Prop
   const [name, setName] = useState(items.length === 1 ? d.molds[items[0].moldId]?.name ?? '' : '')
   const [instructionId, setInstructionId] = useState(d.instructions.default ? 'default' : '')
   const coating = step && coatingOf(step)
-  const pieces = step === 'hardware' || step === 'dampers'
-  const category = coating ?? (step === 'hardware' ? 'decor' : step === 'dampers' ? 'cork' : undefined)
-  const choices = category ? materialOptions(d, category).filter((o) => !pieces || d.materials[o.value].unit === 'pcs') : []
+  const pieces = pieceCategory(step)
+  const category = coating ?? pieces
+  const choices = stepMaterials(d, step)
   const title = mode === 'gift' ? 'Подарить' : mode === 'candle' ? 'Сделать свечу' : 'Следующий этап'
 
   function choose(next?: HolderStage) {
     setStep(next)
-    const kind = next && coatingOf(next)
-    const pieces = next === 'hardware' || next === 'dampers'
-      ? materialOptions(d, next === 'hardware' ? 'decor' : 'cork').filter((o) => d.materials[o.value].unit === 'pcs')
-      : []
-    setMaterialId(kind ? lastVarnish(d, kind)?.materialId ?? '' : pieces.length === 1 ? pieces[0].value : '')
-    setCount(next === 'hardware' ? 1 : 3)
+    setMaterialId(defaultMaterial(d, next))
+    setCount(defaultCount(next))
   }
 
   function save() {
@@ -87,16 +104,14 @@ export function HolderStepDialog({ items, mode, options, onClose, onDone }: Prop
     <Modal open onClose={onClose} title={title} footer={
       <Flex w="100%" justify="space-between">
         <Button variant="ghost" onClick={onClose}>Отмена</Button>
-        <Button disabled={!step || !options.includes(step) || !date} onClick={save}>{useKind ? title : 'Сохранить'}</Button>
+        <Button disabled={!step || !options.includes(step) || !date} onClick={save}>{useKind ? title : 'Дальше'}</Button>
       </Flex>
     }>
       <Stack gap="4">
         <Text fontSize="sm" color="fg.muted">{items.map((h) => h.id).join(', ')}</Text>
         {mode === 'skip' && <Text>Пропускаем этап «{holderStageLabel[items[0].stage]}»</Text>}
         {!useKind && (
-          <Field label="Следующий этап" helper={items.some((h) => h.purpose !== items[0].purpose)
-            ? 'Выбраны изделия разных типов. В списке только этапы, доступные для всех выбранных изделий.'
-            : undefined}>
+          <Field label="Следующий этап">
             <Select value={step} onChange={(v) => choose(options.find((s) => s === v))}
               placeholder="Выберите этап" options={options.map((value) => ({ value, label: holderStageLabel[value] }))} />
           </Field>

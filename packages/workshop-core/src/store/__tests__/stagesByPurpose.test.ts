@@ -20,6 +20,22 @@ it('intersects by type, form, stage and history', () => {
   expect(holderOptions(s, [h, cast('holder', 'cast')])).toEqual([])
 })
 
+it('creates a linked candle from a ready figurine and prevents a second candle', () => {
+  const figurine = cast('figurine', 'ready')
+  const dish = cast('dish', 'ready')
+  const before = { ...s, holders: { figurine, dish } }
+  const create = (ids: string[]) => actions.advanceHolders({
+    ids, date, params: { step: 'used', useKind: 'candle' },
+  })
+
+  expect(reducer(before, create(['figurine', 'dish']))).toBe(before)
+  const after = reducer(before, create(['figurine']))
+  expect(after.holders.figurine).toMatchObject({ stage: 'used', candleId: 'S-0001', useKind: 'candle' })
+  expect(after.candles['S-0001']).toMatchObject({ stage: 'pending', holderId: 'figurine' })
+  expect(after.materials).toBe(before.materials)
+  expect(reducer(after, create(['figurine']))).toBe(after)
+})
+
 it.each(['drying', 'primingDrying', 'varnishingInDrying', 'varnishingOutDrying'] as const)(
   'settles %s at its deadline only once and leaves unrelated objects intact', stage => {
     const h = cast('holder', stage)
