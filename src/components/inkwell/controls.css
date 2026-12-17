@@ -1,0 +1,61 @@
+@import './tokens.css';
+
+.inkwell .inkwell-field { min-width: 0; gap: 4px; }
+.inkwell .inkwell-field__label { color: var(--inkwell-text); font: 500 17px/21px var(--inkwell-display); }
+.inkwell .inkwell-field__error { color: var(--inkwell-error); font: 400 12px/16px var(--inkwell-control); }
+
+.inkwell .inkwell-input {
+  min-width: 0;
+  height: var(--inkwell-control-height);
+  border: 1px solid var(--inkwell-muted);
+  border-radius: var(--inkwell-control-radius);
+  background: var(--inkwell-page);
+  color: var(--inkwell-text);
+  color-scheme: dark;
+  font: var(--inkwell-control-font);
+  padding-inline: 12px;
+}
+.inkwell .inkwell-input::placeholder { color: var(--inkwell-muted); opacity: 1; }
+.inkwell .inkwell-input:focus {
+  /* The input border is the focus indicator; keep its text in the same position. */
+  border-color: var(--inkwell-gold);
+  border-width: 2px;
+  padding-inline: 11px;
+  outline: none;
+}
+.inkwell .inkwell-input[aria-invalid="true"] { border-color: var(--inkwell-error); }
+.inkwell .inkwell-input:is(:autofill, :-webkit-autofill) {
+  box-shadow: inset 0 0 0 100px var(--inkwell-page);
+  -webkit-text-fill-color: var(--inkwell-text);
+  caret-color: var(--inkwell-text);
+}
+
+.inkwell .inkwell-button {
+  min-height: var(--inkwell-control-height);
+  height: auto;
+  border: 0;
+  border-radius: var(--inkwell-control-radius);
+  color: var(--inkwell-text);
+  font: var(--inkwell-control-font);
+  cursor: pointer;
+}
+.inkwell .inkwell-button[data-inkwell-tone="primary"] {
+  background: var(--inkwell-gold);
+  color: var(--inkwell-chrome);
+  font-weight: 600;
+}
+.inkwell .inkwell-button[data-inkwell-tone="secondary"] { background: var(--inkwell-neutral); }
+.inkwell .inkwell-button[data-inkwell-tone="text"] {
+  min-height: 24px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--inkwell-gold);
+}
+.inkwell .inkwell-button[data-inkwell-tone="text"]:not(:disabled):hover { text-decoration: underline; }
+.inkwell .inkwell-button:not([data-inkwell-tone="text"]):not(:disabled):hover { filter: brightness(1.08); }
+.inkwell .inkwell-button:disabled { cursor: default; opacity: .64; }
+.inkwell .inkwell-button:focus-visible {
+  outline: 2px solid var(--inkwell-gold);
+  outline-offset: 2px;
+}

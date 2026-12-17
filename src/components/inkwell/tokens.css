@@ -1,0 +1,32 @@
+/* Inkwell Modern D2. Opt-in roots only; keep Chakra's existing --g-* themes intact. */
+.inkwell {
+  --inkwell-page: #1c2738;
+  --inkwell-chrome: #101625;
+  --inkwell-surface: #242d40;
+  --inkwell-raised: #202839;
+  --inkwell-neutral: #343e50;
+  --inkwell-text: #ede5d7;
+  --inkwell-muted: #b9bcc8;
+  --inkwell-gold: #d9b563;
+  --inkwell-error: #d98f8f;
+  --inkwell-warning: #f1bb82;
+  --inkwell-display: "Cormorant Garamond", Georgia, serif;
+  --inkwell-control: Inter, system-ui, sans-serif;
+  --inkwell-control-size: 14px;
+  --inkwell-control-height: 44px;
+  --inkwell-control-radius: 6px;
+  --inkwell-panel-radius: 10px;
+  --inkwell-control-font: 400 var(--inkwell-control-size)/1.25 var(--inkwell-control);
+}
+
+.inkwell-phases {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8.6px;
+  width: 208px;
+  max-width: 100%;
+  height: 28px;
+}
+.inkwell-phases img { flex: none; }
+.inkwell-phases__right { transform: scaleX(-1); }

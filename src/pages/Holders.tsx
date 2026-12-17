@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { LuFlaskConical, LuPlus, LuTrash2 } from 'react-icons/lu'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArcanaCard } from '../components/ArcanaCard'
+import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
 import { DryingProgress, HolderControls, useDryingClock } from '../components/HolderControls'
 import { holderFilters } from '../components/holderFilters'
 import { Check, confirmAction, Empty, notify, PageHeader } from '@shared/components/ui'
@@ -102,54 +103,54 @@ export default function Holders() {
           </Check>
         </Box>
       )}
-      {!list.length && <Empty>Здесь пока пусто.</Empty>}
-      <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }}>
-        {list.map((h) => {
-          const mold = d.molds[h.moldId]
-          const on = sel.includes(h.id)
-          const mix = h.mixId ? d.mixes[h.mixId] : undefined
-          const date = mix?.date ?? h.history[0]?.date
-          const color = (mix ?? h.mix)?.dye.color
-          const finishes = [
-            h.primer && `Грунт ×${h.primer.layers}`,
-            h.varnishIn && `Лак внутри ×${h.varnishIn.layers}`,
-            h.painting?.done && (h.painting.description || 'Покраска'),
-            h.varnishOut && `Лак снаружи ×${h.varnishOut.layers}`,
-            h.hardware && `Фурнитура ×${h.hardware.count}`,
-            h.dampers && `Демпферы ×${h.dampers.count}`,
-          ].filter(Boolean)
-          return (
-            <ArcanaCard key={h.id} tone="pearl" figure={figureOf(mold)} title={mold?.name ?? '—'} sub={h.id}
-              selected={on} dim={h.stage === 'defect'} corner={moldPurposeLabel[h.purpose]}
-              select={<Check checked={on} onChange={(v) => setSel(v ? [...sel, h.id] : sel.filter((x) => x !== h.id))} />}
-              onClick={() => nav(`/holders/${h.id}`, { state: { back: `/holders${sp.size ? `?${sp}` : ''}` } })}
-              footer={h.stage !== 'used' && <HolderControls items={[h]} card />}>
-              <Text color={h.stage === 'defect' ? 'red.600' : 'fg'} fontWeight="medium">{holderStageLabel[h.stage]}</Text>
-              <DryingProgress item={h} now={now} />
-              <Text>{h.mixId ? `Замес ${h.mixId}` : 'Добавлен вручную'}{date && ` · ${fmtDate(date)}`}</Text>
-              {color && <Text>{color}</Text>}
-              {!!finishes.length && <Text overflowWrap="anywhere">{finishes.join(' · ')}</Text>}
-              {h.comment && <Text lineClamp={3} overflowWrap="anywhere">{h.comment}</Text>}
-              {h.candleId && <Text>Свеча {h.candleId}</Text>}
-              {h.useKind === 'gift' && <Text>Подарок · {d.people[h.personId ?? '']?.name || h.personId}</Text>}
-            </ArcanaCard>
-          )
-        })}
-      </SimpleGrid>
+      <WorkshopCardList label="Подсвечники" resetKey={sp.toString()}>
+        {!list.length && <Empty>Здесь пока пусто.</Empty>}
+        <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }}>
+          {list.map((h) => {
+            const mold = d.molds[h.moldId]
+            const on = sel.includes(h.id)
+            const mix = h.mixId ? d.mixes[h.mixId] : undefined
+            const date = mix?.date ?? h.history[0]?.date
+            const color = (mix ?? h.mix)?.dye.color
+            const finishes = [
+              h.primer && `Грунт ×${h.primer.layers}`,
+              h.varnishIn && `Лак внутри ×${h.varnishIn.layers}`,
+              h.painting?.done && (h.painting.description || 'Покраска'),
+              h.varnishOut && `Лак снаружи ×${h.varnishOut.layers}`,
+              h.hardware && `Фурнитура ×${h.hardware.count}`,
+              h.dampers && `Демпферы ×${h.dampers.count}`,
+            ].filter(Boolean)
+            return (
+              <ArcanaCard key={h.id} tone="pearl" figure={figureOf(mold)} title={mold?.name ?? '—'} sub={h.id}
+                selected={on} dim={h.stage === 'defect'} corner={moldPurposeLabel[h.purpose]}
+                select={<Check checked={on} onChange={(v) => setSel(v ? [...sel, h.id] : sel.filter((x) => x !== h.id))} />}
+                onClick={() => nav(`/holders/${h.id}`, { state: { back: `/holders${sp.size ? `?${sp}` : ''}` } })}
+                footer={h.stage !== 'used' && <HolderControls items={[h]} card />}>
+                <Text color={h.stage === 'defect' ? 'red.600' : 'fg'} fontWeight="medium">{holderStageLabel[h.stage]}</Text>
+                <DryingProgress item={h} now={now} />
+                <Text>{h.mixId ? `Замес ${h.mixId}` : 'Добавлен вручную'}{date && ` · ${fmtDate(date)}`}</Text>
+                {color && <Text>{color}</Text>}
+                {!!finishes.length && <Text overflowWrap="anywhere">{finishes.join(' · ')}</Text>}
+                {h.comment && <Text lineClamp={3} overflowWrap="anywhere">{h.comment}</Text>}
+                {h.candleId && <Text>Свеча {h.candleId}</Text>}
+                {h.useKind === 'gift' && <Text>Подарок · {d.people[h.personId ?? '']?.name || h.personId}</Text>}
+              </ArcanaCard>
+            )
+          })}
+        </SimpleGrid>
+        {!!selected.length && <Box className="workshop-card-list__spacer" h="260px" />}
+      </WorkshopCardList>
       {!!selected.length && (
-        <>
-          <Box h="260px" />
-          <Box position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
-            <Flex gap="2" p="3" bg="bg.panel" borderWidth="1px" borderColor="emerald.700" borderRadius="l3" maxW="560px" mx="auto"
-              justify="center" align="center" wrap="wrap" maxH="50vh" overflowY="auto">
-              <Button size="sm" variant="ghost" onClick={clear}>Снять выбор · {selected.length}</Button>
-              <HolderControls items={selected} onFinish={clear} />
-              {selected.every((h) => h.stage === 'defect' && !h.candleId) && (
-                <Button size="sm" variant="outline" colorPalette="red" onClick={removeSelected}><LuTrash2 /> Удалить</Button>
-              )}
-            </Flex>
-          </Box>
-        </>
+        <Box className="workshop-card-actions" position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
+          <Flex gap="2" p="3" bg="bg.panel" borderWidth="1px" borderColor="emerald.700" borderRadius="l3" maxW="560px" mx="auto"
+            justify="center" align="center" wrap="wrap" maxH="50vh" overflowY="auto">
+            <Button size="sm" variant="ghost" onClick={clear}>Снять выбор · {selected.length}</Button>
+            <HolderControls items={selected} onFinish={clear} />
+            {selected.every((h) => h.stage === 'defect' && !h.candleId) && (
+              <Button size="sm" variant="outline" colorPalette="red" onClick={removeSelected}><LuTrash2 /> Удалить</Button>
+            )}
+          </Flex>
+        </Box>
       )}
     </>
   )

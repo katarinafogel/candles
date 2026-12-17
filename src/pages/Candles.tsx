@@ -4,6 +4,7 @@ import { LuDroplets, LuGift, LuPlus, LuPrinter, LuSparkles, LuCheck, LuTrash2, L
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { DecorateDialog, DefectDialog } from '../components/StepDialogs'
 import { ArcanaCard } from '../components/ArcanaCard'
+import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
 import { Check, confirmAction, DateInput, Empty, Field, Modal, notify, NumInput, PageHeader, Select, TextInput } from '@shared/components/ui'
 import { fmt } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
@@ -243,44 +244,46 @@ export default function Candles() {
           </Check>
         </Box>
       )}
-      {!list.length && <Empty>Свечей с такими условиями нет.</Empty>}
+      <WorkshopCardList label="Свечи" resetKey={JSON.stringify([stage, f, sort])}>
+        {!list.length && <Empty>Свечей с такими условиями нет.</Empty>}
 
-      <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }} gridAutoRows="1fr">
-        {list.map((c) => {
-          const on = sel.includes(c.id)
-          const pour = c.pourId ? d.pours[c.pourId] : undefined
-          const rating = candleRating(d, c.id)
-          const soot = sootShare(d, c.id)
-          const person = c.personId ? d.people[c.personId]?.name : c.burnedBySelf ? 'сожгла сама' : undefined
-          return (
-            <ArcanaCard
-              key={c.id}
-              tone="olive"
-              figure={figureOf(moldOfCandle(d, c))}
-              title={c.name || moldOfCandle(d, c)?.name}
-              sub={c.id}
-              selected={on}
-              dim={c.stage === 'defect'}
-              corner={rating != null ? `${rating}/10` : undefined}
-              select={<Check checked={on} onChange={(v) => setSel(v ? [...sel, c.id] : sel.filter((x) => x !== c.id))} />}
-              onClick={() => nav(`/candles/${c.id}`, { state: { back: `/candles${sp.size ? `?${sp}` : ''}` } })}
-            >
-              <Text color={c.stage === 'defect' ? 'red.300' : 'fg'} fontWeight="medium">
-                {candleStageLabel[c.stage]}
-              </Text>
-              {c.wick && <Text>{wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см</Text>}
-              {pour?.fragrance.materialId && <Text lineClamp={2}>{d.materials[pour.fragrance.materialId]?.name}</Text>}
-              {person && <Text>{person}</Text>}
-              {soot != null && soot > 0 && <Text color="orange.200">коптила {Math.round(soot * 100)}%</Text>}
-            </ArcanaCard>
-          )
-        })}
-      </SimpleGrid>
-      {/* Room for the action bar so it does not cover the last cards. */}
-      {selected.length > 0 && <Box h="140px" />}
+        <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }} gridAutoRows="1fr">
+          {list.map((c) => {
+            const on = sel.includes(c.id)
+            const pour = c.pourId ? d.pours[c.pourId] : undefined
+            const rating = candleRating(d, c.id)
+            const soot = sootShare(d, c.id)
+            const person = c.personId ? d.people[c.personId]?.name : c.burnedBySelf ? 'сожгла сама' : undefined
+            return (
+              <ArcanaCard
+                key={c.id}
+                tone="olive"
+                figure={figureOf(moldOfCandle(d, c))}
+                title={c.name || moldOfCandle(d, c)?.name}
+                sub={c.id}
+                selected={on}
+                dim={c.stage === 'defect'}
+                corner={rating != null ? `${rating}/10` : undefined}
+                select={<Check checked={on} onChange={(v) => setSel(v ? [...sel, c.id] : sel.filter((x) => x !== c.id))} />}
+                onClick={() => nav(`/candles/${c.id}`, { state: { back: `/candles${sp.size ? `?${sp}` : ''}` } })}
+              >
+                <Text color={c.stage === 'defect' ? 'red.300' : 'fg'} fontWeight="medium">
+                  {candleStageLabel[c.stage]}
+                </Text>
+                {c.wick && <Text>{wickSchemeLabel[c.wick.scheme]}, {fmt(c.wick.lengthCm)} см</Text>}
+                {pour?.fragrance.materialId && <Text lineClamp={2}>{d.materials[pour.fragrance.materialId]?.name}</Text>}
+                {person && <Text>{person}</Text>}
+                {soot != null && soot > 0 && <Text color="orange.200">коптила {Math.round(soot * 100)}%</Text>}
+              </ArcanaCard>
+            )
+          })}
+        </SimpleGrid>
+        {selected.length > 0 && <Box className="workshop-card-list__spacer" h="140px" />}
+      </WorkshopCardList>
+
 
       {selected.length > 0 && (
-        <Box position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
+        <Box className="workshop-card-actions" position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
           <Flex gap="2" p="2" bg="bg.panel" borderWidth="1px" borderColor="emerald.700" borderRadius="l3" maxW="720px" mx="auto" wrap="wrap" justify="center">
             {allIn('pending') && (
               <Button size="sm" onClick={() => setDialog('wick')}>Приклеить фитиль · {selected.length}</Button>
