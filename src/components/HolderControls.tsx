@@ -91,10 +91,9 @@ export function HolderControls({ items, card = false, onFinish, appearance = 'le
   const dispatch = useAppDispatch()
   const [dialog, setDialog] = useState<HolderDialog | 'defect'>()
   if (!items.length) return null
-  const { stage, purpose } = items[0]
+  const { stage } = items[0]
   if (items.some((h) => h.stage !== stage)) return <Text fontSize="sm">Выберите изделия на одном этапе.</Text>
 
-  const mixed = items.some((h) => h.purpose !== purpose)
   const ids = items.map((h) => h.id)
   const next = holderOptions(d, items)
   const skipOptions = holderOptions(d, items, true)
@@ -129,9 +128,6 @@ export function HolderControls({ items, card = false, onFinish, appearance = 'le
 
   return (
     <>
-      {mixed && (
-        <Text fontSize="sm" w="100%">Выбраны изделия разных типов. В списке только этапы, доступные для всех выбранных изделий</Text>
-      )}
       {coating && !(inkwell && card) && <HolderLayerCounter items={items} inkwell={inkwell} />}
       {inkwell && defectAction}
       {stage === 'ready' && next.includes('used') ? (
