@@ -2,6 +2,7 @@ import { Box, Button, CloseButton, Flex, Input, InputGroup, SimpleGrid, Text } f
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { LuArrowDown, LuArrowUp, LuFlaskConical, LuSearch } from 'react-icons/lu'
 import { ArcanaCard } from '../components/ArcanaCard'
+import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
 import { Empty, PageHeader } from '@shared/components/ui'
 import { fmtDate } from '@workshop-core/lib/calc'
 import { byId, mixMatches, sortMixes } from '@workshop-core/lib/selectors'
@@ -48,28 +49,30 @@ export default function Mixes() {
         </Button>
       </Flex>
 
-      {!byId(d.mixes).length && <Empty>Замесов пока нет.</Empty>}
-      {!!byId(d.mixes).length && !shown.length && <Empty>Ничего не найдено.</Empty>}
+      <WorkshopCardList label="Замесы" resetKey={sp.toString()}>
+        {!byId(d.mixes).length && <Empty>Замесов пока нет.</Empty>}
+        {!!byId(d.mixes).length && !shown.length && <Empty>Ничего не найдено.</Empty>}
 
-      <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }} gridAutoRows="1fr">
-        {shown.map((m) => {
-          const items = m.holderIds.filter((hid) => d.holders[hid])
-          return (
-            <ArcanaCard
-              key={m.id}
-              tone="pearl"
-              title={m.id}
-              sub={fmtDate(m.date)}
-              onClick={() => nav(`/mixes/${m.id}`, { state: { back: `/mixes${sp.size ? `?${sp}` : ''}` } })}
-            >
-              <Text>{formsLine(m, (mid) => d.molds[mid]?.name ?? 'форма?') || 'формы не указаны'}</Text>
-              <Text>изделий: {items.length}</Text>
-              {m.dye.color && <Text>краситель: {m.dye.color}</Text>}
-            </ArcanaCard>
-          )
-        })}
-      </SimpleGrid>
-      <Box h="4" />
+        <SimpleGrid columns={{ base: 2, sm: 3, lg: 4, xl: 5 }} gap={{ base: '3', md: '4' }} gridAutoRows="1fr">
+          {shown.map((m) => {
+            const items = m.holderIds.filter((hid) => d.holders[hid])
+            return (
+              <ArcanaCard
+                key={m.id}
+                tone="pearl"
+                title={m.id}
+                sub={fmtDate(m.date)}
+                onClick={() => nav(`/mixes/${m.id}`, { state: { back: `/mixes${sp.size ? `?${sp}` : ''}` } })}
+              >
+                <Text>{formsLine(m, (mid) => d.molds[mid]?.name ?? 'форма?') || 'формы не указаны'}</Text>
+                <Text>изделий: {items.length}</Text>
+                {m.dye.color && <Text>краситель: {m.dye.color}</Text>}
+              </ArcanaCard>
+            )
+          })}
+        </SimpleGrid>
+        <Box h="4" />
+      </WorkshopCardList>
     </>
   )
 }

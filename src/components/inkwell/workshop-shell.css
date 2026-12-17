@@ -2,8 +2,9 @@
 
 .workshop-shell {
   --workshop-header-height: 72px;
-  /* 248px on the 1440px reference; give the content room on smaller desktops. */
-  --workshop-sidebar-width: clamp(208px, 17.223vw, 248px);
+  --workshop-sidebar-width: 200px;
+  --g-scrollbar: #4e5b70;
+  --g-scrollbar-hover: #63728b;
   --workshop-sidebar-inset: 16px;
   --workshop-menu-motion: 320ms cubic-bezier(.22, 1, .36, 1);
   display: grid;
@@ -53,7 +54,9 @@
   height: calc(100dvh - var(--workshop-header-height));
   padding: 0 var(--workshop-sidebar-inset) 24px;
   overflow: auto;
+  scrollbar-width: none;
 }
+.workshop-shell__sidebar::-webkit-scrollbar { display: none; }
 .workshop-shell__divider { margin-inline: 4px; }
 .workshop-shell__nav-label {
   min-width: 0;
@@ -175,6 +178,44 @@
   border-top-left-radius: var(--inkwell-panel-radius);
 }
 .workshop-shell__bottom { display: none; }
+
+@media (min-width: 48rem) and (min-height: 24rem) {
+  /* Only the screens with a card list opt in; detail and form routes still scroll normally. */
+  .workshop-shell:has(> .workshop-shell__main > .workshop-shell__legacy > .workshop-card-list) {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: var(--workshop-header-height) minmax(0, 1fr);
+  }
+  .workshop-shell__main:has(> .workshop-shell__legacy > .workshop-card-list) {
+    min-height: 0;
+  }
+  .workshop-shell__legacy:has(> .workshop-card-list) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding-bottom: 16px;
+    overflow: hidden;
+  }
+  .workshop-shell__legacy:has(> .workshop-card-list) > :not(.workshop-card-list) { flex-shrink: 0; }
+  .workshop-shell .workshop-card-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: 2px 8px 6px 2px;
+    margin-inline-start: -2px;
+  }
+  .workshop-card-list:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: -2px; }
+  .workshop-shell .workshop-card-list__spacer { display: none; }
+  .workshop-shell .workshop-shell__legacy > .workshop-card-actions {
+    position: static;
+    max-height: 40dvh;
+    overflow: auto;
+    margin-top: 8px;
+  }
+}
 
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
   .workshop-shell { transition: grid-template-columns var(--workshop-menu-motion); }
