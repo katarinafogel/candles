@@ -60,7 +60,6 @@
   color: var(--inkwell-text);
   font: 500 19px/1.2 var(--inkwell-display);
 }
-.workshop-shell__nav-link:hover { background: var(--inkwell-raised); }
 .workshop-shell__nav-link[aria-current="page"] { background: var(--inkwell-page); }
 
 /* The expanded active row joins the canvas; the corners curve into the same surface. */
@@ -88,8 +87,15 @@
   background: radial-gradient(circle at bottom left, transparent 13px, var(--inkwell-page) 14px);
 }
 .workshop-shell__nav-icon { color: var(--inkwell-muted); font-size: 20px; flex: none; }
-.workshop-shell__nav-link[aria-current="page"] .workshop-shell__nav-icon { color: var(--inkwell-gold); }
-.workshop-shell__nav-link:focus-visible, .workshop-shell__bottom a:focus-visible {
+.workshop-shell__nav-link:is(:hover, :focus-visible),
+.workshop-shell__nav-link:is(:hover, :focus-visible, [aria-current="page"]) .workshop-shell__nav-icon {
+  color: var(--inkwell-gold);
+}
+.workshop-shell__nav-link:focus-visible { outline: none; }
+@media (forced-colors: active) {
+  .workshop-shell__nav-link:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+.workshop-shell__bottom a:focus-visible {
   outline: 2px solid var(--inkwell-gold);
   outline-offset: -2px;
 }
