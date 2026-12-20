@@ -14,7 +14,7 @@ import { byId, sortMixes, sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions, coatingOf, dryingProgress, varnishTarget } from '@workshop-core/store/dataSlice'
 import { useFollowStage } from '@workshop-core/lib/followStage'
-import { holderCount, holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
+import { holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
 import './holders-inkwell.css'
 
 export default function Holders() {
@@ -48,12 +48,40 @@ export default function Holders() {
   }
 
   return (
-    <section className="inkwell-holders" aria-labelledby="holders-title">
-      <header className="inkwell-holders__header">
-        <div>
-          <h1 id="holders-title">Подсвечники</h1>
-          <p>Найдено {holderCount(list.length)}</p>
+    <section className="inkwell-holders" aria-label="Подсвечники">
+      <header className="inkwell-holders__toolbar">
+        <div className="inkwell-holders__filters" role="group" aria-label="Фильтры подсвечников">
+          <InkwellMultiFilter label="Статусы" placeholder="Все статусы" values={stages}
+            onToggle={(v) => toggle('stage', stages, v)} onClear={() => setFilter('stage', [])}
+            options={holderStageOrder.map((id) => ({ id, label: holderStageLabel[id] }))} />
+          <InkwellMultiFilter label="Замесы" placeholder="Все замесы" values={mixes}
+            onToggle={(v) => toggle('mix', mixes, v)} onClear={() => setFilter('mix', [])}
+            options={sortMixes(byId(d.mixes), 'new').map((m) => ({ id: m.id, label: `${m.id} · ${fmtDate(m.date)}` }))} />
+          <InkwellMultiFilter label="Формы" placeholder="Все формы" values={molds}
+            onToggle={(v) => toggle('mold', molds, v)} onClear={() => setFilter('mold', [])}
+            options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
+          {searchOpen || query ? (
+            <InkwellInput className="inkwell-holders__search" type="search" autoFocus={searchOpen} aria-label="Поиск по ID"
+              placeholder="Поиск по ID" value={query} onChange={(e) => setFilter('q', [e.currentTarget.value])}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && !query) {
+                  e.preventDefault()
+                  setSearchOpen(false)
+                  requestAnimationFrame(() => document.getElementById('holders-search-toggle')?.focus())
+                }
+              }} />
+          ) : (
+            <InkwellButton id="holders-search-toggle" tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
+              aria-label="Поиск по ID" onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
+          )}
+          <InkwellButton tone="outline" className="inkwell-button--compact inkwell-holders__reset"
+            onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
         </div>
+        {canSelectAll && <div className="inkwell-holders__select-all">
+          <InkwellCheck showLabel label="Выбрать все" checked={selected.length === list.length}
+            mixed={selected.length > 0 && selected.length < list.length}
+            onChange={(v) => setSel(v ? list.map((h) => h.id) : [])} />
+        </div>}
         <div className="inkwell-holders__create">
           <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
             <RouterLink to="/holders/new">Добавить готовый</RouterLink>
@@ -63,38 +91,6 @@ export default function Holders() {
           </InkwellButton>
         </div>
       </header>
-      <div className="inkwell-holders__filters" role="group" aria-label="Фильтры подсвечников">
-        <InkwellMultiFilter label="Статусы" placeholder="Все статусы" values={stages}
-          onToggle={(v) => toggle('stage', stages, v)} onClear={() => setFilter('stage', [])}
-          options={holderStageOrder.map((id) => ({ id, label: holderStageLabel[id] }))} />
-        <InkwellMultiFilter label="Замесы" placeholder="Все замесы" values={mixes}
-          onToggle={(v) => toggle('mix', mixes, v)} onClear={() => setFilter('mix', [])}
-          options={sortMixes(byId(d.mixes), 'new').map((m) => ({ id: m.id, label: `${m.id} · ${fmtDate(m.date)}` }))} />
-        <InkwellMultiFilter label="Формы" placeholder="Все формы" values={molds}
-          onToggle={(v) => toggle('mold', molds, v)} onClear={() => setFilter('mold', [])}
-          options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
-        {searchOpen || query ? (
-          <InkwellInput className="inkwell-holders__search" type="search" autoFocus={searchOpen} aria-label="Поиск по ID"
-            placeholder="Поиск по ID" value={query} onChange={(e) => setFilter('q', [e.currentTarget.value])}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && !query) {
-                e.preventDefault()
-                setSearchOpen(false)
-                requestAnimationFrame(() => document.getElementById('holders-search-toggle')?.focus())
-              }
-            }} />
-        ) : (
-          <InkwellButton id="holders-search-toggle" tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
-            aria-label="Поиск по ID" onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
-        )}
-        <InkwellButton tone="outline" className="inkwell-button--compact inkwell-holders__reset"
-          onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
-        {canSelectAll && <div className="inkwell-holders__select-all">
-          <InkwellCheck showLabel label="Выбрать все" checked={selected.length === list.length}
-            mixed={selected.length > 0 && selected.length < list.length}
-            onChange={(v) => setSel(v ? list.map((h) => h.id) : [])} />
-        </div>}
-      </div>
       <WorkshopCardList label="Список подсвечников" resetKey={listKey}>
         {!list.length && <p className="inkwell-holders__empty">
           {stages.length || molds.length || mixes.length || query ? 'Ничего не найдено' : 'Здесь пока пусто.'}

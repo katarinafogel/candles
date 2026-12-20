@@ -43,7 +43,7 @@
   width: 100%;
   min-height: 38px;
   padding: 4px 12px;
-  border: 1px solid var(--inkwell-muted);
+  border: 1px solid var(--inkwell-control-border, var(--inkwell-muted));
   border-radius: var(--inkwell-control-radius);
   color: var(--inkwell-text);
   background: var(--inkwell-page);
@@ -65,7 +65,7 @@
   overscroll-behavior: contain;
   display: grid;
   padding: 5px;
-  border: 1px solid var(--inkwell-muted);
+  border: 1px solid var(--inkwell-control-border, var(--inkwell-muted));
   border-radius: var(--inkwell-control-radius);
   background: var(--inkwell-surface);
   font: var(--inkwell-control-font);

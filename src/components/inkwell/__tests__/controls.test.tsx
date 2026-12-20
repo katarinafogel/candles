@@ -43,7 +43,7 @@ describe('Inkwell controls', () => {
     expect(render(<InkwellButton tone="primary" type="submit">Войти</InkwellButton>)).toContain('type="submit"')
   })
 
-  it('shows a disabled skip for required steps and only shows layer buttons outside cards', () => {
+  it('shows a disabled skip for required steps and keeps layer buttons in bulk selection', () => {
     const holder: Holder = {
       id: 'P-0001', moldId: 'M-0001', purpose: 'holder', stage: 'drying',
       dryStart: '2026-12-17', history: [],
@@ -58,7 +58,10 @@ describe('Inkwell controls', () => {
 
     const selection = render(<HolderControls items={[{ ...coating, layersDone: 2 }]} appearance="inkwell" />)
     expect(selection).toMatch(/<button[^>]+disabled=""[^>]*>Пропустить<\/button>/)
-    expect(selection).toContain('aria-label="Слой 1"')
+    expect(selection).not.toContain('aria-label="Слой 1"')
+
+    const bulk = render(<HolderControls items={[coating, { ...coating, id: 'P-0002' }]} appearance="inkwell" />)
+    expect(bulk).toContain('aria-label="Слой 1"')
   })
 
   it('offers both ready actions on a figurine and gates bulk transitions by stage', () => {

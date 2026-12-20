@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { InkwellTicket, InkwellProgress } from '../ListCard'
 import { InkwellCheck, InkwellMultiFilter } from '../ListFilters'
-import { holderCount, holderDays, holderDryingTime, holderLayerLabel, holderSwatch } from '../holderDisplay'
+import { holderDays, holderDryingTime, holderLayerLabel, holderSwatch } from '../holderDisplay'
 
 describe('Inkwell list controls', () => {
   it('renders an accessible partial selection and keeps popup options out of the closed DOM', () => {
@@ -55,10 +55,7 @@ describe('holder list labels', () => {
       .toEqual({ caption: '12/24 ч', detail: 'До готовности: 12 ч' })
   })
 
-  it('inflects the count and bounds drying labels before and after the deadline', () => {
-    expect([0, 1, 2, 11, 24].map(holderCount)).toEqual([
-      '0 изделий', '1 изделие', '2 изделия', '11 изделий', '24 изделия',
-    ])
+  it('bounds drying labels before and after the deadline', () => {
     const start = '2026-12-10'
     const end = new Date(2026, 11, 15).toISOString()
     expect(holderDays(start, end, new Date(2026, 11, 9))).toEqual({ elapsed: 0, total: 5, remaining: 5 })
