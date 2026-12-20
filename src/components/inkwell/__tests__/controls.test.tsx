@@ -43,13 +43,15 @@ describe('Inkwell controls', () => {
     expect(render(<InkwellButton tone="primary" type="submit">Войти</InkwellButton>)).toContain('type="submit"')
   })
 
-  it('shows a disabled skip for required steps and keeps layer buttons in bulk selection', () => {
+  it('shows layer buttons in the selection bar for one or several items, but never on the card', () => {
     const holder: Holder = {
       id: 'P-0001', moldId: 'M-0001', purpose: 'holder', stage: 'drying',
       dryStart: '2026-12-17', history: [],
     }
     const drying = render(<HolderControls items={[holder]} card appearance="inkwell" />)
     expect(drying).toMatch(/<button[^>]+disabled=""[^>]*>Пропустить<\/button>/)
+    const dryingSelection = render(<HolderControls items={[holder]} appearance="inkwell" />)
+    expect(dryingSelection).not.toContain('aria-label="Слой 1"')
 
     const coating = { ...holder, stage: 'varnishingIn' as const }
     const card = render(<HolderControls items={[coating]} card appearance="inkwell" />)
@@ -58,7 +60,8 @@ describe('Inkwell controls', () => {
 
     const selection = render(<HolderControls items={[{ ...coating, layersDone: 2 }]} appearance="inkwell" />)
     expect(selection).toMatch(/<button[^>]+disabled=""[^>]*>Пропустить<\/button>/)
-    expect(selection).not.toContain('aria-label="Слой 1"')
+    expect(selection).toContain('aria-label="Слой 2" aria-pressed="true"')
+    expect(selection).toContain('aria-label="Слой 3" aria-pressed="false"')
 
     const bulk = render(<HolderControls items={[coating, { ...coating, id: 'P-0002' }]} appearance="inkwell" />)
     expect(bulk).toContain('aria-label="Слой 1"')

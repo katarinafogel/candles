@@ -128,7 +128,7 @@ export function HolderControls({ items, card = false, onFinish, appearance = 'le
 
   return (
     <>
-      {coating && (!inkwell || (!card && items.length > 1)) && <HolderLayerCounter items={items} inkwell={inkwell} />}
+      {coating && !(inkwell && card) && <HolderLayerCounter items={items} inkwell={inkwell} />}
       {inkwell && defectAction}
       {stage === 'ready' && next.includes('used') ? (
         <>
