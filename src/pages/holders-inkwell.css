@@ -4,7 +4,7 @@
   background: transparent;
 }
 .inkwell-holders {
-  --inkwell-control-border: #4b5565;
+  --inkwell-control-border: #b9bcc861;
   --holder-actions-bottom: calc(64px + env(safe-area-inset-bottom));
   --holder-actions-max-height: min(35dvh, 192px);
   min-width: 0;
@@ -12,12 +12,11 @@
 .inkwell-holders__toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 16px;
 }
-.inkwell-holders__create { display: flex; flex-wrap: wrap; gap: 12px; }
+.inkwell-holders__create { display: flex; flex-wrap: wrap; gap: 12px; margin-inline-start: auto; }
 .inkwell-holders__create a:first-child { min-width: 176px; }
 .inkwell-holders__create a:last-child { min-width: 152px; }
 .inkwell-holders__filters {
@@ -31,13 +30,21 @@
 .inkwell-holders__filters .inkwell-multifilter:first-child { flex-basis: 148px; }
 .inkwell .inkwell-input.inkwell-holders__search { height: 38px; width: 164px; max-width: 100%; }
 .inkwell .inkwell-button.inkwell-holders__search-button { width: 42px; padding-inline: 0; }
-.inkwell-holders__search-button svg { width: 20px; height: 20px; }
+.inkwell-holders__search-button svg { width: 22px; height: 22px; }
 .inkwell .inkwell-button.inkwell-holders__reset { min-width: 96px; }
 .inkwell-holders__select-all {
-  font: 500 16px/1.15 var(--inkwell-display);
+  font: 600 16px/1.15 var(--inkwell-display);
 }
-.inkwell-holders__select-all .inkwell-check { gap: 18px; }
-.inkwell-holders__select-all .inkwell-check:not([data-checked], [data-mixed]) .inkwell-check__diamond { color: var(--inkwell-text); }
+.inkwell-holders__select-all .inkwell-check { gap: 16px; }
+.inkwell-holders__select-all .inkwell-check__diamond { margin-inline: 3px; }
+.inkwell-holders__select-all .inkwell-check:not([data-checked], [data-mixed]) .inkwell-check__diamond {
+  width: 16px;
+  height: 16px;
+  margin-inline: 0;
+  border: 0;
+  transform: none;
+  background: url('../components/inkwell/assets/select-all-diamond.svg') center no-repeat;
+}
 .inkwell-holders__empty {
   color: var(--inkwell-muted);
   padding: 48px 16px;
@@ -83,25 +90,35 @@
   background: #131b2e;
   border: 1px solid var(--inkwell-neutral);
   border-radius: 14px;
-  box-shadow: 0 6px 20px rgb(8 12 20 / 30%);
+  box-shadow: 0 5px 18px #0000006b;
   font: 500 17px/1.25 var(--inkwell-display);
 }
 .inkwell .inkwell-holders__actions > .inkwell-button { flex: none; font-size: 13px; }
 .inkwell-holders__actions > [data-inkwell-tone="danger"] { width: 88px; }
+.inkwell .inkwell-holders__actions > .inkwell-button[data-inkwell-tone="danger"] { background: #482e38; color: #e8a4aa; }
 .inkwell-holders__actions > [data-inkwell-tone="secondary"] { width: 128px; }
 .inkwell-holders__actions > [data-inkwell-tone="primary"] { width: 144px; }
-.inkwell-holders__selected { display: inline-flex; align-items: center; gap: 10px; margin-inline-end: auto; white-space: nowrap; }
+.inkwell-holders__selected { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: auto; white-space: nowrap; }
 .inkwell-holders__selected .inkwell-button[data-inkwell-tone="text"] { min-width: 24px; min-height: 32px; color: var(--inkwell-muted); }
-.inkwell-holders__selected svg { width: 12px; height: 12px; }
+.inkwell-holders__selected svg { width: 10px; height: 10px; }
 .inkwell-holders__spacer { height: calc(var(--holder-actions-max-height) + var(--holder-actions-bottom)); }
 
 @media (min-width: 48rem) {
-  .workshop-shell__legacy:has(> .inkwell-holders) { padding-block-start: 4px; }
+  .workshop-shell__legacy:has(> .inkwell-holders) {
+    padding-block-start: 4px;
+    padding-inline-end: clamp(16px, 2vw, 32px);
+  }
   .inkwell-holders { --holder-actions-bottom: 16px; }
   .inkwell-holders__actions {
-    inset-inline: calc(var(--workshop-sidebar-width) + 16px) 24px;
-    max-width: calc(100% - var(--workshop-sidebar-width) - 40px);
+    inset-inline: calc(var(--workshop-sidebar-width) + 32px) 32px;
+    max-width: calc(100% - var(--workshop-sidebar-width) - 64px);
   }
+}
+
+@media (min-width: 84rem) {
+  .inkwell-holders__select-all { flex: 0 0 168px; }
+  .inkwell-holders__select-all .inkwell-check { width: 100%; padding-inline-start: 53px; }
+  .inkwell-holders__spacer { height: 100px; }
 }
 
 @media (min-width: 48rem) and (min-height: 36rem) {
