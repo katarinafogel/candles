@@ -1,0 +1,130 @@
+/* This route alone replaces the legacy work surface. Other routes keep the original shell rules. */
+.workshop-shell__legacy:has(> .inkwell-holders) {
+  color: var(--inkwell-text);
+  background: transparent;
+}
+.inkwell-holders {
+  --holder-actions-bottom: calc(64px + env(safe-area-inset-bottom));
+  --holder-actions-max-height: min(35dvh, 192px);
+  min-width: 0;
+}
+.inkwell-holders__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.inkwell-holders__header h1 { font: 600 36px/1.1 var(--inkwell-display); }
+.inkwell-holders__header p { margin-top: 4px; color: var(--inkwell-muted); font: 500 17px/1.25 var(--inkwell-display); }
+.inkwell-holders__create { display: flex; flex-wrap: wrap; gap: 12px; }
+.inkwell-holders__create a:first-child { min-width: 176px; }
+.inkwell-holders__create a:last-child { min-width: 152px; }
+.inkwell-holders__filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 17px;
+}
+.inkwell-holders__filters .inkwell-multifilter { flex: 0 1 180px; }
+.inkwell-holders__filters .inkwell-multifilter:first-child { flex-basis: 220px; }
+.inkwell-holders__filters .inkwell-multifilter:nth-child(3) { flex-basis: 200px; }
+.inkwell .inkwell-input.inkwell-holders__search { height: 38px; width: 164px; max-width: 100%; }
+.inkwell .inkwell-button.inkwell-holders__search-button { width: 42px; padding-inline: 0; }
+.inkwell-holders__search-button svg { width: 20px; height: 20px; }
+.inkwell .inkwell-button.inkwell-holders__reset { min-width: 100px; }
+.inkwell-holders__select-all {
+  margin-inline-start: auto;
+  padding-inline: 6px 2px;
+  font: 500 16px/1.15 var(--inkwell-display);
+}
+.inkwell-holders__empty {
+  color: var(--inkwell-muted);
+  padding: 48px 16px;
+  text-align: center;
+  font: 500 23px/1.25 var(--inkwell-display);
+}
+.inkwell-holders__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 20px;
+}
+.inkwell .inkwell-holder-layers { width: auto; position: relative; }
+.inkwell-holder-layers button { display: grid; place-items: center; min-width: 25px; min-height: 26px; cursor: pointer; }
+.inkwell-holder-layers button:focus-visible { outline: 2px solid var(--inkwell-gold); border-radius: 4px; }
+.inkwell-layer-diamond {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--inkwell-gold);
+}
+.inkwell-holder-layers button[aria-pressed="true"] .inkwell-layer-diamond { background: var(--inkwell-gold); }
+.inkwell-holders__comment { color: var(--inkwell-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.inkwell .inkwell-holders .inkwell-button:disabled {
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+.inkwell-holders__actions {
+  position: fixed;
+  z-index: 3;
+  inset-inline: 16px;
+  inset-block-end: var(--holder-actions-bottom);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  width: 696px;
+  max-width: calc(100% - 32px);
+  max-height: var(--holder-actions-max-height);
+  overflow: auto;
+  margin-inline: auto;
+  padding: 14px 16px;
+  background: var(--inkwell-surface);
+  border-radius: var(--inkwell-panel-radius);
+  font: 500 17px/1.25 var(--inkwell-display);
+}
+.inkwell .inkwell-holders__actions > .inkwell-button { flex: none; font-size: 13px; }
+.inkwell-holders__actions > [data-inkwell-tone="danger"] { width: 88px; }
+.inkwell-holders__actions > [data-inkwell-tone="secondary"] { width: 128px; }
+.inkwell-holders__actions > [data-inkwell-tone="primary"] { width: 144px; }
+.inkwell-holders__selected { display: inline-flex; align-items: center; gap: 10px; margin-inline-end: auto; white-space: nowrap; }
+.inkwell-holders__selected .inkwell-button[data-inkwell-tone="text"] { min-width: 24px; min-height: 32px; color: var(--inkwell-muted); }
+.inkwell-holders__selected svg { width: 12px; height: 12px; }
+.inkwell-holders__spacer { height: calc(var(--holder-actions-max-height) + var(--holder-actions-bottom)); }
+
+@media (min-width: 48rem) {
+  .inkwell-holders { --holder-actions-bottom: 28px; }
+  .inkwell-holders__actions {
+    inset-inline: calc(var(--workshop-sidebar-width) + 16px) 24px;
+    max-width: calc(100% - var(--workshop-sidebar-width) - 40px);
+  }
+}
+
+@media (min-width: 48rem) and (min-height: 36rem) {
+  .workshop-shell:has(.workshop-shell__legacy > .inkwell-holders) {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: var(--workshop-header-height) minmax(0, 1fr);
+  }
+  .workshop-shell__main:has(.workshop-shell__legacy > .inkwell-holders) { min-height: 0; }
+  .workshop-shell__legacy:has(> .inkwell-holders) { height: 100%; min-height: 0; padding-bottom: 12px; }
+  .inkwell-holders { display: flex; flex-direction: column; height: 100%; }
+  .inkwell-holders > :not(.workshop-card-list) { flex-shrink: 0; }
+  /* Keep the desktop scrollbar near the viewport edge, not between the cards and filters. */
+  .workshop-shell .inkwell-holders .workshop-card-list { margin-inline-end: -24px; padding-inline-end: 24px; }
+}
+@media (min-width: 48rem) and (max-height: 35.999rem) {
+  .workshop-shell .inkwell-holders .workshop-card-list { overflow: visible; }
+}
+@media (max-width: 47.999rem) {
+  .inkwell-holders__header h1 { font-size: 32px; }
+  .inkwell-holders__create { gap: 8px; }
+  .inkwell-holders__create a:first-child, .inkwell-holders__create a:last-child { min-width: 0; }
+  .inkwell-holders__filters .inkwell-multifilter,
+  .inkwell-holders__filters .inkwell-multifilter:first-child,
+  .inkwell-holders__filters .inkwell-multifilter:nth-child(3) { flex: 1 1 135px; }
+  .inkwell-holders__filters .inkwell-multifilter:nth-child(2) .inkwell-multifilter__options { inset-inline: auto 0; }
+}
