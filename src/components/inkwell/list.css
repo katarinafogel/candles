@@ -37,23 +37,37 @@
 .inkwell-multifilter { position: relative; min-width: 0; }
 .inkwell .inkwell-filter-trigger {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   width: 100%;
   min-height: 38px;
-  padding: 4px 12px;
+  padding-inline: 12px 8px;
   border: 1px solid var(--inkwell-control-border, var(--inkwell-muted));
   border-radius: var(--inkwell-control-radius);
   color: var(--inkwell-text);
   background: var(--inkwell-page);
   font: var(--inkwell-control-font);
+}
+.inkwell-filter-trigger > input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.inkwell-filter-trigger > input::placeholder { color: var(--inkwell-text); opacity: 1; }
+.inkwell-filter-trigger[data-open] > input::placeholder { color: var(--inkwell-muted); }
+.inkwell-filter-trigger > button {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
   cursor: pointer;
 }
-.inkwell-filter-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inkwell-filter-trigger > svg { flex: none; width: 20px; height: 20px; }
-.inkwell-filter-trigger:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
-.inkwell-filter-trigger[aria-expanded="true"] { border-color: var(--inkwell-gold); }
+.inkwell-filter-trigger > button > svg { width: 20px; height: 20px; }
+.inkwell-filter-trigger:focus-within,
+.inkwell-filter-trigger[data-open] { border-color: var(--inkwell-gold); }
+.inkwell-filter-trigger > button:focus-visible { outline: 2px solid var(--inkwell-gold); }
 .inkwell-multifilter__options {
   position: absolute;
   z-index: 2;

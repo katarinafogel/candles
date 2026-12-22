@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { InkwellTicket, InkwellProgress } from '../ListCard'
-import { InkwellCheck, InkwellMultiFilter } from '../ListFilters'
+import { filterInkwellOptions, InkwellCheck, InkwellMultiFilter } from '../ListFilters'
 import { holderDays, holderDryingTime, holderLayerLabel, holderSwatch } from '../holderDisplay'
 
 describe('Inkwell list controls', () => {
@@ -14,8 +14,21 @@ describe('Inkwell list controls', () => {
     expect(html).toContain('aria-checked="mixed"')
     expect(html).toContain('aria-label="Выбрать все"')
     expect(html).toContain('aria-expanded="false"')
-    expect(html).toContain('Выбрано: 2')
+    expect(html).toContain('type="text"')
+    expect(html).toContain('placeholder="Выбрано: 2"')
     expect(html).not.toContain('Сохнет')
+  })
+
+  it('matches dropdown labels and batch IDs as the user types', () => {
+    const options = [
+      { id: '1', label: 'Жёлтая ваза' },
+      { id: '2', label: 'G-0005 · 11.12.2026' },
+      { id: '3', label: 'Кит' },
+    ]
+    expect(filterInkwellOptions(options, '  ЖЕЛТ ')).toEqual([options[0]])
+    expect(filterInkwellOptions(options, 'g-000')).toEqual([options[1]])
+    expect(filterInkwellOptions(options, 'сова')).toEqual([])
+    expect(filterInkwellOptions(options, ' ')).toEqual(options)
   })
 
   it('separates the selection and action slots from the card link and exposes progress', () => {

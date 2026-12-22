@@ -29,7 +29,6 @@
 }
 .inkwell-holders__filters .inkwell-multifilter { flex: 0 1 132px; }
 .inkwell-holders__filters .inkwell-multifilter:first-child { flex-basis: 148px; }
-.inkwell-holders__filters .inkwell-filter-trigger { gap: 4px; padding-inline-end: 8px; }
 .inkwell-holders__search {
   position: relative;
   flex: none;
