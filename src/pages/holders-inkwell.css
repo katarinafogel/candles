@@ -136,6 +136,9 @@
     display: grid;
     grid-template-columns: minmax(0, 148px) repeat(2, minmax(0, 132px)) auto 96px;
   }
+  .inkwell-holders__filters .inkwell-multifilter:not(:first-child) .inkwell-multifilter__options {
+    inset-inline: auto 0;
+  }
   .workshop-shell__legacy:has(> .inkwell-holders) {
     padding-block-start: 4px;
     padding-inline-end: clamp(16px, 2vw, 32px);
@@ -191,4 +194,9 @@
   .inkwell-holders__filters .inkwell-multifilter { flex: 1 1 135px; }
   .inkwell-holders__filters .inkwell-multifilter:first-child { flex-basis: 135px; }
   .inkwell-holders__filters .inkwell-multifilter:nth-child(2) .inkwell-multifilter__options { inset-inline: auto 0; }
+}
+
+/* The third filter joins the first row once three 135px filters and their gaps fit. */
+@media (min-width: calc(3 * 135px + 2 * 8px + 32px)) and (max-width: 47.999rem) {
+  .inkwell-holders__filters .inkwell-multifilter:nth-child(3) .inkwell-multifilter__options { inset-inline: auto 0; }
 }

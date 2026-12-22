@@ -74,13 +74,16 @@
 .inkwell-filter-trigger[data-open] { border-color: var(--inkwell-gold); }
 .inkwell-filter-trigger > button:focus-visible { outline: 2px solid var(--inkwell-gold); }
 .inkwell-multifilter__options {
+  --inkwell-filter-menu-max-width: min(20rem, calc(100vw - 32px));
   position: absolute;
   z-index: 2;
   inset: calc(100% + 6px) auto auto 0;
-  inline-size: max(100%, 152px);
-  max-inline-size: calc(100vw - 32px);
+  inline-size: max-content;
+  min-inline-size: min(max(100%, 15rem), var(--inkwell-filter-menu-max-width));
+  max-inline-size: var(--inkwell-filter-menu-max-width);
   max-block-size: min(16rem, 42dvh);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   display: grid;
   padding: 5px;
