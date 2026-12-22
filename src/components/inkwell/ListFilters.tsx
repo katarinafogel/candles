@@ -68,6 +68,26 @@ export function InkwellMultiFilter({ label, placeholder, options, values, onTogg
     return () => document.removeEventListener('pointerdown', onOutside)
   }, [open])
 
+  useEffect(() => {
+    const anchor = root.current
+    const menu = popup.current
+    if (!open || !anchor || !menu) return
+
+    const fitMenu = () => {
+      const available = document.documentElement.clientWidth - anchor.getBoundingClientRect().left - 16
+      menu.style.setProperty('--inkwell-filter-menu-available-width', `${Math.max(0, available)}px`)
+    }
+    fitMenu()
+    const observer = new ResizeObserver(fitMenu)
+    observer.observe(anchor)
+    if (anchor.parentElement) observer.observe(anchor.parentElement)
+    window.addEventListener('resize', fitMenu)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fitMenu)
+    }
+  }, [open])
+
   return (
     <div className="inkwell-multifilter" ref={root}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}
