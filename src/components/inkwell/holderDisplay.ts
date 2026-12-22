@@ -2,11 +2,6 @@ import type { HolderStage } from '@workshop-core/types'
 
 const plurals = new Intl.PluralRules('ru')
 
-export function holderCount(count: number) {
-  const form = plurals.select(count)
-  return `${count} ${form === 'one' ? 'изделие' : form === 'few' ? 'изделия' : 'изделий'}`
-}
-
 const dateIndex = (value: string | Date) => {
   const date = typeof value === 'string' ? new Date(value.length === 10 ? value + 'T00:00:00' : value) : value
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuSearch, LuX } from 'react-icons/lu'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
@@ -14,7 +14,7 @@ import { byId, sortMixes, sortMolds } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
 import { actions, coatingOf, dryingProgress, varnishTarget } from '@workshop-core/store/dataSlice'
 import { useFollowStage } from '@workshop-core/lib/followStage'
-import { holderCount, holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
+import { holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
 import './holders-inkwell.css'
 
 export default function Holders() {
@@ -24,6 +24,11 @@ export default function Holders() {
   const [sp, setSp] = useSearchParams()
   const [sel, setSel] = useState<string[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const searchToggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus()
+  }, [searchOpen])
   const { matches, list, stages, molds, mixes, query, follow, canSelectAll } = holderFilters(byId(d.holders), sp)
   const selected = list.filter((h) => sel.includes(h.id))
   const clear = () => setSel([])
@@ -48,12 +53,45 @@ export default function Holders() {
   }
 
   return (
-    <section className="inkwell-holders" aria-labelledby="holders-title">
-      <header className="inkwell-holders__header">
-        <div>
-          <h1 id="holders-title">Подсвечники</h1>
-          <p>Найдено {holderCount(list.length)}</p>
+    <section className="inkwell-holders" aria-label="Подсвечники">
+      <header className="inkwell-holders__toolbar">
+        <div className="inkwell-holders__filters" role="group" aria-label="Фильтры подсвечников">
+          <InkwellMultiFilter label="Статусы" placeholder="Все статусы" values={stages}
+            onToggle={(v) => toggle('stage', stages, v)} onClear={() => setFilter('stage', [])}
+            options={holderStageOrder.map((id) => ({ id, label: holderStageLabel[id] }))} />
+          <InkwellMultiFilter label="Замесы" placeholder="Все замесы" values={mixes}
+            onToggle={(v) => toggle('mix', mixes, v)} onClear={() => setFilter('mix', [])}
+            options={sortMixes(byId(d.mixes), 'new').map((m) => ({ id: m.id, label: `${m.id} · ${fmtDate(m.date)}` }))} />
+          <InkwellMultiFilter label="Формы" placeholder="Все формы" values={molds}
+            onToggle={(v) => toggle('mold', molds, v)} onClear={() => setFilter('mold', [])}
+            options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
+          <div className="inkwell-holders__search" data-open={searchOpen || undefined}>
+            <InkwellButton ref={searchToggle} tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
+              aria-label={query ? `Поиск по ID: ${query}` : 'Поиск по ID'}
+              aria-hidden={searchOpen || undefined} tabIndex={searchOpen ? -1 : 0}
+              data-active={query ? true : undefined}
+              onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
+            <InkwellInput ref={searchInput} className="inkwell-holders__search-input" type="search" aria-label="Поиск по ID"
+              aria-hidden={!searchOpen || undefined} tabIndex={searchOpen ? 0 : -1}
+              placeholder="Поиск по ID" value={query} onChange={(e) => setFilter('q', [e.currentTarget.value])}
+              onBlur={() => setSearchOpen(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setSearchOpen(false)
+                  requestAnimationFrame(() => searchToggle.current?.focus())
+                }
+              }} />
+          </div>
+          <InkwellButton tone="outline" className="inkwell-button--compact inkwell-holders__reset"
+            onMouseDown={(e) => { if (searchOpen && e.button === 0) e.preventDefault() }}
+            onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
         </div>
+        {canSelectAll && <div className="inkwell-holders__select-all">
+          <InkwellCheck showLabel label="Выбрать все" checked={selected.length === list.length}
+            mixed={selected.length > 0 && selected.length < list.length}
+            onChange={(v) => setSel(v ? list.map((h) => h.id) : [])} />
+        </div>}
         <div className="inkwell-holders__create">
           <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
             <RouterLink to="/holders/new">Добавить готовый</RouterLink>
@@ -63,38 +101,6 @@ export default function Holders() {
           </InkwellButton>
         </div>
       </header>
-      <div className="inkwell-holders__filters" role="group" aria-label="Фильтры подсвечников">
-        <InkwellMultiFilter label="Статусы" placeholder="Все статусы" values={stages}
-          onToggle={(v) => toggle('stage', stages, v)} onClear={() => setFilter('stage', [])}
-          options={holderStageOrder.map((id) => ({ id, label: holderStageLabel[id] }))} />
-        <InkwellMultiFilter label="Замесы" placeholder="Все замесы" values={mixes}
-          onToggle={(v) => toggle('mix', mixes, v)} onClear={() => setFilter('mix', [])}
-          options={sortMixes(byId(d.mixes), 'new').map((m) => ({ id: m.id, label: `${m.id} · ${fmtDate(m.date)}` }))} />
-        <InkwellMultiFilter label="Формы" placeholder="Все формы" values={molds}
-          onToggle={(v) => toggle('mold', molds, v)} onClear={() => setFilter('mold', [])}
-          options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
-        {searchOpen || query ? (
-          <InkwellInput className="inkwell-holders__search" type="search" autoFocus={searchOpen} aria-label="Поиск по ID"
-            placeholder="Поиск по ID" value={query} onChange={(e) => setFilter('q', [e.currentTarget.value])}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && !query) {
-                e.preventDefault()
-                setSearchOpen(false)
-                requestAnimationFrame(() => document.getElementById('holders-search-toggle')?.focus())
-              }
-            }} />
-        ) : (
-          <InkwellButton id="holders-search-toggle" tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
-            aria-label="Поиск по ID" onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
-        )}
-        <InkwellButton tone="outline" className="inkwell-button--compact inkwell-holders__reset"
-          onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
-        {canSelectAll && <div className="inkwell-holders__select-all">
-          <InkwellCheck showLabel label="Выбрать все" checked={selected.length === list.length}
-            mixed={selected.length > 0 && selected.length < list.length}
-            onChange={(v) => setSel(v ? list.map((h) => h.id) : [])} />
-        </div>}
-      </div>
       <WorkshopCardList label="Список подсвечников" resetKey={listKey}>
         {!list.length && <p className="inkwell-holders__empty">
           {stages.length || molds.length || mixes.length || query ? 'Ничего не найдено' : 'Здесь пока пусто.'}

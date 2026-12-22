@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { InkwellTicket, InkwellProgress } from '../ListCard'
-import { InkwellCheck, InkwellMultiFilter } from '../ListFilters'
-import { holderCount, holderDays, holderDryingTime, holderLayerLabel, holderSwatch } from '../holderDisplay'
+import { filterInkwellOptions, InkwellCheck, InkwellMultiFilter } from '../ListFilters'
+import { holderDays, holderDryingTime, holderLayerLabel, holderSwatch } from '../holderDisplay'
 
 describe('Inkwell list controls', () => {
   it('renders an accessible partial selection and keeps popup options out of the closed DOM', () => {
@@ -14,8 +14,21 @@ describe('Inkwell list controls', () => {
     expect(html).toContain('aria-checked="mixed"')
     expect(html).toContain('aria-label="Выбрать все"')
     expect(html).toContain('aria-expanded="false"')
-    expect(html).toContain('Выбрано: 2')
+    expect(html).toContain('type="text"')
+    expect(html).toContain('placeholder="Выбрано: 2"')
     expect(html).not.toContain('Сохнет')
+  })
+
+  it('matches dropdown labels and batch IDs as the user types', () => {
+    const options = [
+      { id: '1', label: 'Жёлтая ваза' },
+      { id: '2', label: 'G-0005 · 11.12.2026' },
+      { id: '3', label: 'Кит' },
+    ]
+    expect(filterInkwellOptions(options, '  ЖЕЛТ ')).toEqual([options[0]])
+    expect(filterInkwellOptions(options, 'g-000')).toEqual([options[1]])
+    expect(filterInkwellOptions(options, 'сова')).toEqual([])
+    expect(filterInkwellOptions(options, ' ')).toEqual(options)
   })
 
   it('separates the selection and action slots from the card link and exposes progress', () => {
@@ -31,7 +44,7 @@ describe('Inkwell list controls', () => {
     expect(html).toContain('Индиго')
   })
 
-  it('does not draw a ticket perforation for a card without actions', () => {
+  it('omits the action area for a terminal card', () => {
     const html = renderToStaticMarkup(<InkwellTicket title="Кит" meta="P-0042" badge="Использован" />)
     expect(html).not.toContain('inkwell-ticket__actions')
   })
@@ -55,10 +68,7 @@ describe('holder list labels', () => {
       .toEqual({ caption: '12/24 ч', detail: 'До готовности: 12 ч' })
   })
 
-  it('inflects the count and bounds drying labels before and after the deadline', () => {
-    expect([0, 1, 2, 11, 24].map(holderCount)).toEqual([
-      '0 изделий', '1 изделие', '2 изделия', '11 изделий', '24 изделия',
-    ])
+  it('bounds drying labels before and after the deadline', () => {
     const start = '2026-12-10'
     const end = new Date(2026, 11, 15).toISOString()
     expect(holderDays(start, end, new Date(2026, 11, 9))).toEqual({ elapsed: 0, total: 5, remaining: 5 })
