@@ -52,6 +52,11 @@
   flex: 1;
   min-width: 0;
   align-self: stretch;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  color-scheme: dark;
+  font: inherit;
   outline: none;
   text-overflow: ellipsis;
 }
