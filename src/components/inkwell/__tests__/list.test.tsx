@@ -31,7 +31,7 @@ describe('Inkwell list controls', () => {
     expect(html).toContain('Индиго')
   })
 
-  it('does not draw a ticket perforation for a card without actions', () => {
+  it('omits the action area for a terminal card', () => {
     const html = renderToStaticMarkup(<InkwellTicket title="Кит" meta="P-0042" badge="Использован" />)
     expect(html).not.toContain('inkwell-ticket__actions')
   })

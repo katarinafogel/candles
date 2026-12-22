@@ -53,8 +53,8 @@
 }
 .inkwell-holders__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 266px), 1fr));
+  gap: 12px 14px;
 }
 .inkwell .inkwell-holder-layers { width: auto; position: relative; }
 .inkwell-holder-layers button { display: grid; place-items: center; min-width: 25px; min-height: 26px; cursor: pointer; }
