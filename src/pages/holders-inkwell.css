@@ -28,8 +28,10 @@
 }
 .inkwell-holders__filters .inkwell-multifilter { flex: 0 1 132px; }
 .inkwell-holders__filters .inkwell-multifilter:first-child { flex-basis: 148px; }
-.inkwell .inkwell-input.inkwell-holders__search { height: 38px; width: 164px; max-width: 100%; }
+.inkwell-holders__filters .inkwell-filter-trigger { gap: 4px; padding-inline-end: 8px; }
+.inkwell .inkwell-input.inkwell-holders__search { height: 38px; width: 136px; max-width: 100%; }
 .inkwell .inkwell-button.inkwell-holders__search-button { width: 42px; padding-inline: 0; }
+.inkwell .inkwell-button.inkwell-holders__search-button[data-active] { color: var(--inkwell-gold); }
 .inkwell-holders__search-button svg { width: 22px; height: 22px; }
 .inkwell .inkwell-button.inkwell-holders__reset { min-width: 96px; }
 .inkwell-holders__select-all {
@@ -104,6 +106,14 @@
 .inkwell-holders__spacer { height: calc(var(--holder-actions-max-height) + var(--holder-actions-bottom)); }
 
 @media (min-width: 48rem) {
+  .inkwell-holders__filters {
+    --holder-search-width: 42px;
+    display: grid;
+    grid-template-columns: minmax(0, 148px) repeat(2, minmax(0, 132px)) var(--holder-search-width) 96px;
+    flex: none;
+    width: min(100%, calc(540px + var(--holder-search-width)));
+  }
+  .inkwell-holders__filters:has(.inkwell-holders__search) { --holder-search-width: 136px; }
   .workshop-shell__legacy:has(> .inkwell-holders) {
     padding-block-start: 4px;
     padding-inline-end: clamp(16px, 2vw, 32px);
@@ -118,6 +128,8 @@
 @media (min-width: 84rem) {
   .inkwell-holders__select-all { flex: 0 0 168px; }
   .inkwell-holders__select-all .inkwell-check { width: 100%; padding-inline-start: 53px; }
+  .inkwell-holders__toolbar:has(.inkwell-holders__search) .inkwell-holders__select-all { flex-basis: auto; }
+  .inkwell-holders__toolbar:has(.inkwell-holders__search) .inkwell-holders__select-all .inkwell-check { padding-inline-start: 0; }
   .inkwell-holders__spacer { height: 100px; }
 }
 

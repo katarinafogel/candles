@@ -60,11 +60,12 @@ export default function Holders() {
           <InkwellMultiFilter label="Формы" placeholder="Все формы" values={molds}
             onToggle={(v) => toggle('mold', molds, v)} onClear={() => setFilter('mold', [])}
             options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
-          {searchOpen || query ? (
-            <InkwellInput className="inkwell-holders__search" type="search" autoFocus={searchOpen} aria-label="Поиск по ID"
+          {searchOpen ? (
+            <InkwellInput className="inkwell-holders__search" type="search" autoFocus aria-label="Поиск по ID"
               placeholder="Поиск по ID" value={query} onChange={(e) => setFilter('q', [e.currentTarget.value])}
+              onBlur={() => setSearchOpen(false)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape' && !query) {
+                if (e.key === 'Escape') {
                   e.preventDefault()
                   setSearchOpen(false)
                   requestAnimationFrame(() => document.getElementById('holders-search-toggle')?.focus())
@@ -72,9 +73,12 @@ export default function Holders() {
               }} />
           ) : (
             <InkwellButton id="holders-search-toggle" tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
-              aria-label="Поиск по ID" onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
+              aria-label={query ? `Поиск по ID: ${query}` : 'Поиск по ID'}
+              data-active={query ? true : undefined}
+              onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
           )}
           <InkwellButton tone="outline" className="inkwell-button--compact inkwell-holders__reset"
+            onMouseDown={(e) => { if (searchOpen && e.button === 0) e.preventDefault() }}
             onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
         </div>
         {canSelectAll && <div className="inkwell-holders__select-all">
