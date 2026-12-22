@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuSearch, LuX } from 'react-icons/lu'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
@@ -24,6 +24,11 @@ export default function Holders() {
   const [sp, setSp] = useSearchParams()
   const [sel, setSel] = useState<string[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const searchToggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus()
+  }, [searchOpen])
   const { matches, list, stages, molds, mixes, query, follow, canSelectAll } = holderFilters(byId(d.holders), sp)
   const selected = list.filter((h) => sel.includes(h.id))
   const clear = () => setSel([])
@@ -60,23 +65,24 @@ export default function Holders() {
           <InkwellMultiFilter label="Формы" placeholder="Все формы" values={molds}
             onToggle={(v) => toggle('mold', molds, v)} onClear={() => setFilter('mold', [])}
             options={sortMolds(d, Object.values(d.molds).filter((m) => isPlaster(m.purpose))).map((m) => ({ id: m.id, label: m.name }))} />
-          {searchOpen ? (
-            <InkwellInput className="inkwell-holders__search" type="search" autoFocus aria-label="Поиск по ID"
+          <div className="inkwell-holders__search" data-open={searchOpen || undefined}>
+            <InkwellButton ref={searchToggle} tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
+              aria-label={query ? `Поиск по ID: ${query}` : 'Поиск по ID'}
+              aria-hidden={searchOpen || undefined} tabIndex={searchOpen ? -1 : 0}
+              data-active={query ? true : undefined}
+              onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
+            <InkwellInput ref={searchInput} className="inkwell-holders__search-input" type="search" aria-label="Поиск по ID"
+              aria-hidden={!searchOpen || undefined} tabIndex={searchOpen ? 0 : -1}
               placeholder="Поиск по ID" value={query} onChange={(e) => setFilter('q', [e.currentTarget.value])}
               onBlur={() => setSearchOpen(false)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.preventDefault()
                   setSearchOpen(false)
-                  requestAnimationFrame(() => document.getElementById('holders-search-toggle')?.focus())
+                  requestAnimationFrame(() => searchToggle.current?.focus())
                 }
               }} />
-          ) : (
-            <InkwellButton id="holders-search-toggle" tone="outline" className="inkwell-button--compact inkwell-holders__search-button"
-              aria-label={query ? `Поиск по ID: ${query}` : 'Поиск по ID'}
-              data-active={query ? true : undefined}
-              onClick={() => setSearchOpen(true)}><LuSearch aria-hidden="true" /></InkwellButton>
-          )}
+          </div>
           <InkwellButton tone="outline" className="inkwell-button--compact inkwell-holders__reset"
             onMouseDown={(e) => { if (searchOpen && e.button === 0) e.preventDefault() }}
             onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
