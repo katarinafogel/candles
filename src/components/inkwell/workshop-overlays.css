@@ -80,20 +80,18 @@ html[data-workshop] .app-overlay__confirm-actions [data-confirm-tone="accept"] {
 html[data-workshop] .app-overlay__confirm-actions [data-confirm-tone]:enabled:hover { filter: brightness(1.12); }
 
 html[data-workshop] .app-toast {
-  --inkwell-toast-accent: var(--inkwell-gold);
   border-radius: var(--inkwell-panel-radius);
+  padding: 10px 34px 10px 14px;
 }
-html[data-workshop] .app-toast[data-toast-tone="warning"] { --inkwell-toast-accent: var(--inkwell-warning); }
-html[data-workshop] .app-toast[data-toast-tone="error"] { --inkwell-toast-accent: var(--inkwell-error); }
+html[data-workshop] .app-toast .app-toast__status { display: none; }
 html[data-workshop] .app-toast [data-part="title"] {
   color: var(--inkwell-text);
-  font: 600 20px/24px var(--inkwell-display);
+  font: 400 14px/20px var(--inkwell-control);
 }
 html[data-workshop] .app-toast [data-part="description"] {
   color: var(--inkwell-muted);
   font: 400 13px/18px var(--inkwell-control);
 }
-html[data-workshop] .app-toast :is([data-part="indicator"], [role="status"]) { color: var(--inkwell-toast-accent); }
 html[data-workshop] .app-toast [data-part="close-trigger"] { color: var(--inkwell-muted); }
 html[data-workshop] .app-toast [data-part="close-trigger"]:hover { color: var(--inkwell-text); background: var(--inkwell-neutral); }
 html[data-workshop] .app-toast [data-part="action-trigger"] {

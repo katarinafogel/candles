@@ -48,9 +48,9 @@ export function Toaster() {
             css={{ '--toast-trigger-bg': 'transparent' }}
           >
             {t.type === 'loading' ? (
-              <Spinner size="sm" color="ember.300" />
+              <Spinner className="app-toast__status" size="sm" color="ember.300" />
             ) : (
-              <Box color={t.type === 'error' ? 'red.400' : t.type === 'warning' ? 'orange.300' : 'ember.300'} display="flex">
+              <Box className="app-toast__status" color={t.type === 'error' ? 'red.400' : t.type === 'warning' ? 'orange.300' : 'ember.300'} display="flex">
                 <Toast.Indicator />
               </Box>
             )}
