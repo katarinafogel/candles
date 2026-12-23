@@ -1,3 +1,4 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Box, Button, Flex, HStack, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { LuCheckCheck, LuClipboardPaste, LuRefreshCw } from 'react-icons/lu'
@@ -83,10 +84,10 @@ export default function Reviews() {
         <Button size="sm" onClick={pull} loading={pulling}>
           <LuRefreshCw /> Обновить
         </Button>
-        <Button size="sm" variant="outline" onClick={() => setPaste(true)}>
-          <LuClipboardPaste /> Вставить ответ
-        </Button>
       </PageHeader>
+      <WorkshopCreateMenu label="Добавить отзыв" actions={[
+        { id: 'paste', icon: <LuClipboardPaste aria-hidden="true" />, label: 'Вставить ответ', onSelect: () => setPaste(true) },
+      ]} />
       <Flex gap="2" mb="4" wrap="wrap" align="center">
         {(
           [

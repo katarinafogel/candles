@@ -1,6 +1,7 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Box, Button, CloseButton, Flex, Input, InputGroup, SimpleGrid, Text } from '@chakra-ui/react'
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
-import { LuArrowDown, LuArrowUp, LuFlaskConical, LuSearch } from 'react-icons/lu'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { LuArrowDown, LuArrowUp, LuSearch } from 'react-icons/lu'
 import { ArcanaCard } from '../components/ArcanaCard'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
 import { Empty, PageHeader } from '@shared/components/ui'
@@ -32,13 +33,8 @@ export default function Mixes() {
 
   return (
     <>
-      <PageHeader title="Замесы">
-        <Button asChild size="sm">
-          <RouterLink to="/mixes/new">
-            <LuFlaskConical /> Создать подсвечники
-          </RouterLink>
-        </Button>
-      </PageHeader>
+      <PageHeader title="Замесы" />
+      <WorkshopCreateMenu label="Добавить замес" actions={[{ id: 'mix', icon: 'batch', label: 'Новый замес', to: '/mixes/new' }]} />
 
       <Flex gap="2" mb="4" align="center">
         <InputGroup flex="1" maxW="sm" startElement={<LuSearch />} endElement={q && <CloseButton size="xs" onClick={() => setParam('q', '')} aria-label="Очистить" />}>

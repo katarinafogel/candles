@@ -17,9 +17,6 @@
   gap: 10px;
   margin-bottom: 16px;
 }
-.inkwell-holders__create { display: flex; flex-wrap: wrap; gap: 12px; margin-inline-start: auto; }
-.inkwell-holders__create a:first-child { min-width: 176px; }
-.inkwell-holders__create a:last-child { min-width: 152px; }
 .inkwell-holders__filters {
   display: flex;
   align-items: center;
@@ -125,7 +122,6 @@
     grid-template-columns: minmax(0, max-content) auto;
     justify-content: space-between;
   }
-  .inkwell-holders__create { grid-column: 1 / -1; }
   .inkwell-holders__filters {
     display: grid;
     grid-template-columns: minmax(0, 148px) repeat(2, minmax(0, 132px)) auto 96px;
@@ -143,7 +139,6 @@
 
 @container (min-width: 72rem) {
   .inkwell-holders__toolbar { grid-template-columns: minmax(0, max-content) auto minmax(max-content, 1fr); }
-  .inkwell-holders__create { grid-column: 3; }
 }
 
 @media (min-width: 84rem) {
@@ -180,8 +175,6 @@
 }
 @media (max-width: 47.999rem) {
   .inkwell-holders__filters { flex-basis: 100%; }
-  .inkwell-holders__create { gap: 8px; }
-  .inkwell-holders__create a:first-child, .inkwell-holders__create a:last-child { min-width: 0; }
   .inkwell-holders__filters .inkwell-multifilter { flex: 1 1 135px; }
   .inkwell-holders__filters .inkwell-multifilter:first-child { flex-basis: 135px; }
 }

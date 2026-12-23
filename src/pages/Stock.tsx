@@ -1,6 +1,7 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Badge, Box, Button, Flex, HStack, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
-import { LuPlus, LuShoppingCart, LuTriangleAlert } from 'react-icons/lu'
+import { LuPackage, LuShoppingCart, LuTriangleAlert } from 'react-icons/lu'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, Chips, DateInput, Empty, Field, Modal, notify, NumInput, PageHeader, Section, Select, TextArea, TextInput } from '@shared/components/ui'
 import { fmt, stockOf } from '@workshop-core/lib/calc'
@@ -238,11 +239,8 @@ export default function Stock() {
 
   return (
     <>
-      <PageHeader title="Склад">
-        <Button size="sm" onClick={() => setAdd(true)}>
-          <LuPlus /> Материал
-        </Button>
-      </PageHeader>
+      <PageHeader title="Склад" />
+      <WorkshopCreateMenu label="Добавить материал" actions={[{ id: 'material', icon: <LuPackage aria-hidden="true" />, label: 'Новый материал', onSelect: () => setAdd(true) }]} />
       <Flex gap="2" mb="4" wrap="wrap">
         <Input flex="1" minW="220px" placeholder="Поиск: название, нота, сезон" value={q} onChange={(e) => setQ(e.target.value)} />
         <Button variant={onlyLow ? 'solid' : 'outline'} onClick={() => setOnlyLow(!onlyLow)} flexShrink={0}>

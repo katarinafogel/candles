@@ -1,7 +1,9 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
-import { useState } from 'react'
-import { LuDroplets, LuPlus, LuPrinter, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
+import { useRef, useState } from 'react'
+import { LuDroplets, LuFlame, LuPrinter, LuTrash2, LuTriangleAlert } from 'react-icons/lu'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { InkwellButton } from '../components/inkwell/Controls'
 import { DefectDialog } from '../components/StepDialogs'
 import { ArcanaCard } from '../components/ArcanaCard'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
@@ -89,7 +91,8 @@ export default function Candles() {
   const [f, setF] = useState({ fragrance: '', wax: '', person: '', scheme: '', moldTemp: '', minRating: '' })
   const [sort, setSort] = useState<Sort>('id')
   const [sel, setSel] = useState<string[]>([])
-  const [dialog, setDialog] = useState<'defect' | 'molded' | null>(null)
+  const [dialog, setDialog] = useState<'defect' | 'create' | 'molded' | null>(null)
+  const bulkActions = useRef<HTMLDivElement>(null)
 
   const all = byId(d.candles)
   const passes = (c: Candle) => {
@@ -140,21 +143,7 @@ export default function Candles() {
 
   return (
     <>
-      <PageHeader title="Свечи">
-        <Button asChild size="sm" variant="outline">
-          <RouterLink to="/candles/new">
-            <LuPlus /> Добавить готовые
-          </RouterLink>
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => setDialog('molded')}>
-          <LuPlus /> Формовая
-        </Button>
-        <Button asChild size="sm">
-          <RouterLink to="/pours/new">
-            <LuDroplets /> Залить свечи
-          </RouterLink>
-        </Button>
-      </PageHeader>
+      <PageHeader title="Свечи" />
 
       {/* Still scrolls sideways on a narrow screen, just without a visible bar. */}
       <Flex gap="2" mb="3" overflowX="auto" pb="1" css={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
@@ -267,8 +256,12 @@ export default function Candles() {
       </WorkshopCardList>
 
 
+      <WorkshopCreateMenu label="Добавить свечу" avoid={selected.length ? bulkActions : undefined} actions={[
+        { id: 'ready', icon: 'ready', label: 'Добавить готовую', to: '/candles/new' },
+        { id: 'create', icon: 'batch', label: 'Создать свечи', onSelect: () => setDialog('create') },
+      ]} />
       {selected.length > 0 && (
-        <Box className="workshop-card-actions" position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
+        <Box ref={bulkActions} className="workshop-card-actions" position="fixed" bottom={{ base: '72px', md: '6' }} left={{ base: '4', md: 'calc(240px + 2rem)' }} right="4" zIndex="docked">
           <Flex gap="2" p="2" bg="bg.panel" borderWidth="1px" borderColor="emerald.700" borderRadius="l3" maxW="720px" mx="auto" wrap="wrap" justify="center">
             <CandleActions items={selected.map(id => d.candles[id])} onFinish={close}
               onGift={() => window.open(appHref('workshop', `/print?ids=${selected.join(',')}`), '_blank')} />
@@ -289,6 +282,18 @@ export default function Candles() {
       )}
 
       {dialog === 'defect' && <DefectDialog kind="candle" ids={selected} onClose={close} />}
+      {dialog === 'create' && (
+        <Modal open onClose={() => setDialog(null)} title="Создать свечи" size="sm">
+          <Stack className="inkwell" gap="3">
+            <InkwellButton tone="primary" asChild>
+              <RouterLink to="/pours/new"><LuDroplets aria-hidden="true" />Залить свечи</RouterLink>
+            </InkwellButton>
+            <InkwellButton tone="secondary" onClick={() => setDialog('molded')}>
+              <LuFlame aria-hidden="true" />Формовая
+            </InkwellButton>
+          </Stack>
+        </Modal>
+      )}
       {dialog === 'molded' && <MoldedCandleDialog onClose={() => setDialog(null)} />}
     </>
   )

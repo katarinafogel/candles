@@ -1,6 +1,7 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Badge, Box, Button, Flex, HStack, IconButton, Input, Stack, Text, Wrap } from '@chakra-ui/react'
 import { useState } from 'react'
-import { LuPencil, LuPlus } from 'react-icons/lu'
+import { LuPencil, LuUsers } from 'react-icons/lu'
 import { nanoid } from '@reduxjs/toolkit'
 import { useParams } from 'react-router-dom'
 import { AppLink } from '../lib/apps'
@@ -105,11 +106,8 @@ export default function People() {
 
   return (
     <>
-      <PageHeader title="Люди" back="/more">
-        <Button size="sm" onClick={() => setEdit({ name: '', contact: '', notes: '' })}>
-          <LuPlus /> Человек
-        </Button>
-      </PageHeader>
+      <PageHeader title="Люди" back="/more" />
+      <WorkshopCreateMenu label="Добавить человека" actions={[{ id: 'person', icon: <LuUsers aria-hidden="true" />, label: 'Новый человек', onSelect: () => setEdit({ name: '', contact: '', notes: '' }) }]} />
       <Flex gap="3" mb="4" align="center" wrap="wrap">
         <Input placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} maxW="sm" />
         <Check checked={silent} onChange={setSilent}>
