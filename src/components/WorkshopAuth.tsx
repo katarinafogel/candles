@@ -1,10 +1,8 @@
-import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { authRedirect, supabase } from '@shared/lib/supabase'
 import { InkwellButton, InkwellField, InkwellInput } from './inkwell/Controls'
-import { WorkshopMark, WorkshopPhases } from './inkwell/WorkshopBrand'
+import { WorkshopAuthLayout } from './WorkshopAuthLayout'
 import { validateLogin, validateRegistration, type RegistrationErrors, type RegistrationField } from './registrationValidation'
-import './WorkshopAuth.css'
 
 export function WorkshopAuth() {
   const [register, setRegister] = useState(false)
@@ -83,67 +81,54 @@ export function WorkshopAuth() {
   })
 
   return (
-    <Box as="main" className="inkwell workshop-auth">
-      <div className="workshop-auth__content">
-        <header className="workshop-auth__brand">
-          <WorkshopMark />
-          <Text className="workshop-auth__name">Мастерская</Text>
-          <WorkshopPhases />
-        </header>
-        <Box as="section" className="workshop-auth__card" data-mode={register ? 'register' : 'login'} aria-labelledby="workshop-auth-title">
-          <Heading id="workshop-auth-title" as="h1" className="workshop-auth__title">
-            {register ? 'Регистрация' : 'Вход'}
-          </Heading>
-          <form key={String(register)} noValidate onBlur={(event) => {
-            const field = event.target instanceof HTMLInputElement ? event.target.name as RegistrationField : undefined
-            if (field) updateField(event.currentTarget, field, true)
-          }} onChange={(event) => {
-            const field = event.target instanceof HTMLInputElement ? event.target.name as RegistrationField : undefined
-            if (field) updateField(event.currentTarget, field)
-          }} onSubmit={(event) => {
-            event.preventDefault()
-            if (!busy) void submit(new FormData(event.currentTarget))
-          }}>
-            <Stack gap="13px">
-              {register && (
-                <Flex gap="12px" className="workshop-auth__names">
-                  <InkwellField {...fieldProps('firstName', 'Имя')}><InkwellInput name="firstName" autoComplete="given-name" required /></InkwellField>
-                  <InkwellField {...fieldProps('lastName', 'Фамилия')}><InkwellInput name="lastName" autoComplete="family-name" /></InkwellField>
-                </Flex>
-              )}
-              <InkwellField {...fieldProps('email', 'Электронная почта')}>
-                <InkwellInput name="email" type="email" autoComplete="username" placeholder="name@example.com"
-                  value={email} onChange={(e) => setEmail(e.target.value)} required />
-              </InkwellField>
-              <InkwellField {...fieldProps('password', 'Пароль')}>
-                <InkwellInput name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}
-                  placeholder="Введите пароль" required />
-              </InkwellField>
-              {register && (
-                <InkwellField {...fieldProps('confirmation', 'Повторите пароль')}>
-                  <InkwellInput name="confirmation" type="password" autoComplete="new-password" placeholder="Повторите пароль" required />
-                </InkwellField>
-              )}
-              <InkwellButton type="submit" tone="primary" className="workshop-auth__action" loading={busy === 'email'} disabled={busy === 'google'}>
-                {register ? 'Зарегистрироваться' : 'Войти'}
-              </InkwellButton>
-            </Stack>
-          </form>
-          <Text className="workshop-auth__or">или</Text>
-          <InkwellButton tone="secondary" className="workshop-auth__action" onClick={google} loading={busy === 'google'} disabled={busy === 'email'}>
-            Продолжить с Google
-          </InkwellButton>
-          {error && <Text role="alert" className="workshop-auth__message workshop-auth__message--error">{error}</Text>}
-          {notice && <Text role="status" className="workshop-auth__message">{notice}</Text>}
-          <Text className="workshop-auth__switch">
-            {register ? 'Уже есть аккаунт? ' : 'Нет аккаунта? '}
-            <InkwellButton tone="text" disabled={!!busy} onClick={() => { setRegister(!register); setError(''); setNotice(''); setFieldErrors({}); setChecked({}) }}>
-              {register ? 'Войти' : 'Зарегистрироваться'}
-            </InkwellButton>
-          </Text>
-        </Box>
-      </div>
-      <footer className="workshop-auth__footer"><a href="/privacy.html">Политика конфиденциальности</a></footer>
-    </Box>
+    <WorkshopAuthLayout mode={register ? 'register' : 'login'} title={register ? 'Регистрация' : 'Вход'}>
+      <form key={String(register)} noValidate onBlur={(event) => {
+        const field = event.target instanceof HTMLInputElement ? event.target.name as RegistrationField : undefined
+        if (field) updateField(event.currentTarget, field, true)
+      }} onChange={(event) => {
+        const field = event.target instanceof HTMLInputElement ? event.target.name as RegistrationField : undefined
+        if (field) updateField(event.currentTarget, field)
+      }} onSubmit={(event) => {
+        event.preventDefault()
+        if (!busy) void submit(new FormData(event.currentTarget))
+      }}>
+        <div className="workshop-auth__fields">
+          {register && (
+            <div className="workshop-auth__names">
+              <InkwellField {...fieldProps('firstName', 'Имя')}><InkwellInput name="firstName" autoComplete="given-name" required /></InkwellField>
+              <InkwellField {...fieldProps('lastName', 'Фамилия')}><InkwellInput name="lastName" autoComplete="family-name" /></InkwellField>
+            </div>
+          )}
+          <InkwellField {...fieldProps('email', 'Электронная почта')}>
+            <InkwellInput name="email" type="email" autoComplete="username" placeholder="name@example.com"
+              value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </InkwellField>
+          <InkwellField {...fieldProps('password', 'Пароль')}>
+            <InkwellInput name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}
+              placeholder="Введите пароль" required />
+          </InkwellField>
+          {register && (
+            <InkwellField {...fieldProps('confirmation', 'Повторите пароль')}>
+              <InkwellInput name="confirmation" type="password" autoComplete="new-password" placeholder="Повторите пароль" required />
+            </InkwellField>
+          )}
+        </div>
+        <InkwellButton type="submit" tone="primary" className="workshop-auth__action" loading={busy === 'email'} disabled={busy === 'google'}>
+          {register ? 'Зарегистрироваться' : 'Войти'}
+        </InkwellButton>
+      </form>
+      <p className="workshop-auth__or">или</p>
+      <InkwellButton tone="secondary" className="workshop-auth__action" onClick={google} loading={busy === 'google'} disabled={busy === 'email'}>
+        Продолжить с Google
+      </InkwellButton>
+      {error && <p role="alert" className="workshop-auth__message workshop-auth__message--error">{error}</p>}
+      {notice && <p role="status" className="workshop-auth__message">{notice}</p>}
+      <p className="workshop-auth__switch">
+        {register ? 'Уже есть аккаунт? ' : 'Нет аккаунта? '}
+        <InkwellButton tone="text" disabled={!!busy} onClick={() => { setRegister(!register); setError(''); setNotice(''); setFieldErrors({}); setChecked({}) }}>
+          {register ? 'Войти' : 'Зарегистрироваться'}
+        </InkwellButton>
+      </p>
+    </WorkshopAuthLayout>
   )
 }
