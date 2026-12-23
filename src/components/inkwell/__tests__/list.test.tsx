@@ -63,6 +63,7 @@ describe('Inkwell list controls', () => {
       badge="Сохнет" footer={<button>Дальше</button>}
       progress={<InkwellProgress label="Сохнет" value={0.4} caption="2/5 дней" detail="До готовности: 3 дн." />} />)
     expect(html).toContain('data-selected="true"')
+    expect(html).toMatch(/class="inkwell-ticket__icon" aria-hidden="true"><svg[^>]*viewBox="0 0 24 24"/)
     expect(html).toContain('<a href="/holders/P-0042">Кит</a>')
     expect(html).toContain('<button>Дальше</button>')
     expect(html).toContain('class="inkwell-ticket__progress"><div class="inkwell-progress"')

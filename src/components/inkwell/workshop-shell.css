@@ -178,6 +178,10 @@
   color: var(--g-fg);
   border-top-left-radius: var(--inkwell-panel-radius);
 }
+.workshop-shell .workshop-card-list {
+  --g-scrollbar: var(--inkwell-chrome);
+  --g-scrollbar-hover: var(--inkwell-chrome);
+}
 .workshop-shell__bottom { display: none; }
 
 @media (min-width: 48rem) and (min-height: 24rem) {

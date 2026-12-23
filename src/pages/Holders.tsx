@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LuSearch, LuX } from 'react-icons/lu'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
-import { InkwellProgress, InkwellTicket } from '../components/inkwell/ListCard'
+import { InkwellTicket } from '../components/inkwell/ListCard'
 import { InkwellCheck, InkwellMultiFilter } from '../components/inkwell/ListFilters'
 import { HolderEmptyState } from '../components/inkwell/HolderEmptyState'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
@@ -106,9 +106,10 @@ export default function Holders() {
             const drying = dryingProgress(h, d.settings, now)
             const time = drying && holderDryingTime(h.stage, drying.start, drying.end, now)
             const coating = coatingOf(h.stage)
-            const badge = coating
-              ? `${holderStageLabel[h.stage]} · ${holderLayerLabel(h.layersDone ?? h[coating]?.layers ?? 0, varnishTarget(d, coating))}`
-              : holderStageLabel[h.stage]
+            const phaseDetail = coating
+              ? holderLayerLabel(h.layersDone ?? h[coating]?.layers ?? 0, varnishTarget(d, coating))
+              : time?.caption
+            const badge = phaseDetail ? `${holderStageLabel[h.stage]} · ${phaseDetail}` : holderStageLabel[h.stage]
             const materialName = (id?: string) => id ? d.materials[id]?.name : undefined
             const finishes = [
               h.primer && coating !== 'primer' && (materialName(h.primer.materialId) || 'Грунтовка'),
@@ -127,13 +128,13 @@ export default function Holders() {
                 meta={`${moldPurposeLabel[h.purpose]} · ${h.id}`} color={color} swatch={holderSwatch(color)} badge={badge}
                 selection={<InkwellCheck label={`Выбрать ${h.id}`} checked={on}
                   onChange={(v) => setSel((prev) => v ? [...prev, h.id] : prev.filter((x) => x !== h.id))} />}
-                footer={!terminal && <HolderControls items={[h]} card appearance="inkwell" />}
-                progress={drying && time &&
-                  <InkwellProgress label={holderStageLabel[h.stage]} value={drying.progress}
-                    caption={time.caption} detail={time.detail} />}>
-                {!terminal && !!finishes.length && <p>{finishes.join(' · ')}</p>}
+                footer={!terminal && <HolderControls items={[h]} card appearance="inkwell" />}>
+                {!terminal && !!finishes.length && <p className="inkwell-holders__stage-info">{finishes.join(' · ')}</p>}
                 {!terminal && h.comment && <p className="inkwell-holders__comment">{h.comment}</p>}
-                {h.stage === 'defect' && h.defect && <p>Причина: {defectReasonLabel[h.defect.reason]}{h.defect.comment && ` · ${h.defect.comment}`}</p>}
+                {h.stage === 'defect' && h.defect && <>
+                  <p className="inkwell-holders__stage-info">Причина: {defectReasonLabel[h.defect.reason]}</p>
+                  {h.defect.comment && <p className="inkwell-holders__comment">{h.defect.comment}</p>}
+                </>}
                 {h.stage === 'used' && h.candleId && <p>Свеча: <RouterLink to={`/candles/${h.candleId}`}>{h.candleId}</RouterLink></p>}
                 {h.useKind === 'gift' && <p>Подарок · {d.people[h.personId ?? '']?.name || h.personId}</p>}
               </InkwellTicket>

@@ -51,6 +51,8 @@
 .inkwell-holders__search-button svg { width: 22px; height: 22px; }
 .inkwell .inkwell-button.inkwell-holders__reset { min-width: 96px; }
 .inkwell-holders__select-all {
+  margin-inline-start: auto;
+  justify-self: end;
   font: 600 16px/1.15 var(--inkwell-display);
 }
 .inkwell-holders__select-all .inkwell-check { gap: 16px; }
@@ -78,7 +80,14 @@
   border: 1.5px solid var(--inkwell-gold);
 }
 .inkwell-holder-layers button[aria-pressed="true"] .inkwell-layer-diamond { background: var(--inkwell-gold); }
-.inkwell-holders__comment { color: var(--inkwell-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.inkwell-holders__stage-info,
+.inkwell-holders__comment {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.inkwell-holders__comment { color: var(--inkwell-muted); }
 .inkwell .inkwell-holders .inkwell-button:disabled {
   cursor: not-allowed;
   pointer-events: auto;
@@ -124,7 +133,7 @@
   }
   .inkwell-holders__filters {
     display: grid;
-    grid-template-columns: minmax(0, 148px) repeat(2, minmax(0, 132px)) auto 96px;
+    grid-template-columns: minmax(0, var(--holder-status-wide, 148px)) repeat(2, minmax(0, var(--holder-filter-wide, 132px))) auto 96px;
   }
   .workshop-shell__legacy:has(> .inkwell-holders) {
     padding-block-start: 4px;
@@ -137,18 +146,14 @@
   }
 }
 
-@container (min-width: 72rem) {
-  .inkwell-holders__toolbar { grid-template-columns: minmax(0, max-content) auto minmax(max-content, 1fr); }
+@container (min-width: 56rem) {
+  .inkwell-holders__filters {
+    --holder-status-wide: 192px;
+    --holder-filter-wide: 172px;
+  }
 }
 
 @media (min-width: 84rem) {
-  .inkwell-holders__select-all .inkwell-check {
-    padding-inline-start: 53px;
-    transition: padding-inline-start var(--holder-search-transition);
-  }
-  .inkwell-holders__toolbar:has(.inkwell-holders__search[data-open]) .inkwell-holders__select-all .inkwell-check {
-    padding-inline-start: 0;
-  }
   .inkwell-holders__spacer { height: 100px; }
 }
 
@@ -184,9 +189,6 @@
   display: grid;
   place-items: center;
   min-height: 230px;
-}
-.inkwell-holders[data-empty-state="no-results"] .inkwell-holders__toolbar {
-  grid-template-columns: minmax(0, max-content) auto;
 }
 .inkwell-holders[data-empty-state="no-results"] .inkwell-holders__search[data-open] { width: 190px; }
 .inkwell-holders[data-empty-state] .inkwell-check:has(:disabled) { cursor: default; }
