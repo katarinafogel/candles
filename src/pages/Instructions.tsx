@@ -1,6 +1,7 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
-import { LuPlus } from 'react-icons/lu'
+import { LuScrollText } from 'react-icons/lu'
 import { DeleteButton, Field, Modal, PageHeader, TextArea, TextInput } from '@shared/components/ui'
 import { useAppDispatch, useData } from '../store'
 import { actions } from '@workshop-core/store/dataSlice'
@@ -16,11 +17,8 @@ export default function Instructions() {
 
   return (
     <>
-      <PageHeader title="Инструкции" back="/more">
-        <Button size="sm" onClick={() => setEdit({ title: '', text: '' })}>
-          <LuPlus /> Шаблон
-        </Button>
-      </PageHeader>
+      <PageHeader title="Инструкции" back="/more" />
+      <WorkshopCreateMenu label="Добавить инструкцию" actions={[{ id: 'instruction', icon: <LuScrollText aria-hidden="true" />, label: 'Новый шаблон', onSelect: () => setEdit({ title: '', text: '' }) }]} />
       <Text fontSize="sm" color="fg.muted" mb="4">
         Текст показывается на странице получателя. Бумажный вкладыш готовится отдельно.
       </Text>

@@ -1,6 +1,7 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Badge, Box, Button, Flex, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
-import { LuPlus } from 'react-icons/lu'
+import { LuSparkles } from 'react-icons/lu'
 import { Chips, DateInput, Empty, Field, Modal, notify, NumInput, PageHeader, Select, TextArea, TextInput } from '@shared/components/ui'
 import { fmt, fmtDate } from '@workshop-core/lib/calc'
 import { nowLocal, toIso } from '@shared/lib/dates'
@@ -114,11 +115,8 @@ export default function Decor() {
   const list = byId(d.decor)
   return (
     <>
-      <PageHeader title="Декор" back="/more">
-        <Button size="sm" onClick={() => setAdd(true)}>
-          <LuPlus /> Партия
-        </Button>
-      </PageHeader>
+      <PageHeader title="Декор" back="/more" />
+      <WorkshopCreateMenu label="Добавить декор" actions={[{ id: 'decor', icon: <LuSparkles aria-hidden="true" />, label: 'Новая партия', onSelect: () => setAdd(true) }]} />
       {!list.length && <Empty>Партий декора пока нет.</Empty>}
       <SimpleGrid columns={{ base: 1, md: 2 }} gap="3">
         {list.map((b) => {

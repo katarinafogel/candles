@@ -1,10 +1,11 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { useEffect, useRef, useState } from 'react'
 import { LuSearch, LuX } from 'react-icons/lu'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
 import { InkwellProgress, InkwellTicket } from '../components/inkwell/ListCard'
 import { InkwellCheck, InkwellMultiFilter } from '../components/inkwell/ListFilters'
-import { HolderEmptyState, HolderQuickAdd } from '../components/inkwell/HolderEmptyState'
+import { HolderEmptyState } from '../components/inkwell/HolderEmptyState'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
 import { HolderControls, useDryingClock } from '../components/HolderControls'
 import { holderFilters } from '../components/holderFilters'
@@ -25,6 +26,7 @@ export default function Holders() {
   const [sp, setSp] = useSearchParams()
   const [sel, setSel] = useState<string[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
+  const bulkActions = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const searchToggle = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -93,14 +95,6 @@ export default function Holders() {
             mixed={selected.length > 0 && selected.length < list.length}
             onChange={(v) => setSel(v ? list.map((h) => h.id) : [])} />
         </div>}
-        {!emptyState && <div className="inkwell-holders__create">
-          <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
-            <RouterLink to="/holders/new">Добавить готовый</RouterLink>
-          </InkwellButton>
-          <InkwellButton tone="primary" className="inkwell-button--compact" asChild>
-            <RouterLink to="/mixes/new">Новый замес</RouterLink>
-          </InkwellButton>
-        </div>}
       </header>}
       <WorkshopCardList label="Список подсвечников" resetKey={listKey}>
         {emptyState ? <HolderEmptyState kind={emptyState} /> : <div className="inkwell-holders__grid">
@@ -148,9 +142,12 @@ export default function Holders() {
         </div>}
         {!!selected.length && <div aria-hidden="true" className="inkwell-holders__spacer" />}
       </WorkshopCardList>
-      {emptyState && <HolderQuickAdd />}
+      <WorkshopCreateMenu label="Добавить подсвечник" avoid={selected.length ? bulkActions : undefined} actions={[
+        { id: 'ready', icon: 'ready', label: 'Добавить готовый', to: '/holders/new' },
+        { id: 'mix', icon: 'batch', label: 'Новый замес', to: '/mixes/new' },
+      ]} />
       {!!selected.length && (
-        <div className="inkwell-holders__actions" role="group" aria-label="Действия с выбранными подсвечниками">
+        <div ref={bulkActions} className="inkwell-holders__actions" role="group" aria-label="Действия с выбранными подсвечниками">
           <span className="inkwell-holders__selected">Выбрано: {selected.length}
             <InkwellButton tone="text" aria-label="Снять выбор" onClick={clear}><LuX aria-hidden="true" /></InkwellButton>
           </span>

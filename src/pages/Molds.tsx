@@ -1,6 +1,7 @@
+import { WorkshopCreateMenu } from '../components/inkwell/WorkshopCreateMenu'
 import { Box, Button, CloseButton, Heading, HStack, IconButton, Input, InputGroup, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { LuArchive, LuArchiveRestore, LuPencil, LuPlus, LuSearch } from 'react-icons/lu'
+import { LuArchive, LuArchiveRestore, LuPencil, LuLayers, LuSearch } from 'react-icons/lu'
 import { useNavigate } from 'react-router-dom'
 import { ArcanaCard, arcanaButton } from '../components/ArcanaCard'
 import { Check, Chips, Empty, Field, Modal, notify, NumInput, PageHeader, StarRating, TextArea, TextInput } from '@shared/components/ui'
@@ -199,11 +200,8 @@ export default function Molds() {
 
   return (
     <>
-      <PageHeader title="Силиконовые формы" back="/more">
-        <Button size="sm" onClick={() => setEdit(blankMold(d.settings.fragrancePct))}>
-          <LuPlus /> Форма
-        </Button>
-      </PageHeader>
+      <PageHeader title="Силиконовые формы" back="/more" />
+      <WorkshopCreateMenu label="Добавить форму" actions={[{ id: 'mold', icon: <LuLayers aria-hidden="true" />, label: 'Новая форма', onSelect: () => setEdit(blankMold(d.settings.fragrancePct)) }]} />
       <InputGroup mb="3" startElement={<LuSearch />} endElement={query && <CloseButton size="xs" onClick={() => setQuery('')} aria-label="Очистить" />}>
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по названию" />
       </InputGroup>
