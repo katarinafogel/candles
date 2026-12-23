@@ -72,7 +72,16 @@
 .holder-detail__fact-date { display: block; margin-top: 2px; }
 .holder-detail a:not(.inkwell-button, .holder-detail__icon):hover { text-decoration: underline; }
 .holder-detail__gold { color: var(--inkwell-gold); }
-.holder-detail__swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 8px; background: var(--swatch, transparent); border: 1px solid color-mix(in srgb, var(--inkwell-muted) 45%, transparent); vertical-align: 1px; }
+.holder-detail__color { display: inline-flex; align-items: center; gap: 8px; }
+.holder-detail__swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--swatch);
+  /* The optical centre of lowercase Cormorant is slightly below the line box centre. */
+  transform: translateY(1.5px);
+}
 
 .holder-detail__recipe { background: var(--inkwell-page); border-radius: var(--inkwell-panel-radius); }
 .holder-detail__recipe > summary {

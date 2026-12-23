@@ -70,6 +70,7 @@ function HolderDetail({ h }: { h: Holder }) {
   const mix = h.mixId ? d.mixes[h.mixId] : undefined
   const recipe = mix ?? h.mix
   const color = recipe?.dye.color
+  const swatch = holderSwatch(color)
   const added = h.history[0]?.date
   const canDelete = candle ? candle.holderId === id && canCancelCandle(d, candle)
     : !h.candleId && !Object.values(d.candles).some(c => c.holderId === id)
@@ -147,9 +148,14 @@ function HolderDetail({ h }: { h: Holder }) {
                     {mix ? <><Link className="holder-detail__gold" to={`/mixes/${mix.id}`} state={{ back: `/holders/${id}` }}>{mix.id}</Link><span className="holder-detail__meta holder-detail__fact-date">{fmtDate(mix.date)}</span></> : h.mixId}
                   </Fact>
                 ) : added && <Fact label="Дата добавления">{fmtDateTime(added)}</Fact>}
-                {color && <Fact label="Цвет"><span className="holder-detail__swatch" style={{ '--swatch': holderSwatch(color) } as CSSProperties} />{color}</Fact>}
+                {color && <Fact label="Цвет">
+                  <span className="holder-detail__color">
+                    {swatch && <span className="holder-detail__swatch" aria-hidden="true" style={{ '--swatch': swatch } as CSSProperties} />}
+                    <span>{color}</span>
+                  </span>
+                </Fact>}
                 {h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying')) && <Fact label="Распалубка">{fmtDate(h.dryStart)}</Fact>}
-                {h.dryEnd && <Fact label="Конец сушки гипса">{fmtDateTime(h.dryEnd)}</Fact>}
+                {h.dryEnd && <Fact label="Конец сушки гипса">{fmtDate(h.dryEnd)}</Fact>}
                 {h.usedAt && <Fact label="Дата использования">{fmtDateTime(h.usedAt)}</Fact>}
                 {h.useKind === 'gift' && <Fact label="Подарок">{d.people[h.personId ?? '']?.name ?? h.personId ?? '—'}</Fact>}
               </dl>
