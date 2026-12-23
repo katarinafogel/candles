@@ -24,6 +24,10 @@
   border-radius: 50%;
   font: 600 33px/1 var(--inkwell-control);
 }
+.inkwell .inkwell-button.inkwell-create-menu__trigger:not(:disabled, [aria-disabled="true"]),
+.inkwell .inkwell-create-menu__items [role="menuitem"]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  cursor: pointer;
+}
 .inkwell .inkwell-button.inkwell-create-menu__trigger[aria-expanded="true"] {
   background: var(--inkwell-gold);
   color: var(--inkwell-chrome);
