@@ -1,50 +1,91 @@
 .workshop-auth {
+  --workshop-auth-inset: clamp(24px, 3.22vw, 46px);
+  --inkwell-control-border: color-mix(in srgb, var(--inkwell-muted) 38%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 49.4%) minmax(0, 1fr);
+  min-height: 100dvh;
   background: var(--inkwell-page);
   color: var(--inkwell-text);
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  padding: 16px 16px max(32px, env(safe-area-inset-bottom));
 }
+.workshop-auth__brand {
+  position: sticky;
+  top: var(--workshop-auth-inset);
+  align-self: start;
+  display: grid;
+  place-items: center;
+  height: calc(100dvh - 2 * var(--workshop-auth-inset));
+  min-height: 240px;
+  margin: var(--workshop-auth-inset) 0 var(--workshop-auth-inset) var(--workshop-auth-inset);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 16px;
+  background: var(--inkwell-chrome);
+}
+.workshop-auth__brand img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.workshop-auth__name { padding-inline: 12px; text-align: center; font: 600 35px/42px var(--inkwell-display); }
 .workshop-auth__content {
-  width: min(100%, 480px);
-  align-self: center;
-  display: grid;
-  gap: 24px;
-  margin-block: 24px;
-}
-.workshop-auth__brand { display: grid; justify-items: center; gap: 8px; }
-.workshop-auth__name { font: 600 35px/42px var(--inkwell-display); }
-.workshop-auth__card {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 24px;
   min-width: 0;
-  min-height: 470px;
-  padding: 32px clamp(20px, 6vw, 40px) 24px;
-  border-radius: var(--inkwell-panel-radius);
-  background: var(--inkwell-surface);
+  padding: max(var(--workshop-auth-inset), env(safe-area-inset-top)) 24px max(16px, env(safe-area-inset-bottom));
 }
-.workshop-auth__card[data-mode="register"] { min-height: 624px; }
-.workshop-auth .workshop-auth__title { margin-bottom: 12px; font: 600 30px/36px var(--inkwell-display); }
-.workshop-auth__names > * { flex: 1 1 0; }
+.workshop-auth__card { width: min(100%, 400px); }
+.workshop-auth .workshop-auth__title {
+  margin-bottom: 40px;
+  text-align: center;
+  font: 600 30px/36px var(--inkwell-display);
+}
+.workshop-auth__fields { display: grid; gap: 13px; }
+.workshop-auth[data-mode="register"] .workshop-auth__fields { gap: 5px; }
+.workshop-auth__names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.workshop-auth form > .workshop-auth__action { margin-top: 16px; }
 .workshop-auth .workshop-auth__action { width: 100%; }
 .workshop-auth__or {
-  margin-block: 13px;
+  margin-block: 5px;
   text-align: center;
   font: 500 16px/19px var(--inkwell-display);
   color: var(--inkwell-muted);
 }
 .workshop-auth__switch {
-  margin-top: auto;
-  padding-top: 24px;
+  margin-top: 12px;
   text-align: center;
   color: var(--inkwell-gold);
   font: var(--inkwell-control-font);
   line-height: 24px;
 }
-.workshop-auth__message { margin-top: 16px; color: var(--inkwell-muted); font: var(--inkwell-control-font); }
+.workshop-auth__message { margin-top: 12px; color: var(--inkwell-muted); font: var(--inkwell-control-font); }
 .workshop-auth__message--error { color: var(--inkwell-error); }
-.workshop-auth__footer { font: 500 16px/19px var(--inkwell-display); color: var(--inkwell-muted); text-align: center; }
+.workshop-auth__footer {
+  margin-top: auto;
+  text-align: center;
+  color: var(--inkwell-muted);
+  font: 500 16px/19px var(--inkwell-display);
+}
 .workshop-auth__footer a:hover { text-decoration: underline; }
 .workshop-auth__footer a:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
+
+@media (max-width: 48rem) {
+  .workshop-auth {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .workshop-auth__brand {
+    position: relative;
+    top: auto;
+    height: clamp(124px, 27vw, 190px);
+    min-height: 0;
+    margin: max(16px, env(safe-area-inset-top)) 16px 0;
+  }
+  .workshop-auth__brand img { object-position: 50% 27%; }
+  .workshop-auth__content { padding: 24px 16px max(16px, env(safe-area-inset-bottom)); }
+  .inkwell.workshop-auth .inkwell-input { font-size: 16px; }
+}
