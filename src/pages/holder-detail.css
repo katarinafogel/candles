@@ -1,6 +1,16 @@
+.workshop-shell__main:has(> .workshop-shell__legacy > .holder-detail) { padding-block-start: 4px; }
 .workshop-shell__legacy:has(> .holder-detail) {
   background: transparent;
   color: var(--inkwell-text);
+  padding-block-start: 8px;
+  padding-inline: 8px;
+}
+@media (min-width: 48rem) {
+  .workshop-shell__main:has(> .workshop-shell__legacy > .holder-detail) {
+    padding-block-start: 8px;
+    padding-inline-start: 8px;
+  }
+  .workshop-shell__legacy:has(> .holder-detail) { padding-inline-end: clamp(8px, 1.125vw, 16px); }
 }
 
 .holder-detail {
@@ -136,7 +146,7 @@
 
 @media (min-width: 64rem) {
   .holder-detail__columns { grid-template-columns: minmax(0, 698fr) minmax(0, 450fr); }
-  .workshop-shell__legacy:has(> .holder-detail) { padding-block-start: 23px; }
+  .workshop-shell__legacy:has(> .holder-detail) { padding-block-start: 11.5px; }
 }
 @media (min-width: 64rem) and (min-height: 32rem) {
   .workshop-shell:has(> .workshop-shell__main > .workshop-shell__legacy > .holder-detail) {

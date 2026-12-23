@@ -1,0 +1,24 @@
+.inkwell.inkwell-confirm-scrim { background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent); }
+.inkwell-confirm-positioner { padding: 12px; }
+.inkwell.inkwell-confirm {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 20px;
+  background: var(--inkwell-surface);
+  color: var(--inkwell-text);
+  border: 1px solid var(--inkwell-neutral);
+  border-radius: 20px;
+  box-shadow: none;
+  overflow-y: auto;
+}
+.inkwell-confirm h2 { font: 600 26px/1.15 var(--inkwell-display); }
+.inkwell-confirm p { color: var(--inkwell-muted); font: 500 17px/1.25 var(--inkwell-display); }
+.inkwell-confirm__actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.inkwell .inkwell-confirm__actions .inkwell-button { position: static; font-weight: 400; min-width: 88px; }
+@media (prefers-reduced-motion: reduce) {
+  .inkwell.inkwell-confirm, .inkwell.inkwell-confirm-scrim { animation: none; }
+}
