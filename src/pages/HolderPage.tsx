@@ -5,6 +5,7 @@ import { MixRecipe } from '../components/MixRecipe'
 import { InkwellButton } from '../components/inkwell/Controls'
 import { HolderDetailHistory } from '../components/inkwell/HolderDetailHistory'
 import { HolderDetailReveal } from '../components/inkwell/HolderDetailReveal'
+import { HolderCommentTextarea } from '../components/inkwell/HolderCommentTextarea'
 import { InkwellProgress } from '../components/inkwell/ListCard'
 import { holderDetailBack } from '../components/inkwell/holderDetail'
 import { holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
@@ -82,7 +83,7 @@ function Comment({ value, save }: { value?: string; save: (value: string) => voi
             stop()
           }}>
             <fieldset disabled={!editing}>
-              <textarea ref={field} aria-label="Комментарий" value={draft} onChange={e => setDraft(e.currentTarget.value)} />
+              <HolderCommentTextarea ref={field} aria-label="Комментарий" value={draft} onChange={e => setDraft(e.currentTarget.value)} />
               <div className="holder-detail__comment-actions">
                 <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={stop}>Отмена</InkwellButton>
                 <InkwellButton tone="primary" className="inkwell-button--compact" type="submit">Сохранить</InkwellButton>

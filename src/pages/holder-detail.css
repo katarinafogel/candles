@@ -122,17 +122,37 @@
 .holder-detail__materials { display: grid; gap: 5px; }
 .holder-detail__main > :is(.holder-detail__comment-panel, .holder-detail__stage) { padding-inline-end: 20px; }
 .holder-detail__comment { white-space: pre-wrap; }
-.holder-detail textarea {
-  display: block;
+.holder-detail__comment-grow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.holder-detail__comment-grow > textarea,
+.holder-detail__comment-grow::after {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-width: 0;
   min-height: 92px;
+  border: 1px solid transparent;
+  padding: 12px;
+  font: var(--inkwell-control-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.holder-detail__comment-grow::after {
+  /* Count trailing newlines as real lines, including when the draft ends on a blank line. */
+  content: attr(data-draft) "\200B";
+  visibility: hidden;
+  pointer-events: none;
+}
+.holder-detail__comment-grow > textarea {
+  align-self: stretch;
   width: 100%;
   color: var(--inkwell-text);
   background: var(--inkwell-page);
-  border: 1px solid #b9bcc861;
+  border-color: #b9bcc861;
   border-radius: var(--inkwell-control-radius);
-  padding: 12px;
-  font: var(--inkwell-control-font);
-  resize: vertical;
+  overflow: hidden;
+  resize: none;
 }
 .holder-detail textarea:focus {
   border: 2px solid var(--inkwell-gold);
