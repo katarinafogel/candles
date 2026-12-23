@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { fmt, fmtDateTime } from '@workshop-core/lib/calc'
-import { unitLabel } from '@workshop-core/lib/labels'
+import { holderStageLabel, unitLabel } from '@workshop-core/lib/labels'
 import type { Holder } from '@workshop-core/types'
 import { useData } from '../../store'
-import { holderTimeline } from './holderDetail'
+import { holderTimeline, holderUpcomingStages } from './holderDetail'
 import eye from './assets/detail-eye.svg'
 import eyeClosed from './assets/detail-eye-closed.svg'
 import current from './assets/detail-current.svg'
@@ -14,20 +14,20 @@ const marks = { current, done, skipped }
 
 export function HolderDetailHistory({ holder }: { holder: Holder }) {
   const d = useData()
-  const [showSkipped, setShowSkipped] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const listId = useId()
-  const hasSkipped = holder.history.some(entry => entry.skipped)
-  const events = holderTimeline(holder.history, holder.stage, showSkipped)
+  const events = holderTimeline(holder.history, holder.stage, showAll)
+  const upcoming = showAll ? holderUpcomingStages(holder, d.molds[holder.moldId]?.allowHardware) : []
+  const hasSkipped = events.some(event => event.mark === 'skipped')
   return (
     <section className="holder-detail__panel holder-detail__history" aria-label="История этапов">
       <div className="holder-detail__panel-head">
         <h2>История этапов</h2>
         <button type="button" className="holder-detail__icon"
-          disabled={!hasSkipped}
-          aria-label="Показывать пропущенные этапы" aria-pressed={showSkipped} aria-controls={listId}
-          title={showSkipped ? 'Скрыть пропущенные этапы' : 'Показать пропущенные этапы'}
-          onClick={() => setShowSkipped(v => !v)}>
-          <img src={showSkipped ? eye : eyeClosed} alt="" />
+          aria-label="Показывать пропущенные и предстоящие этапы" aria-pressed={showAll} aria-controls={listId}
+          title={showAll ? 'Скрыть пропущенные и предстоящие этапы' : 'Показать пропущенные и предстоящие этапы'}
+          onClick={() => setShowAll(v => !v)}>
+          <img src={showAll ? eye : eyeClosed} alt="" />
         </button>
       </div>
       <div className="holder-detail__timeline-scroll" id={listId} role="region" tabIndex={0} aria-label="Список этапов">
@@ -48,6 +48,19 @@ export function HolderDetailHistory({ holder }: { holder: Holder }) {
             </li>
           })}
         </ol> : <p className="holder-detail__meta">Этапов пока нет</p>}
+        {showAll && (upcoming.length ? (
+          <div className="holder-detail__upcoming">
+            <h3>Предстоящие этапы</h3>
+            <ol className="holder-detail__timeline" aria-label="Предстоящие этапы">
+              {upcoming.map(stage => <li key={stage} data-mark="upcoming">
+                <span className="holder-detail__mark--upcoming" aria-hidden="true" />
+                <p>{holderStageLabel[stage]}</p>
+              </li>)}
+            </ol>
+          </div>
+        ) : !hasSkipped && (
+          <p className="holder-detail__meta">Нет пропущенных или предстоящих этапов</p>
+        ))}
       </div>
     </section>
   )

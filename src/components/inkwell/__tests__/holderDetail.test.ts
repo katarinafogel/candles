@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StageEntry } from '@workshop-core/types'
-import { holderDetailBack, holderTimeline } from '../holderDetail'
+import { holderDetailBack, holderTimeline, holderUpcomingStages } from '../holderDetail'
 
 const entry = (stage: string, extra: Partial<StageEntry> = {}): StageEntry => ({
   stage, date: '2026-11-23T10:30:00Z', consumption: [], ...extra,
@@ -22,6 +22,23 @@ describe('holder detail presentation', () => {
     expect(holderTimeline([entry('used')], 'used', false)[0].mark).toBe('done')
     expect(holderTimeline([entry('defect', { params: { reason: 'pour' } })], 'defect', false)[0].label)
       .toMatch(/^Брак · /)
+  })
+
+  it('previews only applicable later manufacturing stages', () => {
+    expect(holderUpcomingStages({ purpose: 'figurine', stage: 'dried', history: [] }, false)).toEqual([
+      'painted', 'varnishingOut', 'varnishingOutDrying', 'varnishedOut', 'dampers', 'ready',
+    ])
+    expect(holderUpcomingStages({ purpose: 'holder', stage: 'primed', history: [] }, true))
+      .toEqual(['varnishingIn', 'varnishingInDrying', 'varnishedIn', 'painted',
+        'varnishingOut', 'varnishingOutDrying', 'varnishedOut', 'hardware', 'dampers', 'ready'])
+  })
+
+  it('does not predict finished or defective workflows, or duplicate previously recorded stages', () => {
+    for (const stage of ['ready', 'used', 'defect'] as const) {
+      expect(holderUpcomingStages({ purpose: 'holder', stage, history: [] }, true)).toEqual([])
+    }
+    const history = [entry('dampers', { skipped: true }), entry('painted')]
+    expect(holderUpcomingStages({ purpose: 'figurine', stage: 'varnishedOut', history }, false)).toEqual(['ready'])
   })
 
   it('returns to the holder list with its original filters only', () => {

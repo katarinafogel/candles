@@ -4,6 +4,7 @@
 }
 
 .holder-detail {
+  --holder-detail-panel-end: clamp(20px, 4.8vw, 68px);
   min-width: 0;
   color: var(--inkwell-text);
   font: 500 17px/21px var(--inkwell-display);
@@ -52,7 +53,7 @@
   border-radius: var(--inkwell-panel-radius);
   padding: 20px;
 }
-.holder-detail__main > .holder-detail__panel { padding-inline-end: clamp(20px, 4.8vw, 68px); }
+.holder-detail__main > .holder-detail__panel { padding-inline-end: var(--holder-detail-panel-end); }
 .holder-detail__panel h2 { font: 500 22px/26px var(--inkwell-display); }
 .holder-detail__panel-head { justify-content: space-between; min-height: 28px; }
 .holder-detail__stage { gap: 5px; min-height: 89px; }
@@ -83,7 +84,12 @@
   transform: translateY(1.5px);
 }
 
-.holder-detail__recipe { background: var(--inkwell-page); border-radius: var(--inkwell-panel-radius); }
+.holder-detail__recipe {
+  /* Fill the card's content width while the facts above keep their wider gutter. */
+  margin-inline-end: calc(20px - var(--holder-detail-panel-end));
+  background: var(--inkwell-page);
+  border-radius: var(--inkwell-panel-radius);
+}
 .holder-detail__recipe > summary {
   display: flex;
   align-items: center;
@@ -126,7 +132,18 @@
   background: var(--inkwell-neutral);
 }
 .holder-detail__timeline .holder-detail__mark { position: absolute; inset: 3px auto auto 0; }
-.holder-detail__timeline li[data-mark="skipped"] { color: var(--inkwell-muted); }
+.holder-detail__timeline li:is([data-mark="skipped"], [data-mark="upcoming"]) { color: var(--inkwell-muted); }
+.holder-detail__upcoming { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--inkwell-neutral); }
+.holder-detail__upcoming h3 { margin-bottom: 10px; font: 500 18px/22px var(--inkwell-display); }
+.holder-detail__mark--upcoming {
+  position: absolute;
+  top: 7px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
 .holder-detail__timeline li:last-child { padding-bottom: 10px; }
 .holder-detail__timeline .holder-detail__meta { margin-top: 4px; }
 
