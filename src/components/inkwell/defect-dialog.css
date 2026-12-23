@@ -5,6 +5,8 @@
   --inkwell-control-border: #b9bcc861;
   --inkwell-error: #e8a4aa;
   --inkwell-danger-bg: #482e38;
+  --defect-menu-duration: 180ms;
+  --defect-menu-ease: ease-in-out;
   display: grid;
   gap: 14px;
   width: 100%;
@@ -83,7 +85,14 @@
   position: absolute;
   inset: 0;
   z-index: 2;
+  opacity: 0;
+  pointer-events: none;
   background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent);
+  transition: opacity var(--defect-menu-duration) var(--defect-menu-ease);
+}
+.inkwell-defect__menu-scrim[data-state="open"] {
+  opacity: 1;
+  pointer-events: auto;
 }
 .inkwell-defect .inkwell-defect__menu-positioner { z-index: 3; }
 .inkwell-defect .inkwell-defect__menu {
@@ -94,8 +103,21 @@
   border-radius: var(--inkwell-control-radius);
   font: 500 17px/21px var(--inkwell-display);
 }
+/* Keep the list anchored as it fades in with the modal scrim. */
+.inkwell-defect .inkwell-defect__menu[data-state="open"] {
+  animation: defect-menu-in var(--defect-menu-duration) var(--defect-menu-ease) both;
+}
+.inkwell-defect .inkwell-defect__menu[data-state="closed"] {
+  animation: defect-menu-out var(--defect-menu-duration) var(--defect-menu-ease) both;
+  pointer-events: none;
+}
+@keyframes defect-menu-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes defect-menu-out { from { opacity: 1; } to { opacity: 0; } }
 .inkwell-defect__menu [role="option"] { padding: 8px 16px; border-radius: 0; }
 .inkwell-defect__menu [role="option"]:is([data-highlighted], [data-state="checked"]) { background: var(--inkwell-neutral); }
 @media (prefers-reduced-motion: reduce) {
-  .inkwell.inkwell-defect, .inkwell.inkwell-defect__backdrop { animation: none; }
+  .inkwell.inkwell-defect,
+  .inkwell.inkwell-defect__backdrop,
+  .inkwell-defect .inkwell-defect__menu[data-state] { animation: none; }
+  .inkwell-defect__menu-scrim { transition: none; }
 }

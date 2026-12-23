@@ -104,7 +104,8 @@ export function DefectDialog({ kind, ids, onClose }: {
                 <InkwellButton tone="danger" className="inkwell-button--compact" type="submit">В брак</InkwellButton>
               </div>
             </form>
-            {reasonOpen && <div className="inkwell-defect__menu-scrim" aria-hidden="true" onClick={() => setReasonOpen(false)} />}
+            <div className="inkwell-defect__menu-scrim" data-state={reasonOpen ? 'open' : 'closed'}
+              aria-hidden="true" onClick={() => setReasonOpen(false)} />
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>
