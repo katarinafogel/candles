@@ -120,7 +120,7 @@
 }
 .holder-detail__materials, .holder-detail__timeline { list-style: none; padding: 0; }
 .holder-detail__materials { display: grid; gap: 5px; }
-.holder-detail__main > .holder-detail__comment-panel { padding-inline-end: 20px; }
+.holder-detail__main > :is(.holder-detail__comment-panel, .holder-detail__stage) { padding-inline-end: 20px; }
 .holder-detail__comment { white-space: pre-wrap; }
 .holder-detail textarea {
   display: block;
