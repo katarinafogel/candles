@@ -7,6 +7,7 @@ import { actions } from '@workshop-core/store/dataSlice'
 import type { DefectReason } from '@workshop-core/types'
 import { useAppDispatch } from '../../store'
 import { InkwellButton, InkwellInput } from './Controls'
+import { InkwellTextarea } from './InkwellTextarea'
 import { defectDateIso } from './defectDate'
 import chevron from './assets/detail-chevron.svg'
 import './defect-dialog.css'
@@ -96,7 +97,7 @@ export function DefectDialog({ kind, ids, onClose }: {
               </div>
               <label className="inkwell-defect__field">
                 <span className="inkwell-defect__label">Комментарий</span>
-                <textarea value={comment} onChange={e => setComment(e.currentTarget.value)} placeholder="Необязательно" />
+                <InkwellTextarea value={comment} onChange={e => setComment(e.currentTarget.value)} placeholder="Необязательно" />
               </label>
               <Dialog.Description className="inkwell-defect__warning">Материалы не возвращаются на склад.</Dialog.Description>
               <div className="inkwell-defect__actions">

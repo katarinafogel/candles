@@ -10,7 +10,7 @@ import { actions } from '@workshop-core/store/dataSlice'
 import type { Holder, MaterialCategory } from '@workshop-core/types'
 import { useAppDispatch, useData } from '../store'
 import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
-import { HolderCommentTextarea } from '../components/inkwell/HolderCommentTextarea'
+import { InkwellTextarea } from '../components/inkwell/InkwellTextarea'
 import { HolderDetailReveal } from '../components/inkwell/HolderDetailReveal'
 import { holderDetailBack } from '../components/inkwell/holderDetail'
 import { holderEditChanges, holderEditStages, holderStageConsumption } from '../components/inkwell/holderEdit'
@@ -145,7 +145,7 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
             if (stage === 'painted') {
               const summary = [draft.description, ...draft.paintIds.map(x => d.materials[x]?.name ?? x)].filter(Boolean).join(' · ')
               return <StagePanel key={stage} label={name} skipped={skipped} details={summary}>
-                <EditField label="Описание покраски"><HolderCommentTextarea value={draft.description}
+                <EditField label="Описание покраски"><InkwellTextarea value={draft.description}
                   onChange={e => set({ description: e.currentTarget.value })} /></EditField>
                 {!!paints.length && <div className="holder-edit__field">
                   <span>Краски</span>
@@ -211,7 +211,7 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
           </section>
           <section className="holder-edit__panel">
             <h2><label htmlFor={`holder-edit-comment-${h.id}`}>Комментарий</label></h2>
-            <HolderCommentTextarea id={`holder-edit-comment-${h.id}`} value={draft.comment} onChange={e => set({ comment: e.currentTarget.value })} />
+            <InkwellTextarea id={`holder-edit-comment-${h.id}`} value={draft.comment} onChange={e => set({ comment: e.currentTarget.value })} />
           </section>
           {!h.mixId && <section className="holder-edit__panel">
             <h2>Рецепт гипса</h2>

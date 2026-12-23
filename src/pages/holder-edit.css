@@ -4,7 +4,7 @@
 }
 .holder-edit {
   --holder-detail-motion: 260ms cubic-bezier(.22, 1, .36, 1);
-  --holder-comment-min-height: 80px;
+  --inkwell-textarea-min-height: 80px;
   --inkwell-control-height: 38px;
   --inkwell-control-border: #b9bcc861;
   color: var(--inkwell-text);

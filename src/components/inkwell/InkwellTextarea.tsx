@@ -1,14 +1,14 @@
 import { forwardRef, type TextareaHTMLAttributes } from 'react'
-import './holder-comment-textarea.css'
+import './inkwell-textarea.css'
 
 /** The hidden CSS mirror sizes both the initial text and the live draft. */
-export const HolderCommentTextarea = forwardRef<
+export const InkwellTextarea = forwardRef<
   HTMLTextAreaElement,
   Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'rows' | 'wrap'> & { value: string }
->(function HolderCommentTextarea({ value, ...props }, ref) {
+>(function InkwellTextarea({ value, ...props }, ref) {
   return (
-    <div className="holder-detail__comment-grow" data-draft={value}>
+    <span className="inkwell-textarea" data-draft={value}>
       <textarea {...props} value={value} ref={ref} />
-    </div>
+    </span>
   )
 })

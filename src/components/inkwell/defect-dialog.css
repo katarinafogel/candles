@@ -2,6 +2,7 @@
 .inkwell-defect__positioner { padding: 12px; }
 .inkwell.inkwell-defect {
   --inkwell-control-height: 38px;
+  --inkwell-textarea-min-height: 80px;
   --inkwell-control-border: #b9bcc861;
   --inkwell-error: #e8a4aa;
   --inkwell-danger-bg: #482e38;
@@ -62,20 +63,6 @@
 .inkwell-defect__day > img { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .inkwell-defect__day input { width: 100%; }
 .inkwell-defect__day input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
-.inkwell-defect textarea {
-  width: 100%;
-  min-height: 80px;
-  resize: vertical;
-  background: var(--inkwell-page);
-  color: var(--inkwell-text);
-  border: 1px solid var(--inkwell-control-border);
-  border-radius: var(--inkwell-control-radius);
-  font: var(--inkwell-control-font);
-  padding: 12px;
-}
-.inkwell-defect textarea::placeholder { color: var(--inkwell-muted); opacity: 1; }
-.inkwell-defect textarea:focus { outline: none; border: 2px solid var(--inkwell-gold); padding: 11px; }
-.inkwell-defect textarea::-webkit-resizer { background: url('./assets/defect-resizer.svg') right 5px bottom 5px no-repeat; }
 .inkwell-defect__error { color: var(--inkwell-error); font: 500 15px/19px var(--inkwell-display); }
 .inkwell-defect .inkwell-defect__warning { color: var(--inkwell-muted); font: 500 15px/19px var(--inkwell-display); }
 .inkwell-defect__actions { margin-top: 4px; }
