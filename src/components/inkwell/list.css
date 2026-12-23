@@ -96,8 +96,12 @@
 .inkwell-multifilter__options::-webkit-scrollbar { display: none; }
 .inkwell-multifilter__options .inkwell-check { padding-inline: 6px; border-radius: var(--inkwell-control-radius); overflow-wrap: anywhere; }
 .inkwell-multifilter__options .inkwell-check:focus-within { outline-offset: -2px; }
-.inkwell-multifilter__options .inkwell-check[data-checked] { background: color-mix(in srgb, var(--inkwell-gold) 15%, transparent); }
-.inkwell-multifilter__options .inkwell-check:hover { background: var(--inkwell-neutral); }
+.inkwell-multifilter__options .inkwell-check[data-checked],
+.inkwell-search-select__option[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--inkwell-gold) 15%, transparent);
+}
+.inkwell-multifilter__options .inkwell-check:hover:not([data-checked]),
+.inkwell-search-select__option:hover:not([aria-pressed="true"]) { background: var(--inkwell-neutral); }
 .inkwell-multifilter__empty { padding: 10px 8px; color: var(--inkwell-muted); }
 
 /* A fixed menu can escape a scrolling column or a stage disclosure's clipping mask. */
@@ -118,8 +122,6 @@
   text-align: start;
   cursor: pointer;
 }
-.inkwell-search-select__option[aria-pressed="true"],
-.inkwell-search-select__option:hover { background: var(--inkwell-neutral); }
 .inkwell-search-select__option:focus-visible { outline: 1px solid var(--inkwell-gold); outline-offset: -1px; }
 
 .inkwell-ticket {
