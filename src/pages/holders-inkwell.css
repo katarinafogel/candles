@@ -169,11 +169,11 @@
     grid-template-rows: var(--workshop-header-height) minmax(0, 1fr);
   }
   .workshop-shell__main:has(.workshop-shell__legacy > .inkwell-holders) { min-height: 0; }
-  .workshop-shell__legacy:has(> .inkwell-holders) { height: 100%; min-height: 0; padding-bottom: 12px; }
+  .workshop-shell__legacy:has(> .inkwell-holders) { height: 100%; min-height: 0; padding-block-end: 0; }
   .inkwell-holders { display: flex; flex-direction: column; height: 100%; }
   .inkwell-holders > :not(.workshop-card-list) { flex-shrink: 0; }
   /* Keep the desktop scrollbar near the viewport edge, not between the cards and filters. */
-  .workshop-shell .inkwell-holders .workshop-card-list { margin-inline-end: -24px; padding-inline-end: 24px; }
+  .workshop-shell .inkwell-holders .workshop-card-list { margin-inline-end: -24px; padding-inline-end: 24px; padding-block-end: 0; }
 }
 @media (min-width: 48rem) and (max-height: 35.999rem) {
   .workshop-shell .inkwell-holders .workshop-card-list { overflow: visible; }

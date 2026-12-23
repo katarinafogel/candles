@@ -1,5 +1,5 @@
 import { Button, Flex, Stack, Text, type ButtonProps } from '@chakra-ui/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LeafMark, notify } from '@shared/components/ui'
 import { fmtDate } from '@workshop-core/lib/calc'
 import { holderStageLabel } from '@workshop-core/lib/labels'
@@ -69,11 +69,18 @@ function HolderLayerCounter({ items, inkwell }: { items: Holder[]; inkwell: bool
   )
 }
 
+interface HolderControlSlots {
+  headerActions: ReactNode
+  stageActions: ReactNode
+  layers: ReactNode
+}
+
 interface Props {
   items: Holder[]
   card?: boolean
   onFinish?: () => void
   appearance?: 'legacy' | 'inkwell'
+  renderDetail?: (slots: HolderControlSlots) => ReactNode
 }
 
 function HolderAction({ inkwell, tone, ...props }: ButtonProps & {
@@ -86,7 +93,7 @@ function HolderAction({ inkwell, tone, ...props }: ButtonProps & {
 }
 
 /** One set of transitions for a card, detail header and multi-selection. */
-export function HolderControls({ items, card = false, onFinish, appearance = 'legacy' }: Props) {
+export function HolderControls({ items, card = false, onFinish, appearance = 'legacy', renderDetail }: Props) {
   const d = useData()
   const dispatch = useAppDispatch()
   const [dialog, setDialog] = useState<HolderDialog | 'defect'>()
@@ -126,25 +133,27 @@ export function HolderControls({ items, card = false, onFinish, appearance = 'le
     done()
   }
 
+  const layers = coating && !(inkwell && card) && <HolderLayerCounter items={items} inkwell={inkwell} />
+  const stageActions = stage === 'ready' && next.includes('used') ? (
+    <>
+      <HolderAction {...button} tone="secondary" onClick={() => setDialog('gift')}>Подарить</HolderAction>
+      {items.every((h) => canMakeCandle(d, h)) && (
+        <HolderAction {...button} tone="primary" whiteSpace="normal" h="auto" minH="8" py="1" onClick={() => setDialog('candle')}>Сделать свечу</HolderAction>
+      )}
+    </>
+  ) : showSkip || next.length ? (
+    <>
+      {showSkip && <HolderAction {...button} tone="secondary" variant="outline" disabled={!skipOptions.length} onClick={() => move(true)}>Пропустить</HolderAction>}
+      {!!next.length && <HolderAction {...button} tone="primary" onClick={() => move(false)}>Дальше</HolderAction>}
+    </>
+  ) : null
+  const undo = stage === 'defect' && <HolderAction {...button} tone="secondary" onClick={restore}>Отменить брак</HolderAction>
+
   return (
     <>
-      {coating && !(inkwell && card) && <HolderLayerCounter items={items} inkwell={inkwell} />}
-      {inkwell && defectAction}
-      {stage === 'ready' && next.includes('used') ? (
-        <>
-          <HolderAction {...button} tone="secondary" onClick={() => setDialog('gift')}>Подарить</HolderAction>
-          {items.every((h) => canMakeCandle(d, h)) && (
-            <HolderAction {...button} tone="primary" whiteSpace="normal" h="auto" minH="8" py="1" onClick={() => setDialog('candle')}>Сделать свечу</HolderAction>
-          )}
-        </>
-      ) : (
-        <>
-          {showSkip && <HolderAction {...button} tone="secondary" variant="outline" disabled={!skipOptions.length} onClick={() => move(true)}>Пропустить</HolderAction>}
-          {!!next.length && <HolderAction {...button} tone="primary" onClick={() => move(false)}>Дальше</HolderAction>}
-        </>
-      )}
-      {stage === 'defect' && <HolderAction {...button} tone="secondary" onClick={restore}>Отменить брак</HolderAction>}
-      {!inkwell && defectAction}
+      {renderDetail
+        ? renderDetail({ headerActions: defectAction || undo, stageActions, layers })
+        : <>{layers}{inkwell && defectAction}{stageActions}{undo}{!inkwell && defectAction}</>}
       {dialog === 'defect' ? (
         <DefectDialog kind="holder" ids={ids} onClose={done} />
       ) : dialog && (
