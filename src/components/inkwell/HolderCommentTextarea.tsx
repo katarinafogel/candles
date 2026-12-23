@@ -1,4 +1,5 @@
 import { forwardRef, type TextareaHTMLAttributes } from 'react'
+import './holder-comment-textarea.css'
 
 /** The hidden CSS mirror sizes both the initial text and the live draft. */
 export const HolderCommentTextarea = forwardRef<

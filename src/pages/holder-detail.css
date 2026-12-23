@@ -106,63 +106,14 @@
 .holder-detail__recipe-toggle img { transition: transform var(--holder-detail-motion); }
 .holder-detail__recipe-toggle[aria-expanded="true"] img { transform: rotate(180deg); }
 .holder-detail__recipe-body { display: grid; gap: 4px; padding: 10px 12px 12px; }
-.holder-detail__reveal {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows var(--holder-detail-motion), opacity var(--holder-detail-motion);
-}
-.holder-detail__reveal[data-open] { grid-template-rows: 1fr; opacity: 1; }
-.holder-detail__reveal-mask { min-height: 0; overflow: hidden; }
 .holder-detail__comment-panel fieldset { min-inline-size: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .holder-detail__reveal, .holder-detail__recipe-toggle img { transition: none; }
+  .holder-detail__recipe-toggle img { transition: none; }
 }
 .holder-detail__materials, .holder-detail__timeline { list-style: none; padding: 0; }
 .holder-detail__materials { display: grid; gap: 5px; }
 .holder-detail__main > :is(.holder-detail__comment-panel, .holder-detail__stage) { padding-inline-end: 20px; }
 .holder-detail__comment { white-space: pre-wrap; }
-.holder-detail__comment-grow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.holder-detail__comment-grow > textarea,
-.holder-detail__comment-grow::after {
-  grid-area: 1 / 1;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 92px;
-  border: 1px solid transparent;
-  padding: 12px;
-  font: var(--inkwell-control-font);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.holder-detail__comment-grow::after {
-  /* Count trailing newlines as real lines, including when the draft ends on a blank line. */
-  content: attr(data-draft) "\200B";
-  visibility: hidden;
-  pointer-events: none;
-}
-.holder-detail__comment-grow > textarea {
-  align-self: stretch;
-  width: 100%;
-  color: var(--inkwell-text);
-  background: var(--inkwell-page);
-  border-color: #b9bcc861;
-  border-radius: var(--inkwell-control-radius);
-  overflow: hidden;
-  resize: none;
-}
-.holder-detail textarea:focus {
-  border: 2px solid var(--inkwell-gold);
-  padding: 11px;
-  outline: none;
-  box-shadow: none;
-}
-@media (forced-colors: active) {
-  .holder-detail textarea:focus { border-color: Highlight; }
-}
 .holder-detail__comment-actions { justify-content: space-between; margin-top: 12px; }
 
 .holder-detail__history { align-self: start; display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: 100%; }

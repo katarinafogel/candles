@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './holder-detail-reveal.css'
 
 /** Keep the content mounted so closing can animate as well as opening. */
 export function HolderDetailReveal({ open, id, children, afterOpen }: {

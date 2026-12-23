@@ -165,7 +165,7 @@ function HolderDetail({ h }: { h: Holder }) {
           <div className="holder-detail__header-actions">
             {h.stage !== 'defect' && (
               <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
-                <Link to={`/holders/${id}/edit`}>Редактировать</Link>
+                <Link to={`/holders/${id}/edit`} state={{ back, fromHolderDetail: true }}>Редактировать</Link>
               </InkwellButton>
             )}
             {headerActions}

@@ -1,0 +1,111 @@
+.workshop-shell__legacy:has(> .holder-edit) {
+  background: transparent;
+  color: var(--inkwell-text);
+}
+.holder-edit {
+  --holder-detail-motion: 260ms cubic-bezier(.22, 1, .36, 1);
+  --holder-comment-min-height: 80px;
+  --inkwell-control-height: 38px;
+  --inkwell-control-border: #b9bcc861;
+  color: var(--inkwell-text);
+  font: 500 17px/21px var(--inkwell-display);
+  min-width: 0;
+}
+.holder-edit__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 30px;
+}
+.holder-edit__header h1 { font: 600 32px/39px var(--inkwell-display); margin-top: 4px; }
+.holder-edit__back {
+  text-align: start;
+  color: var(--inkwell-muted);
+  cursor: pointer;
+  font: 500 16px/20px var(--inkwell-display);
+}
+.holder-edit__back:hover { color: var(--inkwell-gold); }
+.holder-edit__actions, .holder-edit__paints { display: flex; flex-wrap: wrap; gap: 12px; }
+.inkwell .holder-edit__actions .inkwell-button { min-inline-size: 108px; }
+.inkwell .holder-edit__actions .inkwell-button[data-inkwell-tone="primary"] { min-inline-size: 120px; }
+
+.holder-edit__columns, .holder-edit__column { display: grid; align-content: start; gap: 20px; min-width: 0; }
+.holder-edit__panel {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 10px;
+  padding: 20px;
+  background: var(--inkwell-surface);
+  border-radius: var(--inkwell-panel-radius);
+}
+.holder-edit__panel h2 { font: 500 22px/26px var(--inkwell-display); }
+.holder-edit__step { padding: 0; gap: 0; }
+.holder-edit__step-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  width: 100%;
+  min-height: 62px;
+  text-align: start;
+  padding: 16px 20px 13px;
+  cursor: pointer;
+  border-radius: var(--inkwell-panel-radius);
+}
+.holder-edit__step-toggle[aria-expanded="true"] { min-height: 0; padding-bottom: 5px; }
+.holder-edit__step-toggle:hover { color: var(--inkwell-gold); }
+.holder-edit__step-name { display: block; }
+.holder-edit__step-fields {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 0 20px 20px;
+  border: 0;
+}
+.holder-edit__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.holder-edit__field { display: grid; gap: 4px; min-width: 0; }
+.holder-edit__field > span:first-child, .holder-edit__summary, .holder-edit__facts dt {
+  color: var(--inkwell-muted);
+  font: 500 16px/19px var(--inkwell-display);
+}
+.holder-edit__summary { display: block; }
+.holder-edit__select { display: grid; align-items: center; min-width: 0; position: relative; }
+.inkwell .holder-edit__select select {
+  appearance: none;
+  padding-inline-end: 35px;
+  width: 100%;
+}
+.inkwell .holder-edit__select select option { background: var(--inkwell-surface); color: var(--inkwell-text); }
+.holder-edit__select img { position: absolute; inset-inline-end: 10px; pointer-events: none; }
+.holder-edit__facts { display: grid; gap: 7px; }
+.holder-edit__facts dd { margin-top: 3px; }
+.holder-edit__mix-link { color: var(--inkwell-gold); }
+.holder-edit__mix-link:hover { text-decoration: underline; }
+.holder-edit__color { display: flex; align-items: center; gap: 8px; }
+.holder-edit__color > span { background: var(--swatch); width: 10px; height: 10px; border-radius: 50%; flex: none; transform: translateY(1.5px); }
+.holder-edit :is(.holder-edit__step-toggle, .holder-edit__back, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--inkwell-gold);
+  outline-offset: -2px;
+}
+.holder-edit .holder-detail__reveal-mask { overflow: hidden; }
+
+@media (min-width: 64rem) {
+  .holder-edit__columns { grid-template-columns: minmax(0, 698fr) minmax(0, 450fr); }
+  .workshop-shell__legacy:has(> .holder-edit) { padding-block-start: 0; }
+}
+@media (min-width: 64rem) and (min-height: 32rem) {
+  .workshop-shell:has(> .workshop-shell__main > .workshop-shell__legacy > .holder-edit) {
+    height: 100dvh; min-height: 0; grid-template-rows: var(--workshop-header-height) minmax(0, 1fr);
+  }
+  .workshop-shell__main:has(> .workshop-shell__legacy > .holder-edit) { min-height: 0; }
+  .workshop-shell__legacy:has(> .holder-edit) { height: 100%; min-height: 0; padding-bottom: 16px; }
+  .holder-edit { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+  .holder-edit__column { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .holder-edit__column::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 30rem) {
+  .holder-edit__pair { grid-template-columns: minmax(0, 1fr); }
+  .holder-edit__header h1 { font-size: 28px; }
+}
