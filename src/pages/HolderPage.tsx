@@ -28,8 +28,8 @@ function Comment({ value, save }: { value?: string; save: (value: string) => voi
   const edit = useRef<HTMLButtonElement>(null)
   const stop = () => { setDraft(undefined); requestAnimationFrame(() => edit.current?.focus()) }
   return (
-    <section className="holder-detail__panel">
-      <div className="holder-detail__panel-head holder-detail__comment-head">
+    <section className="holder-detail__panel holder-detail__comment-panel">
+      <div className="holder-detail__panel-head">
         <h2>Комментарий</h2>
         <button type="button" ref={edit} className="holder-detail__icon" aria-label="Редактировать комментарий"
           onClick={() => { setDraft(value ?? ''); requestAnimationFrame(() => field.current?.focus()) }}>

@@ -16,18 +16,18 @@ export function HolderDetailHistory({ holder }: { holder: Holder }) {
   const d = useData()
   const [showSkipped, setShowSkipped] = useState(false)
   const listId = useId()
+  const hasSkipped = holder.history.some(entry => entry.skipped)
   const events = holderTimeline(holder.history, holder.stage, showSkipped)
-  const hasSkipped = events.some(event => event.mark === 'skipped')
   return (
     <section className="holder-detail__panel holder-detail__history" aria-label="История этапов">
       <div className="holder-detail__panel-head">
         <h2>История этапов</h2>
-        <button type="button" className="holder-detail__icon"
+        {hasSkipped && <button type="button" className="holder-detail__icon"
           aria-label="Показывать пропущенные этапы" aria-pressed={showSkipped} aria-controls={listId}
           title={showSkipped ? 'Скрыть пропущенные этапы' : 'Показать пропущенные этапы'}
           onClick={() => setShowSkipped(v => !v)}>
           <img src={showSkipped ? eye : eyeClosed} alt="" />
-        </button>
+        </button>}
       </div>
       <div className="holder-detail__timeline-scroll" id={listId} role="region" tabIndex={0} aria-label="Список этапов">
         {events.length ? <ol className="holder-detail__timeline">
@@ -47,7 +47,6 @@ export function HolderDetailHistory({ holder }: { holder: Holder }) {
             </li>
           })}
         </ol> : <p className="holder-detail__meta">Этапов пока нет</p>}
-        {showSkipped && !hasSkipped && <p className="holder-detail__meta">Нет пропущенных этапов</p>}
       </div>
     </section>
   )

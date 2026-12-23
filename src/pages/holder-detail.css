@@ -37,7 +37,7 @@
 .holder-detail__back { min-width: 24px; min-height: 39px; }
 .holder-detail__icon:disabled { cursor: default; }
 .holder-detail__icon:not(:disabled):hover { background: var(--inkwell-raised); }
-.holder-detail :is(.holder-detail__icon, summary, textarea, [tabindex="0"]):focus-visible {
+.holder-detail :is(.holder-detail__icon, summary, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--inkwell-gold);
   outline-offset: 2px;
 }
@@ -106,7 +106,7 @@
 .holder-detail__recipe > div { display: grid; gap: 4px; padding: 10px 12px 12px; }
 .holder-detail__materials, .holder-detail__timeline { list-style: none; padding: 0; }
 .holder-detail__materials { display: grid; gap: 5px; }
-.holder-detail__comment-head { margin-inline-end: calc(20px - var(--holder-detail-panel-end)); }
+.holder-detail__main > .holder-detail__comment-panel { padding-inline-end: 20px; }
 .holder-detail__comment { white-space: pre-wrap; }
 .holder-detail textarea {
   display: block;
@@ -120,7 +120,16 @@
   font: var(--inkwell-control-font);
   resize: vertical;
 }
-.holder-detail__comment-actions { justify-content: flex-end; margin-top: 12px; }
+.holder-detail textarea:focus {
+  border: 2px solid var(--inkwell-gold);
+  padding: 11px;
+  outline: none;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .holder-detail textarea:focus { border-color: Highlight; }
+}
+.holder-detail__comment-actions { justify-content: space-between; margin-top: 12px; }
 
 .holder-detail__history { align-self: start; display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: 100%; }
 .holder-detail__timeline-scroll { overflow: auto; overscroll-behavior: contain; max-height: min(65dvh, 670px); min-width: 0; scrollbar-width: none; }
