@@ -14,7 +14,7 @@ describe('Inkwell destructive confirmation', () => {
       </ChakraProvider>,
     )
     expect(html).toContain('role="alertdialog"')
-    expect(html).toContain('>Материалы на склад не вернутся.</')
+    expect(html).toMatch(/class="[^"]*inkwell-confirm__description[^"]*"[^>]*>Материалы на склад не вернутся\./)
     expect(html).toMatch(/data-inkwell-tone="secondary"[^>]*>Отмена<.*data-inkwell-tone="danger"[^>]*>Удалить</s)
   })
 })

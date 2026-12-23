@@ -21,7 +21,7 @@ export function InkwellConfirmDialog({ open, heading, description, confirmLabel,
         <Dialog.Positioner className="inkwell-confirm-positioner">
           <Dialog.Content className="inkwell inkwell-confirm">
             <Dialog.Title>{heading}</Dialog.Title>
-            <Dialog.Description>{description}</Dialog.Description>
+            <Dialog.Description className="inkwell-confirm__description">{description}</Dialog.Description>
             <div className="inkwell-confirm__actions">
               <Dialog.CloseTrigger asChild>
                 <InkwellButton ref={cancel} tone="secondary" className="inkwell-button--compact">Отмена</InkwellButton>

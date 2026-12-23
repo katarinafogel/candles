@@ -16,7 +16,7 @@
   overflow-y: auto;
 }
 .inkwell-confirm h2 { font: 600 26px/1.15 var(--inkwell-display); }
-.inkwell-confirm p { color: var(--inkwell-muted); font: 500 17px/1.25 var(--inkwell-display); }
+.inkwell-confirm .inkwell-confirm__description { color: var(--inkwell-muted); font: 500 16px/19px var(--inkwell-display); }
 .inkwell-confirm__actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .inkwell .inkwell-confirm__actions .inkwell-button { position: static; font-weight: 400; min-width: 88px; }
 @media (prefers-reduced-motion: reduce) {
