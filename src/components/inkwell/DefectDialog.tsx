@@ -6,7 +6,8 @@ import { candleDefectReasons, defectReasonLabel, holderDefectReasons } from '@wo
 import { actions } from '@workshop-core/store/dataSlice'
 import type { DefectReason } from '@workshop-core/types'
 import { useAppDispatch } from '../../store'
-import { InkwellButton, InkwellInput } from './Controls'
+import { InkwellButton } from './Controls'
+import { InkwellDatePicker } from './InkwellDatePicker'
 import { InkwellTextarea } from './InkwellTextarea'
 import { defectDateIso } from './defectDate'
 import chevron from './assets/detail-chevron.svg'
@@ -29,9 +30,10 @@ export function DefectDialog({ kind, ids, onClose }: {
   const [comment, setComment] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [reasonOpen, setReasonOpen] = useState(false)
+  const [dateOpen, setDateOpen] = useState(false)
   const close = useRef<HTMLButtonElement>(null)
   const reasonTrigger = useRef<HTMLButtonElement>(null)
-  const dateInput = useRef<HTMLInputElement>(null)
+  const dateTrigger = useRef<HTMLButtonElement>(null)
   const rootId = useId()
   const date = defectDateIso(day, openedAt)
   const reasonError = submitted && !reason
@@ -39,7 +41,7 @@ export function DefectDialog({ kind, ids, onClose }: {
   const submit = () => {
     setSubmitted(true)
     if (!reason) { reasonTrigger.current?.focus(); return }
-    if (!date) { dateInput.current?.focus(); return }
+    if (!date) { dateTrigger.current?.focus(); return }
     dispatch(actions.markDefect({ kind, ids, reason, comment, date }))
     notify('Отмечено как брак. Материалы не возвращаются.', 'info')
     onClose()
@@ -47,7 +49,7 @@ export function DefectDialog({ kind, ids, onClose }: {
 
   return (
     <Dialog.Root open onOpenChange={event => { if (!event.open) onClose() }}
-      closeOnInteractOutside={!reasonOpen}
+      closeOnInteractOutside={!reasonOpen && !dateOpen}
       onEscapeKeyDown={event => {
         if (reasonOpen) { event.preventDefault(); setReasonOpen(false); reasonTrigger.current?.focus() }
       }}
@@ -84,17 +86,9 @@ export function DefectDialog({ kind, ids, onClose }: {
                 </Select.Positioner>
                 {reasonError && <p className="inkwell-defect__error" id={`${rootId}-reason-error`} role="alert">Выберите причину брака</p>}
               </Select.Root>
-              <div className="inkwell-defect__field">
-                <label className="inkwell-defect__label" htmlFor={`${rootId}-day`}>Дата</label>
-                <span className="inkwell-defect__day">
-                  <InkwellInput id={`${rootId}-day`} ref={dateInput} type="date" lang="ru" required
-                    value={day} onChange={e => setDay(e.currentTarget.value)}
-                    aria-invalid={dateError || undefined}
-                    aria-describedby={dateError ? `${rootId}-day-error` : undefined} />
-                  <img src={chevron} alt="" />
-                </span>
-                {dateError && <p className="inkwell-defect__error" id={`${rootId}-day-error`} role="alert">Укажите дату</p>}
-              </div>
+              <InkwellDatePicker ref={dateTrigger} label="Дата" labelClassName="inkwell-defect__label"
+                value={day} onChange={setDay} open={dateOpen} onOpenChange={setDateOpen}
+                error={dateError ? 'Укажите дату' : undefined} />
               <label className="inkwell-defect__field">
                 <span className="inkwell-defect__label">Комментарий</span>
                 <InkwellTextarea value={comment} onChange={e => setComment(e.currentTarget.value)} placeholder="Необязательно" />
@@ -105,8 +99,11 @@ export function DefectDialog({ kind, ids, onClose }: {
                 <InkwellButton tone="danger" className="inkwell-button--compact" type="submit">В брак</InkwellButton>
               </div>
             </form>
-            <div className="inkwell-defect__menu-scrim" data-state={reasonOpen ? 'open' : 'closed'}
-              aria-hidden="true" onClick={() => setReasonOpen(false)} />
+            <div className="inkwell-defect__menu-scrim" data-state={reasonOpen || dateOpen ? 'open' : 'closed'}
+              aria-hidden="true" onClick={() => {
+                if (reasonOpen) { setReasonOpen(false); reasonTrigger.current?.focus() }
+                if (dateOpen) { setDateOpen(false); dateTrigger.current?.focus() }
+              }} />
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>

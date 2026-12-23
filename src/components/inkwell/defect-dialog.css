@@ -16,12 +16,14 @@
   margin: 0;
   padding: 20px 24px 24px;
   overflow-y: auto;
+  scrollbar-width: none;
   background: var(--inkwell-surface);
   color: var(--inkwell-text);
   border: 0;
   border-radius: 20px;
   box-shadow: none;
 }
+.inkwell.inkwell-defect::-webkit-scrollbar { display: none; }
 .inkwell-defect__heading, .inkwell-defect__actions {
   display: flex;
   justify-content: space-between;
@@ -59,10 +61,6 @@
 .inkwell-defect .inkwell-defect__reason[data-placeholder] { color: var(--inkwell-muted); }
 .inkwell-defect .inkwell-defect__reason:is(:focus, [data-state="open"]) { border-color: var(--inkwell-gold); outline: none; }
 .inkwell-defect .inkwell-defect__reason[data-invalid] { border-color: var(--inkwell-error); }
-.inkwell-defect__day { position: relative; }
-.inkwell-defect__day > img { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
-.inkwell-defect__day input { width: 100%; }
-.inkwell-defect__day input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
 .inkwell-defect__error { color: var(--inkwell-error); font: 500 15px/19px var(--inkwell-display); }
 .inkwell-defect .inkwell-defect__warning { color: var(--inkwell-muted); font: 500 15px/19px var(--inkwell-display); }
 .inkwell-defect__actions { margin-top: 4px; }
