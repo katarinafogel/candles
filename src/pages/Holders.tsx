@@ -131,9 +131,12 @@ export default function Holders() {
                 progress={drying && time &&
                   <InkwellProgress label={holderStageLabel[h.stage]} value={drying.progress}
                     caption={time.caption} detail={time.detail} />}>
-                {!terminal && !!finishes.length && <p>{finishes.join(' · ')}</p>}
+                {!terminal && !!finishes.length && <p className="inkwell-holders__stage-info">{finishes.join(' · ')}</p>}
                 {!terminal && h.comment && <p className="inkwell-holders__comment">{h.comment}</p>}
-                {h.stage === 'defect' && h.defect && <p>Причина: {defectReasonLabel[h.defect.reason]}{h.defect.comment && ` · ${h.defect.comment}`}</p>}
+                {h.stage === 'defect' && h.defect && <>
+                  <p className="inkwell-holders__stage-info">Причина: {defectReasonLabel[h.defect.reason]}</p>
+                  {h.defect.comment && <p className="inkwell-holders__comment">{h.defect.comment}</p>}
+                </>}
                 {h.stage === 'used' && h.candleId && <p>Свеча: <RouterLink to={`/candles/${h.candleId}`}>{h.candleId}</RouterLink></p>}
                 {h.useKind === 'gift' && <p>Подарок · {d.people[h.personId ?? '']?.name || h.personId}</p>}
               </InkwellTicket>

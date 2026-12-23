@@ -80,7 +80,14 @@
   border: 1.5px solid var(--inkwell-gold);
 }
 .inkwell-holder-layers button[aria-pressed="true"] .inkwell-layer-diamond { background: var(--inkwell-gold); }
-.inkwell-holders__comment { color: var(--inkwell-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.inkwell-holders__stage-info,
+.inkwell-holders__comment {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.inkwell-holders__comment { color: var(--inkwell-muted); }
 .inkwell .inkwell-holders .inkwell-button:disabled {
   cursor: not-allowed;
   pointer-events: auto;
