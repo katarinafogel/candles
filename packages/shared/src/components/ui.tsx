@@ -24,7 +24,7 @@ import {
   Wrap,
   type BoxProps,
 } from '@chakra-ui/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { parseNum } from '../lib/format'
 import { Crescent, Leaf, Sparkle } from './Magic'
@@ -147,19 +147,23 @@ export interface Option {
   label: string
 }
 
-export function Select({
-  value,
-  onChange,
-  options,
-  placeholder,
-  size = 'md',
-}: {
+export type SelectProps = {
   value: string | undefined
-  onChange: (v: string) => void
+  onChange: (value: string) => void
   options: Option[]
   placeholder?: string
   size?: 'sm' | 'md'
-}) {
+}
+
+const SelectRendererContext = createContext<ComponentType<SelectProps> | undefined>(undefined)
+export const SelectRendererProvider = SelectRendererContext.Provider
+
+export function Select(props: SelectProps) {
+  const Renderer = useContext(SelectRendererContext)
+  return Renderer ? <Renderer {...props} /> : <NativeFieldSelect {...props} />
+}
+
+function NativeFieldSelect({ value, onChange, options, placeholder, size = 'md' }: SelectProps) {
   return (
     <NativeSelect.Root size={size}>
       <NativeSelect.Field value={value ?? ''} onChange={(e) => onChange(e.currentTarget.value)}>

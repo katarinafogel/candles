@@ -1,5 +1,6 @@
-import { Popover } from '@chakra-ui/react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { Popover, useFieldContext } from '@chakra-ui/react'
+import type { SelectProps } from '@shared/components/ui'
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import './list.css'
 
@@ -33,9 +34,7 @@ export function filterInkwellOptions(options: FilterOption[], query: string) {
   return term ? options.filter((option) => normalize(option.label).includes(term)) : options
 }
 
-export function InkwellSearchSelect({
-  label, placeholder, options, values, onToggle, onClear, clearLabel = placeholder, inputId, single = false, floating = false,
-}: {
+type SearchSelectProps = {
   label: string
   placeholder: string
   options: FilterOption[]
@@ -44,23 +43,45 @@ export function InkwellSearchSelect({
   onClear?: () => void
   clearLabel?: string
   inputId?: string
+  labelledBy?: string
+  describedBy?: string
+  className?: string
   single?: boolean
   floating?: boolean
-}) {
-  const [open, setOpen] = useState(false)
+  size?: 'sm' | 'md'
+  disabled?: boolean
+  invalid?: boolean
+  required?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  openOnFocus?: boolean
+}
+export const InkwellSearchSelect = forwardRef<HTMLInputElement, SearchSelectProps>(function InkwellSearchSelect({
+  label, placeholder, options, values, onToggle, onClear, clearLabel = placeholder, inputId,
+  labelledBy, describedBy, className, single = false, floating = false, size = 'md',
+  disabled = false, invalid, required, open: controlledOpen, onOpenChange, openOnFocus = true,
+}, ref) {
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = !disabled && (controlledOpen ?? internalOpen)
+  const setOpen = useCallback((next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next)
+    onOpenChange?.(next)
+  }, [controlledOpen, onOpenChange])
   const [query, setQuery] = useState('')
+  useEffect(() => { if (!open) setQuery('') }, [open])
   const popupId = useId()
   const root = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const popup = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => input.current!, [])
   const selected = options.find((item) => item.id === values[0])?.label
   const summary = values.length > 1 ? `Выбрано: ${values.length}` : selected ?? (values.length ? 'Выбрано: 1' : placeholder)
   const visibleOptions = filterInkwellOptions(options, query)
 
-  function close() {
+  const close = useCallback(() => {
     setOpen(false)
     setQuery('')
-  }
+  }, [setOpen])
 
   function closeAndFocusInput() {
     input.current?.focus()
@@ -74,7 +95,7 @@ export function InkwellSearchSelect({
     }
     document.addEventListener('pointerdown', onOutside)
     return () => document.removeEventListener('pointerdown', onOutside)
-  }, [open])
+  }, [close, open])
 
   useEffect(() => {
     const anchor = root.current
@@ -97,11 +118,13 @@ export function InkwellSearchSelect({
   }, [floating, open])
 
   const trigger = (
-    <div className="inkwell-filter-trigger" data-open={open || undefined}>
+    <div className="inkwell-filter-trigger" data-open={open || undefined} data-invalid={invalid || undefined}>
       <input ref={input} id={inputId} type="text" autoComplete="off" aria-label={label}
+        aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined}
+        aria-required={required || undefined} disabled={disabled}
         aria-controls={open ? popupId : undefined}
-        placeholder={open ? 'Найти…' : summary} value={query}
-        onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+        placeholder={open ? 'Найти…' : summary} value={open ? query : ''}
+        onFocus={() => { if (openOnFocus) setOpen(true) }} onClick={() => setOpen(true)}
         onChange={(e) => { setQuery(e.currentTarget.value); setOpen(true) }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
@@ -114,7 +137,7 @@ export function InkwellSearchSelect({
             else setOpen(true)
           }
         }} />
-      <button type="button" aria-label={`${label}: ${summary}`} aria-expanded={open}
+      <button type="button" disabled={disabled} aria-label={`${label}: ${summary}`} aria-expanded={open}
         aria-controls={open ? popupId : undefined}
         onClick={() => {
           if (open) close()
@@ -146,9 +169,19 @@ export function InkwellSearchSelect({
   )
 
   return (
-    <div className="inkwell-multifilter" ref={root} data-floating={floating || undefined}
+    <div className={['inkwell inkwell-multifilter', className].filter(Boolean).join(' ')} ref={root}
+      data-floating={floating || undefined} data-open={open || undefined} data-size={size} data-disabled={disabled || undefined}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}
       onKeyDown={(e) => {
+        if (open && !e.defaultPrevented && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          const choices = Array.from(popup.current?.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button') ?? [])
+          const index = choices.findIndex(choice => choice === e.target)
+          if (choices.length) {
+            e.preventDefault()
+            const step = e.key === 'ArrowDown' ? 1 : -1
+            choices[index < 0 ? (step === 1 ? 0 : choices.length - 1) : (index + step + choices.length) % choices.length]?.focus()
+          }
+        }
         if (open && e.key === 'Escape') {
           e.preventDefault()
           e.stopPropagation()
@@ -167,6 +200,19 @@ export function InkwellSearchSelect({
       ) : <>{trigger}{open && menu}</>}
     </div>
   )
-}
+})
 
 export const InkwellMultiFilter = InkwellSearchSelect
+
+/** Adapts the app's existing labelled dropdowns without changing their values or call sites. */
+export function WorkshopSearchSelect({ value, onChange, options, placeholder, size }: SelectProps) {
+  const field = useFieldContext()
+  const canClear = placeholder != null && !options.some(option => option.value === '')
+  return <InkwellSearchSelect floating single label={placeholder || 'Выберите вариант'}
+    labelledBy={field?.ids.label} describedBy={field?.ariaDescribedby}
+    inputId={field?.ids.control} disabled={field?.disabled || field?.readOnly} invalid={field?.invalid}
+    required={field?.required} size={size} placeholder={placeholder ?? 'Выберите вариант'}
+    options={options.map(option => ({ id: option.value, label: option.label }))}
+    values={value == null || (value === '' && !options.some(option => option.value === '')) ? [] : [value]}
+    onToggle={onChange} onClear={canClear ? () => onChange('') : undefined} />
+}

@@ -1,4 +1,4 @@
-import { createListCollection, Dialog, Portal, Select } from '@chakra-ui/react'
+import { Dialog, Portal } from '@chakra-ui/react'
 import { useId, useRef, useState } from 'react'
 import { nowLocal } from '@shared/lib/dates'
 import { notify } from '@shared/components/ui'
@@ -10,12 +10,12 @@ import { InkwellButton, InkwellField } from './Controls'
 import { InkwellDatePicker } from './InkwellDatePicker'
 import { InkwellTextarea } from './InkwellTextarea'
 import { defectDateIso } from './defectDate'
-import chevron from './assets/detail-chevron.svg'
+import { InkwellSearchSelect } from './ListFilters'
 import './defect-dialog.css'
 
 const reasonLists = {
-  holder: createListCollection({ items: holderDefectReasons.map(value => ({ value, label: defectReasonLabel[value] })) }),
-  candle: createListCollection({ items: candleDefectReasons.map(value => ({ value, label: defectReasonLabel[value] })) }),
+  holder: holderDefectReasons.map(id => ({ id, label: defectReasonLabel[id] })),
+  candle: candleDefectReasons.map(id => ({ id, label: defectReasonLabel[id] })),
 }
 
 export function DefectDialog({ kind, ids, onClose }: {
@@ -32,7 +32,7 @@ export function DefectDialog({ kind, ids, onClose }: {
   const [reasonOpen, setReasonOpen] = useState(false)
   const [dateOpen, setDateOpen] = useState(false)
   const close = useRef<HTMLButtonElement>(null)
-  const reasonTrigger = useRef<HTMLButtonElement>(null)
+  const reasonTrigger = useRef<HTMLInputElement>(null)
   const dateTrigger = useRef<HTMLButtonElement>(null)
   const rootId = useId()
   const date = defectDateIso(day, openedAt)
@@ -65,28 +65,15 @@ export function DefectDialog({ kind, ids, onClose }: {
               </Dialog.CloseTrigger>
             </header>
             <form className="inkwell-defect__form" noValidate onSubmit={e => { e.preventDefault(); submit() }}>
-              <Select.Root collection={reasonLists[kind]} value={reason ? [reason] : []} open={reasonOpen} invalid={reasonError} ids={{ trigger: `${rootId}-reason`, label: `${rootId}-reason-label` }}
-                onOpenChange={event => setReasonOpen(event.open)}
-                onValueChange={event => setReason(event.items[0]?.value)}
-                positioning={{ strategy: 'fixed', placement: 'bottom-start', sameWidth: true, gutter: 6 }}>
-                <InkwellField label="Причина" controlId={`${rootId}-reason`} labelId={`${rootId}-reason-label`}
-                  error={reasonError ? 'Выберите причину брака' : undefined} errorId={`${rootId}-reason-error`}>
-                  <Select.Control>
-                    <Select.Trigger ref={reasonTrigger} className="inkwell-defect__reason" aria-required="true"
-                      aria-describedby={reasonError ? `${rootId}-reason-error` : undefined}>
-                      <Select.ValueText placeholder="Выберите причину" />
-                      <img src={chevron} alt="" />
-                    </Select.Trigger>
-                  </Select.Control>
-                </InkwellField>
-                <Select.Positioner className="inkwell-defect__menu-positioner">
-                  <Select.Content className="inkwell-defect__menu">
-                    {reasonLists[kind].items.map(item => <Select.Item item={item} key={item.value}>
-                      <Select.ItemText>{item.label}</Select.ItemText>
-                    </Select.Item>)}
-                  </Select.Content>
-                </Select.Positioner>
-              </Select.Root>
+              <InkwellField label="Причина" controlId={`${rootId}-reason`} labelId={`${rootId}-reason-label`}
+                error={reasonError ? 'Выберите причину брака' : undefined} errorId={`${rootId}-reason-error`}>
+                <InkwellSearchSelect ref={reasonTrigger} className="inkwell-defect__reason" floating single required
+                  label="Причина" inputId={`${rootId}-reason`} labelledBy={`${rootId}-reason-label`}
+                  describedBy={reasonError ? `${rootId}-reason-error` : undefined} invalid={reasonError}
+                  open={reasonOpen} openOnFocus={false} onOpenChange={setReasonOpen}
+                  placeholder="Выберите причину" options={reasonLists[kind]} values={reason ? [reason] : []}
+                  onToggle={id => setReason(reasonLists[kind].find(option => option.id === id)?.id)} />
+              </InkwellField>
               <InkwellDatePicker ref={dateTrigger} label="Дата"
                 value={day} onChange={setDay} open={dateOpen} onOpenChange={setDateOpen}
                 error={dateError ? 'Укажите дату' : undefined} />

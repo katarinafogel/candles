@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Box, Button, Flex, HStack, IconButton, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 import { fmt } from '@workshop-core/lib/calc'
@@ -8,6 +9,8 @@ import { useData } from '../store'
 import { varnishTarget } from '@workshop-core/store/dataSlice'
 import type { Holder, HolderStage, MaterialCategory, WickScheme } from '@workshop-core/types'
 import { Check, Chips, Field, LeafMark, NumInput, Section, Select, TextArea, TextInput } from '@shared/components/ui'
+
+import { InkwellSearchSelect } from './inkwell/ListFilters'
 
 const dyeForms = [
   { value: 'liquid' as const, label: 'жидкий' },
@@ -41,6 +44,7 @@ export interface HolderSections {
 
 /** A skipped stage can be filled later without replaying its stock movement. */
 export function HolderFields({ f, onChange, show, showMixComment, holder }: { holder?: Holder; f: HolderForm; onChange: (f: HolderForm) => void; show: HolderSections; showMixComment?: boolean }) {
+  const paintFieldId = useId()
   const d = useData()
   const set = (patch: Partial<HolderForm>) => onChange({ ...f, ...patch })
   const section = (stage: HolderStage, fields: React.ReactNode) => {
@@ -131,8 +135,11 @@ export function HolderFields({ f, onChange, show, showMixComment, holder }: { ho
                   <TextArea value={f.description} onChange={(v) => set({ description: v })} rows={2} />
                 </Field>
                 {materialOptions(d, 'paint').length > 0 && (
-                  <Field label="Краски">
-                    <Chips multi value={f.paintIds} onChange={(v) => set({ paintIds: (v as string[]) ?? [] })} options={materialOptions(d, 'paint')} />
+                  <Field label="Краски" controlId={paintFieldId}>
+                    <InkwellSearchSelect label="Краски" inputId={paintFieldId} floating placeholder="Выберите краски"
+                      values={f.paintIds}
+                      options={materialOptions(d, 'paint').map(option => ({ id: option.value, label: option.label }))}
+                      onToggle={id => set({ paintIds: f.paintIds.includes(id) ? f.paintIds.filter(paint => paint !== id) : [...f.paintIds, id] })} />
                   </Field>
                 )}
               </>

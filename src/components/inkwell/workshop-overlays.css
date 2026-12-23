@@ -86,7 +86,7 @@ html[data-workshop] .app-toast {
 html[data-workshop] .app-toast .app-toast__status { display: none; }
 html[data-workshop] .app-toast [data-part="title"] {
   color: var(--inkwell-text);
-  font: 400 14px/20px var(--inkwell-control);
+  font: 500 14px/20px var(--inkwell-display);
 }
 html[data-workshop] .app-toast [data-part="description"] {
   color: var(--inkwell-muted);

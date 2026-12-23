@@ -48,6 +48,8 @@
   background: var(--inkwell-page);
   font: var(--inkwell-control-font);
 }
+.inkwell-multifilter[data-size="sm"] .inkwell-filter-trigger { min-height: 32px; }
+.inkwell-multifilter[data-disabled] { opacity: .45; }
 .inkwell-filter-trigger > input {
   flex: 1;
   min-width: 0;
@@ -72,6 +74,7 @@
 .inkwell-filter-trigger > button > svg { width: 20px; height: 20px; }
 .inkwell-filter-trigger:focus-within,
 .inkwell-filter-trigger[data-open] { border-color: var(--inkwell-gold); }
+.inkwell .inkwell-filter-trigger[data-invalid] { border-color: var(--inkwell-error); }
 .inkwell-filter-trigger > button:focus-visible { outline: 2px solid var(--inkwell-gold); }
 .inkwell-multifilter__options {
   --inkwell-filter-menu-max-width: min(20rem, var(--inkwell-filter-menu-available-width, calc(100vw - 32px)));

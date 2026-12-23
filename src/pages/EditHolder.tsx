@@ -1,7 +1,7 @@
 import { useFieldContext } from '@chakra-ui/react'
-import { useId, useState, type CSSProperties, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Empty, notify } from '@shared/components/ui'
+import { Empty, notify, Select } from '@shared/components/ui'
 import { toLocal } from '@shared/lib/dates'
 import { fmt, fmtDate } from '@workshop-core/lib/calc'
 import { holderToForm, type HolderForm } from '@workshop-core/lib/itemForms'
@@ -30,16 +30,6 @@ const materialKeys = {
   dampers: { key: 'dampersMat', count: 'dampersCount', category: 'cork', layers: false },
 } as const
 const dateValue = (date?: string) => date ? toLocal(date).slice(0, 10) : ''
-
-function EditSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  const field = useFieldContext()
-  return (
-    <span className="holder-edit__select">
-      <select {...field?.getSelectProps()} {...props} className="inkwell-input" />
-      <img src={chevronDown} alt="" />
-    </span>
-  )
-}
 
 function EditMaterial({ category, value, onChange, label = 'Материал' }: {
   category: MaterialCategory; value?: string; onChange: (value: string) => void; label?: string
@@ -228,12 +218,9 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
             <div className="holder-edit__pair">
               <InkwellField label="Цвет красителя"><InkwellInput value={draft.dyeColor} onChange={e => set({ dyeColor: e.currentTarget.value })} /></InkwellField>
               <InkwellField label="Вид красителя">
-                <EditSelect value={draft.dyeForm ?? ''} onChange={e => {
-                  const value = e.currentTarget.value
+                <Select value={draft.dyeForm ?? ''} placeholder="—" onChange={value => {
                   set({ dyeForm: value === 'liquid' || value === 'solid' ? value : undefined })
-                }}>
-                  <option value="">—</option><option value="liquid">Жидкий</option><option value="solid">Твёрдый</option>
-                </EditSelect>
+                }} options={[{ value: 'liquid', label: 'Жидкий' }, { value: 'solid', label: 'Твёрдый' }]} />
               </InkwellField>
             </div>
           </section>}

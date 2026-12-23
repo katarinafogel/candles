@@ -30,7 +30,7 @@ describe('shared overlay styling hooks', () => {
   it('uses compact type and hides status icons only in Workshop notifications', () => {
     const styles = readFileSync(new URL('../../../../../src/components/inkwell/workshop-overlays.css', import.meta.url), 'utf8')
     expect(styles).toMatch(/html\[data-workshop\][^{}]*\.app-toast[^{}]*\{[^}]*background:\s*var\(--inkwell-surface\)/)
-    expect(styles).toMatch(/html\[data-workshop\] \.app-toast \[data-part="title"\][^{}]*\{[^}]*font: 400 14px\/20px var\(--inkwell-control\)/)
+    expect(styles).toMatch(/html\[data-workshop\] \.app-toast \[data-part="title"\][^{}]*\{[^}]*font: 500 14px\/20px var\(--inkwell-display\)/)
     expect(styles).toMatch(/html\[data-workshop\] \.app-toast \.app-toast__status\s*\{\s*display: none/)
   })
 })

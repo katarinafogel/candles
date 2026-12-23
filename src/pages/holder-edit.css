@@ -81,14 +81,6 @@
   font: 500 16px/19px var(--inkwell-display);
 }
 .holder-edit__summary { display: block; }
-.holder-edit__select { display: grid; align-items: center; min-width: 0; position: relative; }
-.inkwell .holder-edit__select select {
-  appearance: none;
-  padding-inline-end: 35px;
-  width: 100%;
-}
-.inkwell .holder-edit__select select option { background: var(--inkwell-surface); color: var(--inkwell-text); }
-.holder-edit__select img { position: absolute; inset-inline-end: 10px; pointer-events: none; }
 .holder-edit__facts { display: grid; gap: 7px; }
 .holder-edit__facts dd { margin-top: 3px; }
 .holder-edit__mix-link { color: var(--inkwell-gold); }

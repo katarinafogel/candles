@@ -44,22 +44,7 @@
 }
 .inkwell-defect__heading button:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
 .inkwell-defect__form { display: grid; gap: 11px; }
-.inkwell-defect .inkwell-defect__reason {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 38px;
-  width: 100%;
-  padding: 0 10px 0 12px;
-  color: var(--inkwell-text);
-  background: var(--inkwell-page);
-  border: 1px solid var(--inkwell-control-border);
-  border-radius: var(--inkwell-control-radius);
-  font: 500 16px/20px var(--inkwell-display);
-}
-.inkwell-defect .inkwell-defect__reason[data-placeholder] { color: var(--inkwell-muted); }
-.inkwell-defect .inkwell-defect__reason:is(:focus, [data-state="open"]) { border-color: var(--inkwell-gold); outline: none; }
-.inkwell-defect .inkwell-defect__reason[data-invalid] { border-color: var(--inkwell-error); }
+.inkwell-defect .inkwell-defect__reason[data-open] { z-index: 3; }
 .inkwell-defect .inkwell-defect__warning { color: var(--inkwell-muted); font: 500 15px/19px var(--inkwell-display); }
 .inkwell-defect__actions { margin-top: 4px; }
 .inkwell .inkwell-defect__actions .inkwell-button { min-width: 104px; font-size: 13px; font-weight: 400; }
@@ -79,30 +64,8 @@
   opacity: 1;
   pointer-events: auto;
 }
-.inkwell-defect .inkwell-defect__menu-positioner { z-index: 3; }
-.inkwell-defect .inkwell-defect__menu {
-  padding: 4px 0;
-  color: var(--inkwell-text);
-  background: var(--inkwell-surface);
-  border: 1px solid var(--inkwell-control-border);
-  border-radius: var(--inkwell-control-radius);
-  font: 500 17px/21px var(--inkwell-display);
-}
-/* Keep the list anchored as it fades in with the modal scrim. */
-.inkwell-defect .inkwell-defect__menu[data-state="open"] {
-  animation: defect-menu-in var(--defect-menu-duration) var(--defect-menu-ease) both;
-}
-.inkwell-defect .inkwell-defect__menu[data-state="closed"] {
-  animation: defect-menu-out var(--defect-menu-duration) var(--defect-menu-ease) both;
-  pointer-events: none;
-}
-@keyframes defect-menu-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes defect-menu-out { from { opacity: 1; } to { opacity: 0; } }
-.inkwell-defect__menu [role="option"] { padding: 8px 16px; border-radius: 0; }
-.inkwell-defect__menu [role="option"]:is([data-highlighted], [data-state="checked"]) { background: var(--inkwell-neutral); }
 @media (prefers-reduced-motion: reduce) {
   .inkwell.inkwell-defect,
-  .inkwell.inkwell-defect__backdrop,
-  .inkwell-defect .inkwell-defect__menu[data-state] { animation: none; }
+  .inkwell.inkwell-defect__backdrop { animation: none; }
   .inkwell-defect__menu-scrim { transition: none; }
 }
