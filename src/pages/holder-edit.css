@@ -17,10 +17,10 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 16px;
-  margin-bottom: 30px;
+  margin-bottom: 16px;
 }
 .holder-edit__header h1 { font: 600 32px/39px var(--inkwell-display); }
-.holder-edit__actions, .holder-edit__paints { display: flex; flex-wrap: wrap; gap: 12px; }
+.holder-edit__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .inkwell .holder-edit__actions .inkwell-button { min-inline-size: 108px; }
 .inkwell .holder-edit__actions .inkwell-button[data-inkwell-tone="primary"] { min-inline-size: 120px; }
 
@@ -41,15 +41,25 @@
   justify-content: space-between;
   align-items: start;
   width: 100%;
-  min-height: 62px;
   text-align: start;
-  padding: 16px 20px 13px;
+  padding: 16px 20px 5px;
   cursor: pointer;
   border-radius: var(--inkwell-panel-radius);
 }
-.holder-edit__step-toggle[aria-expanded="true"] { min-height: 0; padding-bottom: 5px; }
 .holder-edit__step-toggle:hover { color: var(--inkwell-gold); }
 .holder-edit__step-name { display: block; }
+.holder-edit__step-summary {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--holder-detail-motion);
+}
+.holder-edit__step-summary[data-visible] { grid-template-rows: 1fr; }
+.holder-edit__step-summary > span { min-height: 0; overflow: hidden; }
+.holder-edit__step-summary .holder-edit__summary { padding-bottom: 7px; }
+.holder-edit__step > .holder-detail__reveal {
+  opacity: 1;
+  transition-property: grid-template-rows;
+}
 .holder-edit__step-fields {
   display: grid;
   gap: 10px;
@@ -89,7 +99,9 @@
   outline: 2px solid var(--inkwell-gold);
   outline-offset: -2px;
 }
-.holder-edit .holder-detail__reveal-mask { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .holder-edit__step-summary { transition: none; }
+}
 
 @media (min-width: 64rem) {
   .holder-edit__columns { grid-template-columns: minmax(0, 698fr) minmax(0, 450fr); }

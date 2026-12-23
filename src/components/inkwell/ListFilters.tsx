@@ -1,3 +1,4 @@
+import { Popover } from '@chakra-ui/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import './list.css'
@@ -32,13 +33,19 @@ export function filterInkwellOptions(options: FilterOption[], query: string) {
   return term ? options.filter((option) => normalize(option.label).includes(term)) : options
 }
 
-export function InkwellMultiFilter({ label, placeholder, options, values, onToggle, onClear }: {
+export function InkwellSearchSelect({
+  label, placeholder, options, values, onToggle, onClear, clearLabel = placeholder, inputId, single = false, floating = false,
+}: {
   label: string
   placeholder: string
   options: FilterOption[]
   values: string[]
   onToggle: (value: string) => void
   onClear?: () => void
+  clearLabel?: string
+  inputId?: string
+  single?: boolean
+  floating?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -72,7 +79,7 @@ export function InkwellMultiFilter({ label, placeholder, options, values, onTogg
   useEffect(() => {
     const anchor = root.current
     const menu = popup.current
-    if (!open || !anchor || !menu) return
+    if (floating || !open || !anchor || !menu) return
 
     const fitMenu = () => {
       const available = document.documentElement.clientWidth - anchor.getBoundingClientRect().left - 16
@@ -87,10 +94,59 @@ export function InkwellMultiFilter({ label, placeholder, options, values, onTogg
       observer.disconnect()
       window.removeEventListener('resize', fitMenu)
     }
-  }, [open])
+  }, [floating, open])
+
+  const trigger = (
+    <div className="inkwell-filter-trigger" data-open={open || undefined}>
+      <input ref={input} id={inputId} type="text" autoComplete="off" aria-label={label}
+        aria-controls={open ? popupId : undefined}
+        placeholder={open ? 'Найти…' : summary} value={query}
+        onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+        onChange={(e) => { setQuery(e.currentTarget.value); setOpen(true) }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            if (!open) setOpen(true)
+          }
+          if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            if (open) popup.current?.querySelector<HTMLInputElement | HTMLButtonElement>('input, button')?.focus()
+            else setOpen(true)
+          }
+        }} />
+      <button type="button" aria-label={`${label}: ${summary}`} aria-expanded={open}
+        aria-controls={open ? popupId : undefined}
+        onClick={() => {
+          if (open) close()
+          else {
+            setOpen(true)
+            input.current?.focus()
+          }
+        }}>
+        <LuChevronDown aria-hidden="true" />
+      </button>
+    </div>
+  )
+  const clear = () => { onClear?.(); closeAndFocusInput() }
+  const menu = (
+    <div ref={popup} id={popupId} className="inkwell-multifilter__options" role="group" aria-label={label}
+      data-floating={floating || undefined}>
+      {onClear && !query.trim() && (single
+        ? <button type="button" className="inkwell-search-select__option" aria-pressed={!values.length} onClick={clear}>{clearLabel}</button>
+        : <InkwellCheck showLabel checked={!values.length} label={clearLabel} onChange={clear} />)}
+      {!visibleOptions.length && <p className="inkwell-multifilter__empty" role="status">
+        {query.trim() ? 'Ничего не найдено' : 'Нет вариантов'}
+      </p>}
+      {visibleOptions.map((item) => single
+        ? <button key={item.id} type="button" className="inkwell-search-select__option" aria-pressed={values.includes(item.id)}
+            onClick={() => { onToggle(item.id); closeAndFocusInput() }}>{item.label}</button>
+        : <InkwellCheck key={item.id} showLabel label={item.label} checked={values.includes(item.id)}
+            onChange={() => onToggle(item.id)} />)}
+    </div>
+  )
 
   return (
-    <div className="inkwell-multifilter" ref={root}
+    <div className="inkwell-multifilter" ref={root} data-floating={floating || undefined}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}
       onKeyDown={(e) => {
         if (open && e.key === 'Escape') {
@@ -99,40 +155,18 @@ export function InkwellMultiFilter({ label, placeholder, options, values, onTogg
           closeAndFocusInput()
         }
       }}>
-      <div className="inkwell-filter-trigger" data-open={open || undefined}>
-        <input ref={input} type="text" autoComplete="off" aria-label={label}
-          aria-controls={open ? popupId : undefined}
-          placeholder={open ? 'Найти…' : summary} value={query}
-          onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-          onChange={(e) => { setQuery(e.currentTarget.value); setOpen(true) }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') {
-              e.preventDefault()
-              if (open) popup.current?.querySelector('input')?.focus()
-              else setOpen(true)
-            }
-          }} />
-        <button type="button" aria-label={`${label}: ${summary}`} aria-expanded={open}
-          aria-controls={open ? popupId : undefined}
-          onClick={() => {
-            if (open) close()
-            else {
-              setOpen(true)
-              input.current?.focus()
-            }
-          }}>
-          <LuChevronDown aria-hidden="true" />
-        </button>
-      </div>
-      {open && <div ref={popup} id={popupId} className="inkwell-multifilter__options" role="group" aria-label={label}>
-        {onClear && !query.trim() && <InkwellCheck showLabel checked={!values.length} label={placeholder}
-          onChange={() => { onClear(); closeAndFocusInput() }} />}
-        {!visibleOptions.length && <p className="inkwell-multifilter__empty" role="status">
-          {query.trim() ? 'Ничего не найдено' : 'Нет вариантов'}
-        </p>}
-        {visibleOptions.map((item) => <InkwellCheck key={item.id} showLabel label={item.label}
-          checked={values.includes(item.id)} onChange={() => onToggle(item.id)} />)}
-      </div>}
+      {floating ? (
+        <Popover.Root unstyled open={open} autoFocus={false} restoreFocus={false} portalled={false}
+          closeOnInteractOutside={false} closeOnEscape={false} ids={{ content: popupId }}
+          positioning={{ strategy: 'fixed', placement: 'bottom-start', sameWidth: true, gutter: 6 }}>
+          <Popover.Anchor asChild>{trigger}</Popover.Anchor>
+          {open && <Popover.Positioner className="inkwell-search-select__positioner">
+            <Popover.Content asChild>{menu}</Popover.Content>
+          </Popover.Positioner>}
+        </Popover.Root>
+      ) : <>{trigger}{open && menu}</>}
     </div>
   )
 }
+
+export const InkwellMultiFilter = InkwellSearchSelect

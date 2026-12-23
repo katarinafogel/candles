@@ -10,7 +10,7 @@ export function HolderDetailReveal({ open, id, children, afterOpen }: {
 }) {
   return (
     <div id={id} className="holder-detail__reveal" data-open={open || undefined}
-      aria-hidden={open ? undefined : true}
+      aria-hidden={open ? undefined : true} {...(open ? {} : { inert: '' })}
       onTransitionEnd={afterOpen ? (event) => {
         if (open && event.target === event.currentTarget && event.propertyName === 'grid-template-rows') afterOpen()
       } : undefined}>

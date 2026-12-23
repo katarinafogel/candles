@@ -1,7 +1,7 @@
 import { toIso, toLocal } from '@shared/lib/dates'
 import { formToHolder, type HolderDetails, type HolderForm } from '@workshop-core/lib/itemForms'
 import { applicableStages } from '@workshop-core/lib/workflow'
-import type { Holder } from '@workshop-core/types'
+import type { Holder, Material, Unit } from '@workshop-core/types'
 
 const stageDetails = [
   ['priming', 'primer'], ['varnishingIn', 'varnishIn'], ['painted', 'painting'],
@@ -26,6 +26,15 @@ export function holderStageConsumption(h: Holder, stage: HolderEditStage) {
   const recorded = [...h.history].reverse().filter(e => !e.skipped && !e.params?.undoDefect)
   const entry = recorded.find(e => (e.stage === stage || e.stage === stage + 'Drying') && e.consumption.length)
   return entry?.consumption ?? []
+}
+
+export function holderStageConsumptionFields(
+  h: Holder, stage: HolderEditStage, materials: Record<string, Pick<Material, 'unit'> | undefined>,
+): { qty: number; unit?: Unit }[] {
+  return holderStageConsumption(h, stage).map(({ qty, materialId, decorId }) => ({
+    qty,
+    unit: (materialId ? materials[materialId]?.unit : undefined) ?? (decorId ? 'pcs' : undefined),
+  }))
 }
 
 export function holderEditDay(value: string, original: string | undefined) {

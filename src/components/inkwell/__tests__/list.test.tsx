@@ -1,7 +1,9 @@
+import { ChakraProvider } from '@chakra-ui/react'
+import { system } from '@shared/theme'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { InkwellTicket, InkwellProgress } from '../ListCard'
-import { filterInkwellOptions, InkwellCheck, InkwellMultiFilter } from '../ListFilters'
+import { filterInkwellOptions, InkwellCheck, InkwellMultiFilter, InkwellSearchSelect } from '../ListFilters'
 import { holderDays, holderDryingTime, holderLayerLabel, holderSwatch } from '../holderDisplay'
 
 describe('Inkwell list controls', () => {
@@ -17,6 +19,15 @@ describe('Inkwell list controls', () => {
     expect(html).toContain('type="text"')
     expect(html).toContain('placeholder="Выбрано: 2"')
     expect(html).not.toContain('Сохнет')
+  })
+
+  it('reuses the searchable trigger for a single labelled material field in a scrolling form', () => {
+    const html = renderToStaticMarkup(<ChakraProvider value={system}>
+      <InkwellSearchSelect label="Материал" inputId="material" floating single placeholder="Выберите материал"
+        values={['matte']} options={[{ id: 'matte', label: 'Матовый' }]} onToggle={() => {}} />
+    </ChakraProvider>)
+    expect(html).toMatch(/<input(?=[^>]*id="material")(?=[^>]*aria-label="Материал")(?=[^>]*placeholder="Матовый")[^>]*>/)
+    expect(html).toContain('data-floating="true"')
   })
 
   it('matches dropdown labels and batch IDs as the user types', () => {

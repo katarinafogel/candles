@@ -11,10 +11,12 @@ import { actions } from '@workshop-core/store/dataSlice'
 import type { Holder, MaterialCategory } from '@workshop-core/types'
 import { useAppDispatch, useData } from '../store'
 import { InkwellButton, InkwellField, InkwellInput } from '../components/inkwell/Controls'
+import { InkwellSearchSelect } from '../components/inkwell/ListFilters'
+import { InkwellDatePicker } from '../components/inkwell/InkwellDatePicker'
 import { InkwellTextarea } from '../components/inkwell/InkwellTextarea'
 import { HolderDetailReveal } from '../components/inkwell/HolderDetailReveal'
 import { holderDetailBack } from '../components/inkwell/holderDetail'
-import { holderEditChanges, holderEditStages, holderStageConsumption } from '../components/inkwell/holderEdit'
+import { holderEditChanges, holderEditStages, holderStageConsumptionFields } from '../components/inkwell/holderEdit'
 import { holderSwatch } from '../components/inkwell/holderDisplay'
 import chevronDown from '../components/inkwell/assets/edit-stage-down.svg'
 import chevronUp from '../components/inkwell/assets/edit-stage-up.svg'
@@ -39,19 +41,15 @@ function EditSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
   )
 }
 
-function EditMaterial({ category, value, onChange }: {
-  category: MaterialCategory; value?: string; onChange: (value: string) => void
+function EditMaterial({ category, value, onChange, label = 'Материал' }: {
+  category: MaterialCategory; value?: string; onChange: (value: string) => void; label?: string
 }) {
   const d = useData()
-  const options = materialsOf(d, category)
-  const includeOriginal = value && !options.some(m => m.id === value)
-  return (
-    <EditSelect value={value ?? ''} onChange={e => onChange(e.currentTarget.value)}>
-      <option value="">—</option>
-      {includeOriginal && <option value={value}>{d.materials[value]?.name ?? value}</option>}
-      {options.map(m => <option key={m.id} value={m.id}>{m.name}{m.maker && ` · ${m.maker}`}</option>)}
-    </EditSelect>
-  )
+  const field = useFieldContext()
+  const options = materialsOf(d, category).map(m => ({ id: m.id, label: m.maker ? `${m.name} · ${m.maker}` : m.name }))
+  if (value && !options.some(m => m.id === value)) options.unshift({ id: value, label: d.materials[value]?.name ?? value })
+  return <InkwellSearchSelect label={label} inputId={field?.ids.control} floating single placeholder="Выберите материал"
+    clearLabel="Не выбрано" options={options} values={value ? [value] : []} onToggle={onChange} onClear={() => onChange('')} />
 }
 
 function EditQuantity({ value, onChange, min = 0, fractions = false }: {
@@ -76,13 +74,15 @@ function StagePanel({ label, details, skipped, children }: {
           onClick={() => setOpen(prev => !prev)}>
           <span>
             <span className="holder-edit__step-name">{label}</span>
-            {!open && <span className="holder-edit__summary">{skipped ? 'Пропущен' : details || 'Не заполнено'}</span>}
+            <span className="holder-edit__step-summary" data-visible={!open || undefined} aria-hidden={open || undefined}>
+              <span><span className="holder-edit__summary">{skipped ? 'Пропущен' : details || 'Не заполнено'}</span></span>
+            </span>
           </span>
           <img src={open ? chevronUp : chevronDown} alt="" />
         </button>
       </h2>
       <HolderDetailReveal id={id} open={open}>
-        <fieldset className="holder-edit__step-fields" disabled={!open} aria-label={label}>
+        <fieldset className="holder-edit__step-fields" aria-label={label}>
           {skipped && <p className="holder-edit__summary">Пропущен</p>}
           {children}
         </fieldset>
@@ -146,24 +146,22 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
               return <StagePanel key={stage} label={name} skipped={skipped} details={summary}>
                 <InkwellField label="Описание покраски"><InkwellTextarea value={draft.description}
                   onChange={e => set({ description: e.currentTarget.value })} /></InkwellField>
-                {!!paints.length && <InkwellField label="Краски" labelAsText labelId={`holder-edit-paints-${h.id}`}>
-                  <div className="holder-edit__paints" role="group" aria-labelledby={`holder-edit-paints-${h.id}`}>
-                    {paints.map(m => <InkwellButton key={m.id} tone={draft.paintIds.includes(m.id) ? 'primary' : 'outline'}
-                      className="inkwell-button--compact" aria-pressed={draft.paintIds.includes(m.id)}
-                      onClick={() => set({ paintIds: draft.paintIds.includes(m.id) ? draft.paintIds.filter(id => id !== m.id) : [...draft.paintIds, m.id] })}>
-                      {m.name}
-                    </InkwellButton>)}
-                  </div>
-                </InkwellField>}
+                <InkwellField label="Краски" controlId={`holder-edit-paints-${h.id}`}>
+                  <InkwellSearchSelect label="Краски" inputId={`holder-edit-paints-${h.id}`} floating
+                    placeholder="Выберите краски"
+                    options={paints.map(m => ({ id: m.id, label: m.maker ? `${m.name} · ${m.maker}` : m.name }))}
+                    values={draft.paintIds} onToggle={id => set({
+                      paintIds: draft.paintIds.includes(id) ? draft.paintIds.filter(paintId => paintId !== id) : [...draft.paintIds, id],
+                    })} />
+                </InkwellField>
               </StagePanel>
             }
             const config = materialKeys[stage]
             const material = draft[config.key]
             const count = draft[config.count]
-            const usage = holderStageConsumption(h, stage).map(c => {
-              const m = c.materialId ? d.materials[c.materialId] : undefined
-              return [fmt(c.qty), m ? unitLabel[m.unit] : c.decorId ? unitLabel.pcs : undefined].filter(Boolean).join(' ')
-            }).join(' · ')
+            const recordedUsage = holderStageConsumptionFields(h, stage, d.materials)
+            const usage = recordedUsage.map(({ qty, unit }) => unit ? `${fmt(qty)} ${unitLabel[unit]}` : fmt(qty)).join(' · ')
+            const fields = recordedUsage.length ? recordedUsage : [{ qty: undefined, unit: undefined }]
             const summary = [material && (d.materials[material]?.name ?? material), count || undefined, usage].filter(Boolean).join(' · ')
             return <StagePanel key={stage} label={name} skipped={skipped} details={summary}>
               <InkwellField label="Материал"><EditMaterial category={config.category} value={material}
@@ -173,9 +171,12 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
                   <EditQuantity value={count} min={stage === 'hardware' ? 1 : 0}
                     onChange={v => set({ [config.count]: config.layers ? v ?? 0 : v })} />
                 </InkwellField>
-                <InkwellField label="Фактический расход">
-                  <InkwellInput readOnly value={usage || '—'} title="Расход из истории; правки формы не меняют склад" />
-                </InkwellField>
+                {fields.map(({ qty, unit }, index) => (
+                  <InkwellField key={index} label={unit ? `Фактический расход, ${unitLabel[unit]}` : 'Фактический расход'}>
+                    <InkwellInput type="number" step="any" readOnly value={qty ?? ''} placeholder="—"
+                      title="Расход из истории; правки формы не меняют склад" />
+                  </InkwellField>
+                ))}
               </div>
             </StagePanel>
           })}
@@ -198,12 +199,9 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
             </dl>
             {((h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying'))) || h.dryEnd) && (
               <div className="holder-edit__pair">
-                {h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying')) && <InkwellField label="Дата распалубки">
-                  <InkwellInput type="date" value={dryStart} onChange={e => setDryStart(e.currentTarget.value)} />
-                </InkwellField>}
-                {h.dryEnd && <InkwellField label="Конец сушки гипса">
-                  <InkwellInput type="date" value={dryEnd} onChange={e => setDryEnd(e.currentTarget.value)} />
-                </InkwellField>}
+                {h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying')) &&
+                  <InkwellDatePicker label="Дата распалубки" value={dryStart} onChange={setDryStart} />}
+                {h.dryEnd && <InkwellDatePicker label="Конец сушки гипса" value={dryEnd} onChange={setDryEnd} />}
               </div>
             )}
           </section>
@@ -220,7 +218,7 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
               ['dye', 'Краситель', 'plasterDye'],
             ] as const).map(([key, label, category]) => (
               <div className="holder-edit__pair" key={key}>
-                {category && <InkwellField label={label}><EditMaterial category={category} value={draft.mat[key]} onChange={v =>
+                {category && <InkwellField label={label}><EditMaterial label={label} category={category} value={draft.mat[key]} onChange={v =>
                   set({ mat: { ...draft.mat, [key]: v || undefined }, ...(key === 'dye' && !draft.dyeColor ? { dyeColor: dyeColorOf(d, v) } : {}) })} />
                 </InkwellField>}
                 <InkwellField label={`${label}, г`}><EditQuantity fractions value={draft.grams[key]}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { holderToForm } from '@workshop-core/lib/itemForms'
 import type { Holder, StageEntry } from '@workshop-core/types'
-import { holderEditChanges, holderEditDay, holderEditStages } from '../holderEdit'
+import { holderEditChanges, holderEditDay, holderEditStages, holderStageConsumptionFields } from '../holderEdit'
 
 const date = '2026-12-11T13:31:00'
 const entry = (stage: StageEntry['stage'], skipped?: boolean): StageEntry => ({ stage, date, skipped, consumption: [] })
@@ -20,6 +20,15 @@ describe('Inkwell holder edit', () => {
       { stage: 'painted', skipped: true },
       { stage: 'varnishingOut', skipped: false },
       { stage: 'dampers', skipped: false },
+    ])
+  })
+
+  it('keeps recorded quantities numeric and derives units from the historical stock entries', () => {
+    const coated: Holder = { ...h, history: [...h.history, {
+      ...entry('varnishingOutDrying'), consumption: [{ materialId: 'lacquer', qty: 15.5 }, { decorId: 'decoration', qty: 2 }, { materialId: 'removed', qty: 1 }],
+    }] }
+    expect(holderStageConsumptionFields(coated, 'varnishingOut', { lacquer: { unit: 'ml' } })).toEqual([
+      { qty: 15.5, unit: 'ml' }, { qty: 2, unit: 'pcs' }, { qty: 1, unit: undefined },
     ])
   })
 

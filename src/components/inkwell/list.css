@@ -99,6 +99,28 @@
 .inkwell-multifilter__options .inkwell-check:hover { background: var(--inkwell-neutral); }
 .inkwell-multifilter__empty { padding: 10px 8px; color: var(--inkwell-muted); }
 
+/* A fixed menu can escape a scrolling column or a stage disclosure's clipping mask. */
+.inkwell-search-select__positioner { --z-index: 4; }
+.inkwell-multifilter__options[data-floating] {
+  position: relative;
+  inset: auto;
+  z-index: 4;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: none;
+  max-block-size: min(16rem, 42dvh, var(--available-height, 100dvh));
+}
+.inkwell-search-select__option {
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: var(--inkwell-control-radius);
+  text-align: start;
+  cursor: pointer;
+}
+.inkwell-search-select__option[aria-pressed="true"],
+.inkwell-search-select__option:hover { background: var(--inkwell-neutral); }
+.inkwell-search-select__option:focus-visible { outline: 1px solid var(--inkwell-gold); outline-offset: -1px; }
+
 .inkwell-ticket {
   position: relative;
   display: flex;
