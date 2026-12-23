@@ -1,4 +1,5 @@
 @import '../../src/components/inkwell/tokens.css';
+@import '../../src/components/inkwell/workshop-overlays.css';
 
 /* The document's canvas can show through at the ends of elastic scrolling. */
 html[data-workshop], html[data-workshop] body {

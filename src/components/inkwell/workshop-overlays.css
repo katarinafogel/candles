@@ -1,0 +1,104 @@
+/* Shared Chakra overlays are portalled to body. Scope the skin to this app, not the sidebar. */
+html[data-workshop] :is(.app-overlay__surface, .app-toast) {
+  --inkwell-overlay-border: color-mix(in srgb, var(--inkwell-muted) 36%, transparent);
+  background: var(--inkwell-surface);
+  border-color: var(--inkwell-overlay-border);
+  color: var(--inkwell-text);
+  color-scheme: dark;
+  font-family: var(--inkwell-control);
+}
+
+html[data-workshop] .app-overlay__backdrop {
+  background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent);
+  backdrop-filter: none;
+}
+
+/* The children of shared dialogs still use legacy Chakra recipes, so map their tokens locally. */
+html[data-workshop] .app-overlay__surface {
+  --chakra-fonts-heading: var(--inkwell-display);
+  --chakra-fonts-body: var(--inkwell-control);
+  --chakra-fonts-hand: var(--inkwell-control);
+  --chakra-colors-bg: var(--inkwell-page);
+  --chakra-colors-bg-panel: var(--inkwell-surface);
+  --chakra-colors-bg-subtle: var(--inkwell-page);
+  --chakra-colors-bg-muted: var(--inkwell-control-surface);
+  --chakra-colors-bg-emphasized: var(--inkwell-neutral);
+  --chakra-colors-fg: var(--inkwell-text);
+  --chakra-colors-fg-muted: var(--inkwell-muted);
+  --chakra-colors-fg-subtle: var(--inkwell-muted);
+  --chakra-colors-border: var(--inkwell-overlay-border);
+  --chakra-colors-border-muted: var(--inkwell-overlay-border);
+  --chakra-colors-border-emphasized: var(--inkwell-overlay-border);
+  --chakra-colors-ember-100: var(--inkwell-text);
+  --chakra-colors-ember-300: var(--inkwell-gold);
+  --chakra-colors-color-palette-solid: var(--inkwell-gold);
+  --chakra-colors-color-palette-contrast: var(--inkwell-chrome);
+  --chakra-colors-color-palette-focus-ring: var(--inkwell-gold);
+  --chakra-colors-color-palette-fg: var(--inkwell-text);
+  --chakra-colors-color-palette-subtle: var(--inkwell-control-surface);
+  --chakra-colors-color-palette-muted: var(--inkwell-neutral);
+  --chakra-colors-color-palette-border: var(--inkwell-overlay-border);
+  background-image: none;
+  scrollbar-color: var(--inkwell-neutral) transparent;
+}
+html[data-workshop] .app-overlay__surface :is(.app-overlay__title, .app-overlay__confirm-message) {
+  color: var(--inkwell-text);
+  font: 600 25px/30px var(--inkwell-display);
+}
+html[data-workshop] .app-overlay__surface :is(.chakra-input, .chakra-textarea, .chakra-native-select__field) {
+  background: var(--inkwell-page);
+  color: var(--inkwell-text);
+  border-color: var(--inkwell-overlay-border);
+  font-family: var(--inkwell-control);
+}
+html[data-workshop] .app-overlay__surface :is(.chakra-input, .chakra-textarea, .chakra-native-select__field):focus-visible {
+  border-color: var(--inkwell-gold);
+}
+html[data-workshop] .app-overlay__surface :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--inkwell-error);
+}
+
+html[data-workshop] .app-overlay__confirm-actions { justify-content: space-between; }
+html[data-workshop] .app-overlay__confirm-actions [data-confirm-tone] {
+  border: 0;
+  border-radius: var(--inkwell-control-radius);
+  font: var(--inkwell-control-font);
+}
+html[data-workshop] .app-overlay__confirm-actions [data-confirm-tone="cancel"] {
+  color: var(--inkwell-text);
+  background: var(--inkwell-neutral);
+}
+html[data-workshop] .app-overlay__confirm-actions [data-confirm-tone="danger"] {
+  color: var(--inkwell-error);
+  background: var(--inkwell-danger-bg);
+}
+html[data-workshop] .app-overlay__confirm-actions [data-confirm-tone="accept"] {
+  color: var(--inkwell-chrome);
+  background: var(--inkwell-gold);
+  font-weight: 600;
+}
+html[data-workshop] .app-overlay__confirm-actions [data-confirm-tone]:enabled:hover { filter: brightness(1.12); }
+
+html[data-workshop] .app-toast {
+  --inkwell-toast-accent: var(--inkwell-gold);
+  border-radius: var(--inkwell-panel-radius);
+}
+html[data-workshop] .app-toast[data-toast-tone="warning"] { --inkwell-toast-accent: var(--inkwell-warning); }
+html[data-workshop] .app-toast[data-toast-tone="error"] { --inkwell-toast-accent: var(--inkwell-error); }
+html[data-workshop] .app-toast [data-part="title"] {
+  color: var(--inkwell-text);
+  font: 600 20px/24px var(--inkwell-display);
+}
+html[data-workshop] .app-toast [data-part="description"] {
+  color: var(--inkwell-muted);
+  font: 400 13px/18px var(--inkwell-control);
+}
+html[data-workshop] .app-toast :is([data-part="indicator"], [role="status"]) { color: var(--inkwell-toast-accent); }
+html[data-workshop] .app-toast [data-part="close-trigger"] { color: var(--inkwell-muted); }
+html[data-workshop] .app-toast [data-part="close-trigger"]:hover { color: var(--inkwell-text); background: var(--inkwell-neutral); }
+html[data-workshop] .app-toast [data-part="action-trigger"] {
+  color: var(--inkwell-gold);
+  border-color: var(--inkwell-overlay-border);
+  font: var(--inkwell-control-font);
+}
+html[data-workshop] .app-toast [data-part="action-trigger"]:hover { background: var(--inkwell-neutral); }
