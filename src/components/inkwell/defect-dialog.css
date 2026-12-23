@@ -1,0 +1,101 @@
+.inkwell.inkwell-defect__backdrop { background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent); }
+.inkwell-defect__positioner { padding: 12px; }
+.inkwell.inkwell-defect {
+  --inkwell-control-height: 38px;
+  --inkwell-control-border: #b9bcc861;
+  --inkwell-error: #e8a4aa;
+  --inkwell-danger-bg: #482e38;
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  background: var(--inkwell-surface);
+  color: var(--inkwell-text);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: none;
+}
+.inkwell-defect__heading, .inkwell-defect__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.inkwell-defect__heading h2 { font: 600 25px/30px var(--inkwell-display); }
+.inkwell-defect__heading button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--inkwell-muted);
+  font: 500 23px/1 var(--inkwell-display);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.inkwell-defect__heading button:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
+.inkwell-defect__form { display: grid; gap: 11px; }
+.inkwell-defect__field { display: grid; min-width: 0; }
+.inkwell-defect .inkwell-defect__label { color: var(--inkwell-text); font: 500 16px/20px var(--inkwell-display); }
+.inkwell-defect .inkwell-defect__reason {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  width: 100%;
+  padding: 0 10px 0 12px;
+  color: var(--inkwell-text);
+  background: var(--inkwell-page);
+  border: 1px solid var(--inkwell-control-border);
+  border-radius: var(--inkwell-control-radius);
+  font: 500 16px/20px var(--inkwell-display);
+}
+.inkwell-defect .inkwell-defect__reason[data-placeholder] { color: var(--inkwell-muted); }
+.inkwell-defect .inkwell-defect__reason:is(:focus, [data-state="open"]) { border-color: var(--inkwell-gold); outline: none; }
+.inkwell-defect .inkwell-defect__reason[data-invalid] { border-color: var(--inkwell-error); }
+.inkwell-defect__day { position: relative; }
+.inkwell-defect__day > img { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.inkwell-defect__day input { width: 100%; }
+.inkwell-defect__day input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
+.inkwell-defect textarea {
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+  background: var(--inkwell-page);
+  color: var(--inkwell-text);
+  border: 1px solid var(--inkwell-control-border);
+  border-radius: var(--inkwell-control-radius);
+  font: var(--inkwell-control-font);
+  padding: 12px;
+}
+.inkwell-defect textarea::placeholder { color: var(--inkwell-muted); opacity: 1; }
+.inkwell-defect textarea:focus { outline: none; border: 2px solid var(--inkwell-gold); padding: 11px; }
+.inkwell-defect textarea::-webkit-resizer { background: url('./assets/defect-resizer.svg') right 5px bottom 5px no-repeat; }
+.inkwell-defect__error { color: var(--inkwell-error); font: 500 15px/19px var(--inkwell-display); }
+.inkwell-defect .inkwell-defect__warning { color: var(--inkwell-muted); font: 500 15px/19px var(--inkwell-display); }
+.inkwell-defect__actions { margin-top: 4px; }
+.inkwell .inkwell-defect__actions .inkwell-button { min-width: 104px; font-size: 13px; font-weight: 400; }
+.inkwell .inkwell-defect__actions .inkwell-button[data-inkwell-tone="danger"] { min-width: 110px; }
+.inkwell-defect__menu-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent);
+}
+.inkwell-defect .inkwell-defect__menu-positioner { z-index: 3; }
+.inkwell-defect .inkwell-defect__menu {
+  padding: 4px 0;
+  color: var(--inkwell-text);
+  background: var(--inkwell-surface);
+  border: 1px solid var(--inkwell-control-border);
+  border-radius: var(--inkwell-control-radius);
+  font: 500 17px/21px var(--inkwell-display);
+}
+.inkwell-defect__menu [role="option"] { padding: 8px 16px; border-radius: 0; }
+.inkwell-defect__menu [role="option"]:is([data-highlighted], [data-state="checked"]) { background: var(--inkwell-neutral); }
+@media (prefers-reduced-motion: reduce) {
+  .inkwell.inkwell-defect, .inkwell.inkwell-defect__backdrop { animation: none; }
+}
