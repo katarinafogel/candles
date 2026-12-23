@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
 import type { Holder } from '@workshop-core/types'
 import { HolderDetailHistory } from '../HolderDetailHistory'
 
@@ -15,6 +16,8 @@ describe('holder history toggle', () => {
   it('does not render a toggle when there are no recorded skips', () => {
     const html = renderToStaticMarkup(<HolderDetailHistory holder={holder} />)
     expect(html).toContain('Покраска')
+    expect(html).toContain(`>${fmtDate(date)}</p>`)
+    expect(html).not.toContain(fmtDateTime(date))
     expect(html).not.toContain('Показывать пропущенные этапы')
   })
 

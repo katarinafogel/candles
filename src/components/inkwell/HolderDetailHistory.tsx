@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { fmt, fmtDateTime } from '@workshop-core/lib/calc'
+import { fmt, fmtDate } from '@workshop-core/lib/calc'
 import { unitLabel } from '@workshop-core/lib/labels'
 import type { Holder } from '@workshop-core/types'
 import { useData } from '../../store'
@@ -48,7 +48,7 @@ export function HolderDetailHistory({ holder }: { holder: Holder }) {
                 <div className="holder-detail__timeline-row">
                   <img className="holder-detail__mark" src={marks[mark]} alt="" />
                   <p>{label}</p>
-                  <p className="holder-detail__meta">{entry.skipped ? 'Пропущен' : fmtDateTime(entry.date)}</p>
+                  <p className="holder-detail__meta">{entry.skipped ? 'Пропущен' : fmtDate(entry.date)}</p>
                   {comment && <p className="holder-detail__meta">{comment}</p>}
                   {usage && <p className="holder-detail__meta">{entry.skipped ? 'Списано и возвращено' : 'Списано'} · {usage}</p>}
                 </div>

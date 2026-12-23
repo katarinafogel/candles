@@ -1,0 +1,42 @@
+.inkwell-textarea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.inkwell-textarea > textarea,
+.inkwell-textarea::after {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--inkwell-textarea-min-height, 92px);
+  border: 1px solid transparent;
+  padding: 12px;
+  font: var(--inkwell-control-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inkwell-textarea::after {
+  /* Count trailing newlines as real lines, including when the draft ends on a blank line. */
+  content: attr(data-draft) "\200B";
+  visibility: hidden;
+  pointer-events: none;
+}
+.inkwell-textarea > textarea {
+  align-self: stretch;
+  width: 100%;
+  color: var(--inkwell-text);
+  background: var(--inkwell-page);
+  border-color: #b9bcc861;
+  border-radius: var(--inkwell-control-radius);
+  overflow: hidden;
+  resize: none;
+}
+.inkwell-textarea > textarea::placeholder { color: var(--inkwell-muted); opacity: 1; }
+.inkwell-textarea > textarea:focus {
+  border: 2px solid var(--inkwell-gold);
+  padding: 11px;
+  outline: none;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .inkwell-textarea > textarea:focus { border-color: Highlight; }
+}

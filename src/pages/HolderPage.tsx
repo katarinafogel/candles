@@ -2,17 +2,18 @@ import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'rea
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HolderControls, useDryingClock } from '../components/HolderControls'
 import { MixRecipe } from '../components/MixRecipe'
-import { InkwellButton } from '../components/inkwell/Controls'
+import { InkwellField, InkwellButton } from '../components/inkwell/Controls'
+import { InkwellConfirmDialog } from '../components/inkwell/InkwellConfirmDialog'
 import { HolderDetailHistory } from '../components/inkwell/HolderDetailHistory'
 import { HolderDetailReveal } from '../components/inkwell/HolderDetailReveal'
-import { HolderCommentTextarea } from '../components/inkwell/HolderCommentTextarea'
+import { InkwellTextarea } from '../components/inkwell/InkwellTextarea'
 import { InkwellProgress } from '../components/inkwell/ListCard'
 import { holderDetailBack } from '../components/inkwell/holderDetail'
 import { holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
 import backIcon from '../components/inkwell/assets/detail-back.svg'
 import chevron from '../components/inkwell/assets/detail-chevron.svg'
 import pen from '../components/inkwell/assets/detail-pen.svg'
-import { confirmAction, Empty, notify } from '@shared/components/ui'
+import { Empty, notify } from '@shared/components/ui'
 import { fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
 import { candleStageLabel, defectReasonLabel, holderStageLabel, moldPurposeLabel } from '@workshop-core/lib/labels'
 import { useAppDispatch, useData } from '../store'
@@ -83,7 +84,9 @@ function Comment({ value, save }: { value?: string; save: (value: string) => voi
             stop()
           }}>
             <fieldset disabled={!editing}>
-              <HolderCommentTextarea ref={field} aria-label="Комментарий" value={draft} onChange={e => setDraft(e.currentTarget.value)} />
+              <InkwellField label="Комментарий" labelHidden>
+                <InkwellTextarea ref={field} value={draft} onChange={e => setDraft(e.currentTarget.value)} />
+              </InkwellField>
               <div className="holder-detail__comment-actions">
                 <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={stop}>Отмена</InkwellButton>
                 <InkwellButton tone="primary" className="inkwell-button--compact" type="submit">Сохранить</InkwellButton>
@@ -109,6 +112,8 @@ function HolderDetail({ h }: { h: Holder }) {
   const nav = useNavigate()
   const { state } = useLocation()
   const now = useDryingClock()
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const deleteTrigger = useRef<HTMLButtonElement>(null)
   const back = holderDetailBack(state)
   const id = h.id
   const mold = d.molds[h.moldId]
@@ -143,9 +148,11 @@ function HolderDetail({ h }: { h: Holder }) {
     h.dampers && ['Демпферы', mat(h.dampers.materialId), `${h.dampers.count} шт.`].filter(Boolean).join(' · '),
   ].filter((label): label is string => typeof label === 'string')
 
-  async function remove() {
-    const withCandle = candle ? ` Вместе с ним удалится свеча ${candle.id} и её отзывы.` : ''
-    if (!(await confirmAction(`Удалить изделие ${id}?${withCandle} Материалы на склад не вернутся.`))) return
+  const deleteWarning = `Материалы на склад не вернутся.${candle ? ` Вместе с изделием удалится свеча ${candle.id} и её отзывы.` : ''}`
+
+  function remove() {
+    setDeleteOpen(false)
+    if (!canDelete) return
     dispatch(actions.deleteItem({ kind: 'holder', id, date: new Date().toISOString() }))
     notify('Изделие удалено')
     nav(back)
@@ -165,11 +172,12 @@ function HolderDetail({ h }: { h: Holder }) {
           <div className="holder-detail__header-actions">
             {h.stage !== 'defect' && (
               <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
-                <Link to={`/holders/${id}/edit`}>Редактировать</Link>
+                <Link to={`/holders/${id}/edit`} state={{ back, fromHolderDetail: true }}>Редактировать</Link>
               </InkwellButton>
             )}
             {headerActions}
-            {canDelete && <InkwellButton tone="danger" className="inkwell-button--compact" onClick={remove}>Удалить</InkwellButton>}
+            {canDelete && <InkwellButton ref={deleteTrigger} tone="danger" className="inkwell-button--compact"
+              onClick={() => setDeleteOpen(true)}>Удалить</InkwellButton>}
           </div>
         </header>
         <div className="holder-detail__columns">
@@ -228,6 +236,9 @@ function HolderDetail({ h }: { h: Holder }) {
           </div>
           <HolderDetailHistory holder={h} />
         </div>
+        <InkwellConfirmDialog open={deleteOpen && canDelete} heading={`Удалить изделие ${id}?`}
+          description={deleteWarning} confirmLabel="Удалить" onCancel={() => setDeleteOpen(false)}
+          onConfirm={remove} finalFocusEl={() => deleteTrigger.current} />
       </article>
     )} />
   )

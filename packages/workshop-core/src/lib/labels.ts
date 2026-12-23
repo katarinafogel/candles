@@ -127,12 +127,12 @@ export const candleDefectReasons: DefectReason[] = ['pour', 'crack', 'leak', 'no
 
 export const defectReasonLabel: Record<DefectReason, string> = {
   pour: 'Дефект заливки',
-  crack: 'трещина',
-  leak: 'протёк воск',
-  noLight: 'не разгорелась',
-  tooStrong: 'горит слишком сильно',
-  chip: 'скол',
-  other: 'другое',
+  crack: 'Трещина',
+  leak: 'Протёк воск',
+  noLight: 'Не разгорелась',
+  tooStrong: 'Горит слишком сильно',
+  chip: 'Скол',
+  other: 'Другое',
 }
 
 export const decorKindLabel: Record<DecorKind, string> = {

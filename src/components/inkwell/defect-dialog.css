@@ -1,0 +1,71 @@
+.inkwell.inkwell-defect__backdrop { background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent); }
+.inkwell-defect__positioner { padding: 12px; }
+.inkwell.inkwell-defect {
+  --inkwell-control-height: 38px;
+  --form-field-label-font: 500 16px/20px var(--inkwell-display);
+  --inkwell-textarea-min-height: 80px;
+  --inkwell-control-border: #b9bcc861;
+  --inkwell-error: #e8a4aa;
+  --inkwell-danger-bg: #482e38;
+  --defect-menu-duration: 180ms;
+  --defect-menu-ease: ease-in-out;
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: var(--inkwell-surface);
+  color: var(--inkwell-text);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: none;
+}
+.inkwell.inkwell-defect::-webkit-scrollbar { display: none; }
+.inkwell-defect__heading, .inkwell-defect__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.inkwell-defect__heading h2 { font: 600 25px/30px var(--inkwell-display); }
+.inkwell-defect__heading button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--inkwell-muted);
+  font: 500 23px/1 var(--inkwell-display);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.inkwell-defect__heading button:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
+.inkwell-defect__form { display: grid; gap: 11px; }
+.inkwell-defect .inkwell-defect__reason[data-open] { z-index: 3; }
+.inkwell-defect .inkwell-defect__warning { color: var(--inkwell-muted); font: 500 15px/19px var(--inkwell-display); }
+.inkwell-defect__actions { margin-top: 4px; }
+.inkwell .inkwell-defect__actions .inkwell-button { min-width: 104px; font-size: 13px; font-weight: 400; }
+.inkwell .inkwell-defect__actions .inkwell-button[data-inkwell-tone="danger"] { min-width: 110px; }
+.inkwell-defect__menu-scrim, .inkwell-defect__calendar-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.inkwell-defect__menu-scrim {
+  opacity: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent);
+  transition: opacity var(--defect-menu-duration) var(--defect-menu-ease);
+}
+.inkwell-defect__menu-scrim[data-state="open"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inkwell.inkwell-defect,
+  .inkwell.inkwell-defect__backdrop { animation: none; }
+  .inkwell-defect__menu-scrim { transition: none; }
+}

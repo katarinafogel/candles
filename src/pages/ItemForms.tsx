@@ -192,59 +192,6 @@ export function AddCandles() {
   )
 }
 
-export function EditHolder() {
-  const { id = '' } = useParams()
-  const d = useData()
-  const h = d.holders[id]
-  if (!h) return <Empty>Изделие {id} не найдено</Empty>
-  return <EditHolderForm key={id} h={h} />
-}
-
-function EditHolderForm({ h }: { h: Holder }) {
-  const d = useData()
-  const dispatch = useAppDispatch()
-  const nav = useNavigate()
-  const [f, setF] = useState(() => holderToForm(h))
-  const [dryStart, setDryStart] = useState(h.dryStart ? toLocal(h.dryStart).slice(0, 10) : '')
-  const [dryEnd, setDryEnd] = useState(h.dryEnd ? toLocal(h.dryEnd) : '')
-  function save() {
-    dispatch(
-      actions.editHolder({
-        id: h.id,
-        details: { ...formToHolder(f, d.settings.plasterDensity, h), dryStart: dryStart && dryStart !== (h.dryStart && toLocal(h.dryStart).slice(0, 10)) ? toIso(dryStart + 'T00:00') : h.dryStart, dryEnd: h.dryEnd && dryEnd ? toIso(dryEnd) : h.dryEnd },
-      }),
-    )
-    notify('Сохранено')
-    nav(-1)
-  }
-  return (
-    <>
-      <PageHeader title={`Редактировать ${h.id}`} back={`/holders/${h.id}`} />
-      <Section>
-        <Text fontSize="sm" color="fg.muted" mb="4">
-          Правки меняют запись об изделии. Склад и себестоимость остаются как были.
-        </Text>
-        <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
-          {h.dryStart && (!h.premade || h.history.some((e) => e.stage === 'drying')) && (
-            <Field label="Дата распалубки">
-              <DateInput value={dryStart} onChange={setDryStart} />
-            </Field>
-          )}
-          {h.mixId && <Text>Рецепт гипса редактируется в замесе {h.mixId}.</Text>}
-          {h.dryEnd && (
-            <Field label="Конец сушки">
-              <DateInput kind="datetime-local" value={dryEnd} onChange={setDryEnd} />
-            </Field>
-          )}
-          <HolderCommentField value={f.comment} onChange={(v) => setF({ ...f, comment: v })} />
-        </SimpleGrid>
-      </Section>
-      <HolderFields f={f} onChange={setF} holder={h} show={sectionsFor(h, d.molds[h.moldId]?.allowHardware)} />
-      <FormActions onCancel={() => nav(-1)} onSave={save} />
-    </>
-  )
-}
-
 export function EditCandle() {
   const { id = '' } = useParams()
   const d = useData()

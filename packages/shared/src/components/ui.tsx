@@ -9,7 +9,6 @@ import {
   createToaster,
   Dialog,
   Drawer,
-  Field as CField,
   Flex,
   Heading,
   HStack,
@@ -25,7 +24,7 @@ import {
   Wrap,
   type BoxProps,
 } from '@chakra-ui/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { parseNum } from '../lib/format'
 import { Crescent, Leaf, Sparkle } from './Magic'
@@ -39,6 +38,8 @@ export function Toaster() {
       <CToaster toaster={toaster} insetInline={{ mdDown: '4' }}>
         {(t) => (
           <Toast.Root
+            className="app-toast"
+            data-toast-tone={t.type}
             width={{ md: 'sm' }}
             bg="bg.panel"
             color="fg"
@@ -47,9 +48,9 @@ export function Toaster() {
             css={{ '--toast-trigger-bg': 'transparent' }}
           >
             {t.type === 'loading' ? (
-              <Spinner size="sm" color="ember.300" />
+              <Spinner className="app-toast__status" size="sm" color="ember.300" />
             ) : (
-              <Box color={t.type === 'error' ? 'red.400' : t.type === 'warning' ? 'orange.300' : 'ember.300'} display="flex">
+              <Box className="app-toast__status" color={t.type === 'error' ? 'red.400' : t.type === 'warning' ? 'orange.300' : 'ember.300'} display="flex">
                 <Toast.Indicator />
               </Box>
             )}
@@ -82,22 +83,7 @@ export const notify = (
   return toaster.create({ title, type, description, action, duration: action ? 6000 : type === 'error' ? 6000 : 3000 })
 }
 
-export function Field({
-  label,
-  helper,
-  children,
-  invalid,
-  error,
-  ...rest
-}: { label?: ReactNode; helper?: ReactNode; children: ReactNode; invalid?: boolean; /** Shown instead of the helper while invalid. */ error?: ReactNode } & BoxProps) {
-  return (
-    <CField.Root invalid={invalid} {...(rest as object)}>
-      {label && <CField.Label color="fg.muted">{label}</CField.Label>}
-      {children}
-      {invalid && error ? <CField.ErrorText>{error}</CField.ErrorText> : helper && <CField.HelperText>{helper}</CField.HelperText>}
-    </CField.Root>
-  )
-}
+export { Field } from './Field'
 
 /** «12 500»: digits in groups of three, as money is written. */
 export const groupDigits = (n: number) => Math.trunc(n).toLocaleString('ru').replace(/\s/g, '\u00a0')
@@ -161,19 +147,23 @@ export interface Option {
   label: string
 }
 
-export function Select({
-  value,
-  onChange,
-  options,
-  placeholder,
-  size = 'md',
-}: {
+export type SelectProps = {
   value: string | undefined
-  onChange: (v: string) => void
+  onChange: (value: string) => void
   options: Option[]
   placeholder?: string
   size?: 'sm' | 'md'
-}) {
+}
+
+const SelectRendererContext = createContext<ComponentType<SelectProps> | undefined>(undefined)
+export const SelectRendererProvider = SelectRendererContext.Provider
+
+export function Select(props: SelectProps) {
+  const Renderer = useContext(SelectRendererContext)
+  return Renderer ? <Renderer {...props} /> : <NativeFieldSelect {...props} />
+}
+
+function NativeFieldSelect({ value, onChange, options, placeholder, size = 'md' }: SelectProps) {
   return (
     <NativeSelect.Root size={size}>
       <NativeSelect.Field value={value ?? ''} onChange={(e) => onChange(e.currentTarget.value)}>
@@ -365,10 +355,11 @@ export function Modal({
       placement="center"
     >
       <Portal>
-        <Dialog.Backdrop {...scrim} />
+        <Dialog.Backdrop className="app-overlay__backdrop" {...scrim} />
         <Dialog.Positioner>
           {/* Full screen on a phone: keep the title and the cross below the notch, the footer above the home bar. */}
           <Dialog.Content
+            className="app-overlay__surface app-overlay__surface--modal"
             bg="bg.panel"
             borderWidth="1px"
             borderColor="border.emphasized"
@@ -386,7 +377,7 @@ export function Modal({
             top={{ mdDown: 'var(--vv-top, 0px)' }}
           >
             <Dialog.Header>
-              <Dialog.Title fontFamily="heading" fontSize="2xl" fontWeight="semibold" color="ember.100">
+              <Dialog.Title className="app-overlay__title" fontFamily="heading" fontSize="2xl" fontWeight="semibold" color="ember.100">
                 {title}
               </Dialog.Title>
             </Dialog.Header>
@@ -407,9 +398,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <Drawer.Root open={open} onOpenChange={(e) => !e.open && onClose()} placement="bottom">
       <Portal>
-        <Drawer.Backdrop {...scrim} />
+        <Drawer.Backdrop className="app-overlay__backdrop" {...scrim} />
         <Drawer.Positioner>
           <Drawer.Content
+            className="app-overlay__surface app-overlay__surface--sheet"
             bg="bg.panel"
             borderTopWidth="1px"
             borderColor="border.emphasized"
@@ -422,7 +414,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             <Box w="10" h="1" borderRadius="full" bg="border.emphasized" mx="auto" mt="2" />
             {title && (
               <Drawer.Header pb="0">
-                <Drawer.Title fontFamily="heading" fontSize="xl" fontWeight="semibold" color="ember.100">
+                <Drawer.Title className="app-overlay__title" fontFamily="heading" fontSize="xl" fontWeight="semibold" color="ember.100">
                   {title}
                 </Drawer.Title>
               </Drawer.Header>
@@ -824,17 +816,19 @@ export function ConfirmHost() {
       placement="center"
     >
       <Portal>
-        <Dialog.Backdrop {...scrim} />
+        <Dialog.Backdrop className="app-overlay__backdrop" {...scrim} />
         <Dialog.Positioner px="4">
-          <Dialog.Content bg="bg.panel" borderWidth="1px" borderColor="border.emphasized" borderRadius="2xl">
+          <Dialog.Content className="app-overlay__surface app-overlay__surface--confirm" bg="bg.panel"
+            borderWidth="1px" borderColor="border.emphasized" borderRadius="2xl">
             <Dialog.Body pt="6" pb="2">
-              <Text>{ask?.message}</Text>
+              <Dialog.Title asChild><Text className="app-overlay__confirm-message" fontSize="md" fontWeight="normal">{ask?.message}</Text></Dialog.Title>
             </Dialog.Body>
-            <Dialog.Footer>
-              <Button variant="ghost" onClick={() => ask?.resolve(false)}>
+            <Dialog.Footer className="app-overlay__confirm-actions">
+              <Button variant="ghost" data-confirm-tone="cancel" onClick={() => ask?.resolve(false)}>
                 Отмена
               </Button>
-              <Button colorPalette={ask?.danger ? 'red' : undefined} onClick={() => ask?.resolve(true)}>
+              <Button colorPalette={ask?.danger ? 'red' : undefined} data-confirm-tone={ask?.danger ? 'danger' : 'accept'}
+                onClick={() => ask?.resolve(true)}>
                 {ask?.label}
               </Button>
             </Dialog.Footer>

@@ -17,7 +17,8 @@ const MixPage = lazy(() => import('../pages/MixPage'))
 const Mixes = lazy(() => import('../pages/Mixes'))
 const EditMix = lazy(() => import('../pages/EditMix'))
 const MoldPage = lazy(() => import('../pages/MoldPage'))
-import { AddCandles, AddHolders, EditCandle, EditHolder } from '../pages/ItemForms'
+const EditHolder = lazy(() => import('../pages/EditHolder'))
+import { AddCandles, AddHolders, EditCandle } from '../pages/ItemForms'
 const Molds = lazy(() => import('../pages/Molds'))
 const More = lazy(() => import('../pages/More'))
 const NewMix = lazy(() => import('../pages/NewMix'))
