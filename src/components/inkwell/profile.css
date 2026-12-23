@@ -1,0 +1,156 @@
+@import './tokens.css';
+
+/* The under-header scrim belongs to the workshop shell, not the portaled menu. */
+.workshop-shell__header:has(.inkwell-profile-menu-scrim) { z-index: 20; }
+.inkwell-profile-menu-scrim {
+  position: fixed;
+  inset: var(--workshop-header-height) 0 0;
+  background: rgb(16 22 37 / .65);
+}
+.inkwell .inkwell-profile-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(238px, calc(100vw - 24px));
+  min-width: 0;
+  padding: 8px 10px;
+  color: var(--inkwell-text);
+  background: var(--inkwell-surface);
+  border: 1px solid var(--inkwell-neutral);
+  border-radius: var(--inkwell-panel-radius);
+  box-shadow: none;
+}
+.inkwell-profile-menu [role="menuitem"] {
+  display: flex;
+  gap: 9px;
+  padding: 4px;
+  min-height: 34px;
+  align-items: center;
+  color: var(--inkwell-text);
+  font: 500 17px/1.15 var(--inkwell-display);
+  border-radius: var(--inkwell-control-radius);
+}
+.inkwell-profile-menu [role="menuitem"] svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--inkwell-muted);
+}
+.inkwell-profile-menu [role="menuitem"][data-highlighted] {
+  background: var(--inkwell-control-surface);
+  color: var(--inkwell-gold);
+}
+.inkwell-profile-menu [role="menuitem"][data-highlighted] svg { color: inherit; }
+.inkwell-profile-menu [role="separator"] { margin: 0; border-color: var(--inkwell-neutral); }
+
+.inkwell.inkwell-profile-scrim { background: rgb(16 22 37 / .65); }
+.inkwell-profile-positioner { padding: 12px; }
+.inkwell.inkwell-profile {
+  --inkwell-control-height: 34px;
+  --inkwell-control-border: color-mix(in srgb, var(--inkwell-muted) 38%, transparent);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 540px;
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  padding: 12px 17px 17px;
+  background: var(--inkwell-surface);
+  color: var(--inkwell-text);
+  border: 1px solid var(--inkwell-neutral);
+  border-radius: 20px;
+  box-shadow: none;
+  overflow-y: auto;
+  color-scheme: dark;
+  font: 500 15px/1.2 var(--inkwell-display);
+}
+
+.inkwell-profile__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inkwell-profile__header h2 { font: 600 26px/1.15 var(--inkwell-display); }
+.inkwell-profile__header button {
+  position: static;
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-right: -6px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--inkwell-control-radius);
+  color: var(--inkwell-muted);
+  cursor: pointer;
+}
+.inkwell-profile__header button svg { width: 14px; height: 14px; }
+.inkwell-profile__header button:hover { color: var(--inkwell-text); }
+.inkwell-profile__header button:focus-visible,
+.inkwell-profile__signs button:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
+.inkwell-profile__form { margin-top: 13px; }
+.inkwell-profile__identity {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.inkwell-profile__preview {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  margin-top: 3px;
+  background: var(--inkwell-neutral);
+  color: var(--inkwell-gold);
+  font: 600 27px/1 var(--inkwell-display);
+}
+.inkwell-profile__preview [data-emoji="true"],
+.inkwell-profile__signs button span { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.inkwell-profile__name { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.inkwell-profile .inkwell-field { gap: 2px; }
+.inkwell-profile .inkwell-field__label { color: var(--inkwell-muted); font: 500 15px/17px var(--inkwell-display); }
+.inkwell-profile .inkwell-input { font: 500 17px/1.2 var(--inkwell-display); }
+.inkwell-profile__helper { margin-top: 4px; color: var(--inkwell-muted); font-size: 13px; }
+.inkwell-profile__email {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 12px;
+  color: var(--inkwell-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.inkwell-profile__signs-heading {
+  min-height: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 3px;
+}
+.inkwell-profile__signs-heading h3 { font: 600 17px/1.15 var(--inkwell-display); }
+.inkwell .inkwell-button.inkwell-profile__reset { font-size: 12px; }
+.inkwell-profile__signs { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px 7px; }
+.inkwell-profile__signs button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 36px;
+  border-radius: var(--inkwell-control-radius);
+  border: 2px solid transparent;
+  background: var(--inkwell-neutral);
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+.inkwell-profile__signs button[aria-pressed="true"] { border-color: var(--inkwell-gold); }
+.inkwell-profile__signs button:hover:not(:disabled) { filter: brightness(1.1); }
+.inkwell-profile__actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.inkwell .inkwell-profile__actions .inkwell-button { min-width: 88px; min-height: 36px; font-size: 12px; font-weight: 400; }
+.inkwell-profile__actions .inkwell-button[data-inkwell-tone="primary"] { min-width: 94px; }
+.inkwell-profile__error { margin-top: 12px; color: var(--inkwell-error); font: var(--inkwell-control-font); }
+
+@media (max-width: 34rem) {
+  .inkwell-profile__signs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .inkwell-profile .inkwell-input { height: 40px; }
+  .inkwell-profile__signs button { height: 40px; }
+}
+@media (max-width: 25rem) {
+  .inkwell-profile__identity { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
