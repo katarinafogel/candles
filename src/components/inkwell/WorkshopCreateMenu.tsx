@@ -48,6 +48,23 @@ export function WorkshopCreateMenu({ label, actions, avoid, defaultOpen = false 
   }, [avoid])
 
   if (!actions.length) return null
+  const plus = <span aria-hidden="true">+</span>
+  if (actions.length === 1) {
+    const action = actions[0]
+    return (
+      <div className="inkwell-create-menu" ref={anchor}>
+        {action.to ? (
+          <InkwellButton asChild tone="primary" className="inkwell-create-menu__trigger" aria-label={action.label}>
+            <Link to={action.to}>{plus}</Link>
+          </InkwellButton>
+        ) : (
+          <InkwellButton tone="primary" className="inkwell-create-menu__trigger" aria-label={action.label} onClick={action.onSelect}>
+            {plus}
+          </InkwellButton>
+        )}
+      </div>
+    )
+  }
   return (
     <>
       <Portal>
@@ -58,7 +75,7 @@ export function WorkshopCreateMenu({ label, actions, avoid, defaultOpen = false 
           positioning={{ placement: 'top-end', gutter: 12, strategy: 'fixed' }}>
           <Menu.Trigger asChild>
             <InkwellButton tone="primary" className="inkwell-create-menu__trigger" aria-label={label}>
-              <span aria-hidden="true">+</span>
+              {plus}
             </InkwellButton>
           </Menu.Trigger>
           <Portal>
