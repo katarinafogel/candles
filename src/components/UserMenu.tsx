@@ -1,7 +1,7 @@
 // The header's right side: sync state and the person signed in — a chosen sign, her name,
 // and a menu with the profile, settings, the other app and «Выйти».
 import { Box, Button, Flex, Menu, Portal, SimpleGrid, Stack, Text } from '@chakra-ui/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { LuArrowLeftRight, LuChevronDown, LuLayoutGrid, LuLogOut, LuSettings, LuUserPen } from 'react-icons/lu'
 import { APP, appHref, useGo, type AppId } from '../lib/apps'
 import { signOut } from '../lib/sync'
@@ -11,8 +11,8 @@ import { actions } from '@workshop-core/store/dataSlice'
 import { localActions } from '../store/localSlice'
 import { SyncBadge } from './SyncBadge'
 import { Field, Modal, notify, TextInput } from '@shared/components/ui'
-
-export const avatarSigns = ['🌙', '🕯️', '🔮', '🐈‍⬛', '🦉', '🐸', '🦇', '🐍', '🍄', '🌿', '🌸', '🍂', '⭐', '🧿', '🪄', '🌕', '🔥', '💀', '🪶', '🫖']
+import { avatarSigns } from './inkwell/ProfileForm'
+import { WorkshopProfileDialog } from './inkwell/WorkshopProfileDialog'
 
 /** The chosen sign in a round frame; until one is chosen, the first letter of the name. */
 export function Avatar({ size = 8, inkwell = false }: { size?: number; inkwell?: boolean }) {
@@ -41,7 +41,7 @@ export function Avatar({ size = 8, inkwell = false }: { size?: number; inkwell?:
   )
 }
 
-function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function LegacyProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dispatch = useAppDispatch()
   const profile = useAppSelector((s) => s.local.profile)
   const sign = useAppSelector((s) => s.data.settings.avatar)
@@ -118,6 +118,9 @@ export function UserMenu({ inkwell = false }: { inkwell?: boolean } = {}) {
   const name = useAppSelector((s) => s.local.profile?.name ?? '')
   const email = useAppSelector((s) => s.local.email)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuTrigger = useRef<HTMLButtonElement>(null)
+  const closeProfile = () => setProfileOpen(false)
   const inGrimoire = APP === 'grimoire'
 
   const pick = (v: string) => {
@@ -133,8 +136,10 @@ export function UserMenu({ inkwell = false }: { inkwell?: boolean } = {}) {
 
   return (
     <>
-      <Menu.Root onSelect={(e) => pick(e.value)} positioning={{ placement: 'bottom-end' }}>
-        <Menu.Trigger asChild>
+      {inkwell && menuOpen && <div className="inkwell-profile-menu-scrim" aria-hidden="true" />}
+      <Menu.Root onSelect={(e) => pick(e.value)} onOpenChange={inkwell ? (e) => setMenuOpen(e.open) : undefined}
+        positioning={{ placement: 'bottom-end', ...(inkwell && { gutter: 8 }) }}>
+        <Menu.Trigger asChild ref={menuTrigger}>
           <Flex as="button" align="center" gap="2" pl="1" pr={{ base: '1', md: '2' }} py="1" borderRadius="full" cursor="pointer" _hover={{ bg: inkwell ? 'var(--inkwell-raised)' : 'bg.muted' }} aria-label="Меню профиля">
             <Avatar inkwell={inkwell} />
             <Text display={{ base: 'none', md: 'block' }} fontWeight={inkwell ? 'semibold' : 'medium'}
@@ -147,22 +152,25 @@ export function UserMenu({ inkwell = false }: { inkwell?: boolean } = {}) {
           </Flex>
         </Menu.Trigger>
         <Portal>
-          <Menu.Positioner>
-            <Menu.Content minW="240px" bg="bg.panel" borderWidth="1px" borderColor="border">
-              <Flex align="center" gap="3" px="2" py="2">
-                <Avatar size={10} />
-                <Box minW="0">
-                  <Text fontWeight="semibold" truncate>
-                    {name}
-                  </Text>
-                  {email && (
-                    <Text fontSize="xs" color="fg.subtle" truncate>
-                      {email}
+          <Menu.Positioner className={inkwell ? "inkwell" : undefined}>
+            <Menu.Content className={inkwell ? "inkwell-profile-menu" : undefined}
+              minW="240px" bg="bg.panel" borderWidth="1px" borderColor="border">
+              {!inkwell && <>
+                <Flex align="center" gap="3" px="2" py="2">
+                  <Avatar size={10} />
+                  <Box minW="0">
+                    <Text fontWeight="semibold" truncate>
+                      {name}
                     </Text>
-                  )}
-                </Box>
-              </Flex>
-              <Menu.Separator />
+                    {email && (
+                      <Text fontSize="xs" color="fg.subtle" truncate>
+                        {email}
+                      </Text>
+                    )}
+                  </Box>
+                </Flex>
+                <Menu.Separator />
+              </>}
               <Menu.Item value="profile">
                 <LuUserPen /> Имя и значок
               </Menu.Item>
@@ -186,14 +194,16 @@ export function UserMenu({ inkwell = false }: { inkwell?: boolean } = {}) {
                 </Menu.Item>
               )}
               <Menu.Separator />
-              <Menu.Item value="signout" color="fg.muted">
+              <Menu.Item value="signout" color={inkwell ? undefined : "fg.muted"}>
                 <LuLogOut /> Выйти
               </Menu.Item>
             </Menu.Content>
           </Menu.Positioner>
         </Portal>
       </Menu.Root>
-      {profileOpen && <ProfileDialog open onClose={() => setProfileOpen(false)} />}
+      {profileOpen && (inkwell
+        ? <WorkshopProfileDialog onClose={closeProfile} finalFocusEl={() => menuTrigger.current} />
+        : <LegacyProfileDialog open onClose={closeProfile} />)}
     </>
   )
 }
