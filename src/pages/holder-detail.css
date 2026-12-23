@@ -132,7 +132,9 @@
 .holder-detail__comment-actions { justify-content: space-between; margin-top: 12px; }
 
 .holder-detail__history { align-self: start; display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: 100%; }
-.holder-detail__timeline-scroll { overflow: auto; overscroll-behavior: contain; max-height: min(65dvh, 670px); min-width: 0; scrollbar-width: none; }
+.holder-detail__timeline-scroll { overflow: auto; overscroll-behavior: contain; max-height: min(65dvh, 670px); min-width: 0; }
+.holder-detail__main, .holder-detail__timeline-scroll { scrollbar-width: none; }
+.holder-detail__main::-webkit-scrollbar,
 .holder-detail__timeline-scroll::-webkit-scrollbar { display: none; }
 .holder-detail__timeline li { position: relative; padding: 0 0 18px 24px; }
 .holder-detail__timeline li:not(:last-child)::before {
