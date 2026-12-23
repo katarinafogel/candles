@@ -6,7 +6,7 @@ import { candleDefectReasons, defectReasonLabel, holderDefectReasons } from '@wo
 import { actions } from '@workshop-core/store/dataSlice'
 import type { DefectReason } from '@workshop-core/types'
 import { useAppDispatch } from '../../store'
-import { InkwellButton } from './Controls'
+import { InkwellButton, InkwellField } from './Controls'
 import { InkwellDatePicker } from './InkwellDatePicker'
 import { InkwellTextarea } from './InkwellTextarea'
 import { defectDateIso } from './defectDate'
@@ -65,18 +65,20 @@ export function DefectDialog({ kind, ids, onClose }: {
               </Dialog.CloseTrigger>
             </header>
             <form className="inkwell-defect__form" noValidate onSubmit={e => { e.preventDefault(); submit() }}>
-              <Select.Root collection={reasonLists[kind]} value={reason ? [reason] : []} open={reasonOpen} invalid={reasonError}
+              <Select.Root collection={reasonLists[kind]} value={reason ? [reason] : []} open={reasonOpen} invalid={reasonError} ids={{ trigger: `${rootId}-reason`, label: `${rootId}-reason-label` }}
                 onOpenChange={event => setReasonOpen(event.open)}
                 onValueChange={event => setReason(event.items[0]?.value)}
                 positioning={{ strategy: 'fixed', placement: 'bottom-start', sameWidth: true, gutter: 6 }}>
-                <Select.Label className="inkwell-defect__label">Причина</Select.Label>
-                <Select.Control>
-                  <Select.Trigger ref={reasonTrigger} className="inkwell-defect__reason" aria-required="true"
-                    aria-describedby={reasonError ? `${rootId}-reason-error` : undefined}>
-                    <Select.ValueText placeholder="Выберите причину" />
-                    <img src={chevron} alt="" />
-                  </Select.Trigger>
-                </Select.Control>
+                <InkwellField label="Причина" controlId={`${rootId}-reason`} labelId={`${rootId}-reason-label`}
+                  error={reasonError ? 'Выберите причину брака' : undefined} errorId={`${rootId}-reason-error`}>
+                  <Select.Control>
+                    <Select.Trigger ref={reasonTrigger} className="inkwell-defect__reason" aria-required="true"
+                      aria-describedby={reasonError ? `${rootId}-reason-error` : undefined}>
+                      <Select.ValueText placeholder="Выберите причину" />
+                      <img src={chevron} alt="" />
+                    </Select.Trigger>
+                  </Select.Control>
+                </InkwellField>
                 <Select.Positioner className="inkwell-defect__menu-positioner">
                   <Select.Content className="inkwell-defect__menu">
                     {reasonLists[kind].items.map(item => <Select.Item item={item} key={item.value}>
@@ -84,15 +86,13 @@ export function DefectDialog({ kind, ids, onClose }: {
                     </Select.Item>)}
                   </Select.Content>
                 </Select.Positioner>
-                {reasonError && <p className="inkwell-defect__error" id={`${rootId}-reason-error`} role="alert">Выберите причину брака</p>}
               </Select.Root>
-              <InkwellDatePicker ref={dateTrigger} label="Дата" labelClassName="inkwell-defect__label"
+              <InkwellDatePicker ref={dateTrigger} label="Дата"
                 value={day} onChange={setDay} open={dateOpen} onOpenChange={setDateOpen}
                 error={dateError ? 'Укажите дату' : undefined} />
-              <label className="inkwell-defect__field">
-                <span className="inkwell-defect__label">Комментарий</span>
+              <InkwellField label="Комментарий">
                 <InkwellTextarea value={comment} onChange={e => setComment(e.currentTarget.value)} placeholder="Необязательно" />
-              </label>
+              </InkwellField>
               <Dialog.Description className="inkwell-defect__warning">Материалы не возвращаются на склад.</Dialog.Description>
               <div className="inkwell-defect__actions">
                 <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={onClose}>Отмена</InkwellButton>

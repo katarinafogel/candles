@@ -1,0 +1,20 @@
+.app-form-field { min-width: 0; }
+.app-form-field[data-field-orientation="vertical"] { gap: 4px; }
+.app-form-field[data-field-appearance="inkwell"][data-field-orientation="vertical"] { align-items: stretch; }
+.app-form-field__label { color: var(--chakra-colors-fg-muted); }
+.app-form-field[data-field-appearance="inkwell"] > .app-form-field__label {
+  color: var(--form-field-label-color, var(--inkwell-text));
+  font: var(--form-field-label-font, 500 17px/21px var(--inkwell-display));
+}
+.app-form-field[data-field-appearance="inkwell"] > .app-form-field__error {
+  color: var(--inkwell-error);
+  font: 400 12px/16px var(--inkwell-control);
+}
+.app-form-field__label--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

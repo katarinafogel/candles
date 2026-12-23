@@ -1,5 +1,6 @@
-import { Button, Field, Input, type ButtonProps, type InputProps } from '@chakra-ui/react'
-import { cloneElement, forwardRef, useId, type ReactElement, type ReactNode } from 'react'
+import { Button, Input, type ButtonProps, type InputProps } from '@chakra-ui/react'
+import { forwardRef } from 'react'
+import { Field, type FieldProps } from '@shared/components/Field'
 import './controls.css'
 
 type Tone = 'primary' | 'secondary' | 'text' | 'outline' | 'danger'
@@ -19,14 +20,6 @@ export const InkwellInput = forwardRef<HTMLInputElement, InputProps>(
   },
 )
 
-export function InkwellField({ label, error, children }: { label: ReactNode; error?: string; children: ReactElement<InputProps> }) {
-  const errorId = useId()
-  const describedBy = [children.props['aria-describedby'], error && errorId].filter(Boolean).join(' ') || undefined
-  return (
-    <Field.Root className="inkwell-field" invalid={!!error} ids={{ errorText: errorId }}>
-      <Field.Label className="inkwell-field__label">{label}</Field.Label>
-      {cloneElement(children, { 'aria-describedby': describedBy })}
-      {error && <Field.ErrorText className="inkwell-field__error">{error}</Field.ErrorText>}
-    </Field.Root>
-  )
+export function InkwellField(props: Omit<FieldProps, 'appearance'>) {
+  return <Field {...props} appearance="inkwell" />
 }

@@ -2,7 +2,7 @@ import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'rea
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HolderControls, useDryingClock } from '../components/HolderControls'
 import { MixRecipe } from '../components/MixRecipe'
-import { InkwellButton } from '../components/inkwell/Controls'
+import { InkwellField, InkwellButton } from '../components/inkwell/Controls'
 import { InkwellConfirmDialog } from '../components/inkwell/InkwellConfirmDialog'
 import { HolderDetailHistory } from '../components/inkwell/HolderDetailHistory'
 import { HolderDetailReveal } from '../components/inkwell/HolderDetailReveal'
@@ -84,7 +84,9 @@ function Comment({ value, save }: { value?: string; save: (value: string) => voi
             stop()
           }}>
             <fieldset disabled={!editing}>
-              <InkwellTextarea ref={field} aria-label="Комментарий" value={draft} onChange={e => setDraft(e.currentTarget.value)} />
+              <InkwellField label="Комментарий" labelHidden>
+                <InkwellTextarea ref={field} value={draft} onChange={e => setDraft(e.currentTarget.value)} />
+              </InkwellField>
               <div className="holder-detail__comment-actions">
                 <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={stop}>Отмена</InkwellButton>
                 <InkwellButton tone="primary" className="inkwell-button--compact" type="submit">Сохранить</InkwellButton>

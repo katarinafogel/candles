@@ -1,8 +1,5 @@
 @import './tokens.css';
 
-.inkwell .inkwell-field { min-width: 0; gap: 4px; }
-.inkwell .inkwell-field__label { color: var(--inkwell-text); font: 500 17px/21px var(--inkwell-display); }
-.inkwell .inkwell-field__error { color: var(--inkwell-error); font: 400 12px/16px var(--inkwell-control); }
 
 .inkwell .inkwell-input {
   min-width: 0;

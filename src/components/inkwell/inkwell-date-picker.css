@@ -1,10 +1,4 @@
 .inkwell-calendar { min-width: 0; }
-.inkwell-calendar__label, .inkwell-calendar__error {
-  display: block;
-  color: var(--inkwell-text);
-  font: 500 16px/20px var(--inkwell-display);
-}
-.inkwell-calendar__error { color: var(--inkwell-error); }
 .inkwell-calendar__trigger {
   display: flex;
   width: 100%;
@@ -31,12 +25,11 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: min(300px, calc(100vw - 24px), var(--available-width, 300px));
-  min-height: min(312px, var(--available-height, 312px));
+  width: min(248px, calc(100vw - 24px), var(--available-width, 248px));
   max-height: var(--available-height, calc(100dvh - 24px));
   overflow: auto;
   scrollbar-width: none;
-  padding: 10px 17px 6px;
+  padding: 6px 10px 5px;
   border: 1px solid var(--inkwell-muted);
   border-radius: 8px;
   background: var(--inkwell-surface);
@@ -47,17 +40,17 @@
   display: grid;
   grid-template-columns: 22px 1fr 22px;
   align-items: center;
-  min-height: 40px;
+  min-height: 32px;
   text-align: center;
-  font: 600 20px/1 var(--inkwell-display);
+  font: 600 18px/1 var(--inkwell-display);
 }
-.inkwell-calendar__header button { font: 500 32px/1 var(--inkwell-display); }
+.inkwell-calendar__header button { font: 500 26px/1 var(--inkwell-display); }
 .inkwell-calendar__days { width: 100%; table-layout: fixed; text-align: center; }
-.inkwell-calendar__days th { height: 34px; color: var(--inkwell-muted); font: 500 15px/1 var(--inkwell-display); }
-.inkwell-calendar__days td { height: 35.5px; padding: 0; }
+.inkwell-calendar__days th { height: 25px; color: var(--inkwell-muted); font: 500 15px/1 var(--inkwell-display); }
+.inkwell-calendar__days td { height: 28px; padding: 0; }
 .inkwell-calendar__days button {
-  width: min(34px, 100%);
-  height: 32px;
+  width: min(28px, 100%);
+  height: 26px;
   border-radius: var(--inkwell-control-radius);
   font: 500 17px/1 var(--inkwell-display);
 }
@@ -67,8 +60,8 @@
 .inkwell-calendar__content button:focus-visible { outline: 1px solid var(--inkwell-gold); outline-offset: 2px; }
 .inkwell-calendar__content button[data-selected]:focus-visible { outline-color: var(--inkwell-text); }
 .inkwell-calendar__today {
-  margin: auto auto 0;
-  min-height: 32px;
+  margin: 3px auto 0;
+  min-height: 28px;
   color: var(--inkwell-gold);
   font: 500 17px/1 var(--inkwell-display);
 }

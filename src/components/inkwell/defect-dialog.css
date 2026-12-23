@@ -2,6 +2,7 @@
 .inkwell-defect__positioner { padding: 12px; }
 .inkwell.inkwell-defect {
   --inkwell-control-height: 38px;
+  --form-field-label-font: 500 16px/20px var(--inkwell-display);
   --inkwell-textarea-min-height: 80px;
   --inkwell-control-border: #b9bcc861;
   --inkwell-error: #e8a4aa;
@@ -43,8 +44,6 @@
 }
 .inkwell-defect__heading button:focus-visible { outline: 2px solid var(--inkwell-gold); outline-offset: 2px; }
 .inkwell-defect__form { display: grid; gap: 11px; }
-.inkwell-defect__field { display: grid; min-width: 0; }
-.inkwell-defect .inkwell-defect__label { color: var(--inkwell-text); font: 500 16px/20px var(--inkwell-display); }
 .inkwell-defect .inkwell-defect__reason {
   display: flex;
   align-items: center;
@@ -61,7 +60,6 @@
 .inkwell-defect .inkwell-defect__reason[data-placeholder] { color: var(--inkwell-muted); }
 .inkwell-defect .inkwell-defect__reason:is(:focus, [data-state="open"]) { border-color: var(--inkwell-gold); outline: none; }
 .inkwell-defect .inkwell-defect__reason[data-invalid] { border-color: var(--inkwell-error); }
-.inkwell-defect__error { color: var(--inkwell-error); font: 500 15px/19px var(--inkwell-display); }
 .inkwell-defect .inkwell-defect__warning { color: var(--inkwell-muted); font: 500 15px/19px var(--inkwell-display); }
 .inkwell-defect__actions { margin-top: 4px; }
 .inkwell .inkwell-defect__actions .inkwell-button { min-width: 104px; font-size: 13px; font-weight: 400; }

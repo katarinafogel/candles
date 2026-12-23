@@ -9,7 +9,6 @@ import {
   createToaster,
   Dialog,
   Drawer,
-  Field as CField,
   Flex,
   Heading,
   HStack,
@@ -82,22 +81,7 @@ export const notify = (
   return toaster.create({ title, type, description, action, duration: action ? 6000 : type === 'error' ? 6000 : 3000 })
 }
 
-export function Field({
-  label,
-  helper,
-  children,
-  invalid,
-  error,
-  ...rest
-}: { label?: ReactNode; helper?: ReactNode; children: ReactNode; invalid?: boolean; /** Shown instead of the helper while invalid. */ error?: ReactNode } & BoxProps) {
-  return (
-    <CField.Root invalid={invalid} {...(rest as object)}>
-      {label && <CField.Label color="fg.muted">{label}</CField.Label>}
-      {children}
-      {invalid && error ? <CField.ErrorText>{error}</CField.ErrorText> : helper && <CField.HelperText>{helper}</CField.HelperText>}
-    </CField.Root>
-  )
-}
+export { Field } from './Field'
 
 /** «12 500»: digits in groups of three, as money is written. */
 export const groupDigits = (n: number) => Math.trunc(n).toLocaleString('ru').replace(/\s/g, '\u00a0')

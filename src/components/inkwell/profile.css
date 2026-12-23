@@ -103,8 +103,7 @@
 .inkwell-profile__preview [data-emoji="true"],
 .inkwell-profile__signs button span { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .inkwell-profile__name { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.inkwell-profile .inkwell-field { gap: 2px; }
-.inkwell-profile .inkwell-field__label { color: var(--inkwell-muted); font: 500 15px/17px var(--inkwell-display); }
+.inkwell-profile__form { --form-field-label-color: var(--inkwell-muted); --form-field-label-font: 500 15px/17px var(--inkwell-display); }
 .inkwell-profile .inkwell-input { font: 500 17px/1.2 var(--inkwell-display); }
 .inkwell-profile__helper { margin-top: 4px; color: var(--inkwell-muted); font-size: 13px; }
 .inkwell-profile__email {

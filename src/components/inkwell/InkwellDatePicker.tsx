@@ -1,6 +1,7 @@
 import { DatePicker, parseDate, useDatePickerContext } from '@chakra-ui/react'
 import { forwardRef, useId } from 'react'
 import { nowLocal } from '@shared/lib/dates'
+import { InkwellField } from './Controls'
 import chevron from './assets/detail-chevron.svg'
 import './inkwell-date-picker.css'
 
@@ -40,7 +41,6 @@ function CalendarDays() {
 
 type Props = {
   label: string
-  labelClassName?: string
   value: string
   onChange: (date: string) => void
   open?: boolean
@@ -51,7 +51,7 @@ type Props = {
 
 /** Single local calendar day, passed to consumers as YYYY-MM-DD (no time or offset). */
 export const InkwellDatePicker = forwardRef<HTMLButtonElement, Props>(function InkwellDatePicker({
-  label, labelClassName, value, onChange, open, onOpenChange, disabled, error,
+  label, value, onChange, open, onOpenChange, disabled, error,
 }, ref) {
   const id = useId()
   const today = parseDate(nowLocal().slice(0, 10))
@@ -70,14 +70,15 @@ export const InkwellDatePicker = forwardRef<HTMLButtonElement, Props>(function I
         dayCell: state => state.valueText,
       }}
       positioning={{ strategy: 'fixed', placement: 'bottom-start', gutter: 6 }}>
-      <label className={labelClassName ?? 'inkwell-calendar__label'} htmlFor={`${id}-trigger`} id={`${id}-label`}>{label}</label>
-      <DatePicker.Control>
-        <DatePicker.Trigger ref={ref} className="inkwell-calendar__trigger" aria-labelledby={`${id}-label ${id}-value`}
-          aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
-          <span id={`${id}-value`}>{visibleValue}</span>
-          <img src={chevron} alt="" />
-        </DatePicker.Trigger>
-      </DatePicker.Control>
+      <InkwellField label={label} labelId={`${id}-label`} controlId={`${id}-trigger`} error={error} errorId={`${id}-error`}>
+        <DatePicker.Control>
+          <DatePicker.Trigger ref={ref} className="inkwell-calendar__trigger" aria-labelledby={`${id}-label ${id}-value`}
+            aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
+            <span id={`${id}-value`}>{visibleValue}</span>
+            <img src={chevron} alt="" />
+          </DatePicker.Trigger>
+        </DatePicker.Control>
+      </InkwellField>
       <DatePicker.Positioner className="inkwell-calendar__positioner">
         <DatePicker.Content className="inkwell-calendar__content">
           <CalendarDays />
@@ -87,7 +88,6 @@ export const InkwellDatePicker = forwardRef<HTMLButtonElement, Props>(function I
           </DatePicker.PresetTrigger>
         </DatePicker.Content>
       </DatePicker.Positioner>
-      {error && <p id={`${id}-error`} className="inkwell-calendar__error" role="alert">{error}</p>}
     </DatePicker.Root>
   )
 })

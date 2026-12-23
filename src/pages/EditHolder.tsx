@@ -1,4 +1,5 @@
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { useFieldContext } from '@chakra-ui/react'
+import { useId, useState, type CSSProperties, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Empty, notify } from '@shared/components/ui'
 import { toLocal } from '@shared/lib/dates'
@@ -9,7 +10,7 @@ import { dyeColorOf, materialsOf } from '@workshop-core/lib/selectors'
 import { actions } from '@workshop-core/store/dataSlice'
 import type { Holder, MaterialCategory } from '@workshop-core/types'
 import { useAppDispatch, useData } from '../store'
-import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
+import { InkwellButton, InkwellField, InkwellInput } from '../components/inkwell/Controls'
 import { InkwellTextarea } from '../components/inkwell/InkwellTextarea'
 import { HolderDetailReveal } from '../components/inkwell/HolderDetailReveal'
 import { holderDetailBack } from '../components/inkwell/holderDetail'
@@ -28,8 +29,14 @@ const materialKeys = {
 } as const
 const dateValue = (date?: string) => date ? toLocal(date).slice(0, 10) : ''
 
-function EditField({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="holder-edit__field"><span>{label}</span>{children}</label>
+function EditSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  const field = useFieldContext()
+  return (
+    <span className="holder-edit__select">
+      <select {...field?.getSelectProps()} {...props} className="inkwell-input" />
+      <img src={chevronDown} alt="" />
+    </span>
+  )
 }
 
 function EditMaterial({ category, value, onChange }: {
@@ -39,14 +46,11 @@ function EditMaterial({ category, value, onChange }: {
   const options = materialsOf(d, category)
   const includeOriginal = value && !options.some(m => m.id === value)
   return (
-    <span className="holder-edit__select">
-      <select className="inkwell-input" value={value ?? ''} onChange={e => onChange(e.currentTarget.value)}>
-        <option value="">—</option>
-        {includeOriginal && <option value={value}>{d.materials[value]?.name ?? value}</option>}
-        {options.map(m => <option key={m.id} value={m.id}>{m.name}{m.maker && ` · ${m.maker}`}</option>)}
-      </select>
-      <img src={chevronDown} alt="" />
-    </span>
+    <EditSelect value={value ?? ''} onChange={e => onChange(e.currentTarget.value)}>
+      <option value="">—</option>
+      {includeOriginal && <option value={value}>{d.materials[value]?.name ?? value}</option>}
+      {options.map(m => <option key={m.id} value={m.id}>{m.name}{m.maker && ` · ${m.maker}`}</option>)}
+    </EditSelect>
   )
 }
 
@@ -145,18 +149,17 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
             if (stage === 'painted') {
               const summary = [draft.description, ...draft.paintIds.map(x => d.materials[x]?.name ?? x)].filter(Boolean).join(' · ')
               return <StagePanel key={stage} label={name} skipped={skipped} details={summary}>
-                <EditField label="Описание покраски"><InkwellTextarea value={draft.description}
-                  onChange={e => set({ description: e.currentTarget.value })} /></EditField>
-                {!!paints.length && <div className="holder-edit__field">
-                  <span>Краски</span>
-                  <div className="holder-edit__paints" role="group" aria-label="Краски">
+                <InkwellField label="Описание покраски"><InkwellTextarea value={draft.description}
+                  onChange={e => set({ description: e.currentTarget.value })} /></InkwellField>
+                {!!paints.length && <InkwellField label="Краски" labelAsText labelId={`holder-edit-paints-${h.id}`}>
+                  <div className="holder-edit__paints" role="group" aria-labelledby={`holder-edit-paints-${h.id}`}>
                     {paints.map(m => <InkwellButton key={m.id} tone={draft.paintIds.includes(m.id) ? 'primary' : 'outline'}
                       className="inkwell-button--compact" aria-pressed={draft.paintIds.includes(m.id)}
                       onClick={() => set({ paintIds: draft.paintIds.includes(m.id) ? draft.paintIds.filter(id => id !== m.id) : [...draft.paintIds, m.id] })}>
                       {m.name}
                     </InkwellButton>)}
                   </div>
-                </div>}
+                </InkwellField>}
               </StagePanel>
             }
             const config = materialKeys[stage]
@@ -168,16 +171,16 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
             }).join(' · ')
             const summary = [material && (d.materials[material]?.name ?? material), count || undefined, usage].filter(Boolean).join(' · ')
             return <StagePanel key={stage} label={name} skipped={skipped} details={summary}>
-              <EditField label="Материал"><EditMaterial category={config.category} value={material}
-                onChange={v => set({ [config.key]: v || undefined })} /></EditField>
+              <InkwellField label="Материал"><EditMaterial category={config.category} value={material}
+                onChange={v => set({ [config.key]: v || undefined })} /></InkwellField>
               <div className="holder-edit__pair">
-                <EditField label={config.layers ? 'Слои' : 'Количество'}>
+                <InkwellField label={config.layers ? 'Слои' : 'Количество'}>
                   <EditQuantity value={count} min={stage === 'hardware' ? 1 : 0}
                     onChange={v => set({ [config.count]: config.layers ? v ?? 0 : v })} />
-                </EditField>
-                <EditField label="Фактический расход">
+                </InkwellField>
+                <InkwellField label="Фактический расход">
                   <InkwellInput readOnly value={usage || '—'} title="Расход из истории; правки формы не меняют склад" />
-                </EditField>
+                </InkwellField>
               </div>
             </StagePanel>
           })}
@@ -200,18 +203,19 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
             </dl>
             {((h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying'))) || h.dryEnd) && (
               <div className="holder-edit__pair">
-                {h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying')) && <EditField label="Дата распалубки">
+                {h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying')) && <InkwellField label="Дата распалубки">
                   <InkwellInput type="date" value={dryStart} onChange={e => setDryStart(e.currentTarget.value)} />
-                </EditField>}
-                {h.dryEnd && <EditField label="Конец сушки гипса">
+                </InkwellField>}
+                {h.dryEnd && <InkwellField label="Конец сушки гипса">
                   <InkwellInput type="date" value={dryEnd} onChange={e => setDryEnd(e.currentTarget.value)} />
-                </EditField>}
+                </InkwellField>}
               </div>
             )}
           </section>
           <section className="holder-edit__panel">
-            <h2><label htmlFor={`holder-edit-comment-${h.id}`}>Комментарий</label></h2>
-            <InkwellTextarea id={`holder-edit-comment-${h.id}`} value={draft.comment} onChange={e => set({ comment: e.currentTarget.value })} />
+            <InkwellField label="Комментарий" className="holder-edit__comment-field">
+              <InkwellTextarea value={draft.comment} onChange={e => set({ comment: e.currentTarget.value })} />
+            </InkwellField>
           </section>
           {!h.mixId && <section className="holder-edit__panel">
             <h2>Рецепт гипса</h2>
@@ -221,24 +225,23 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
               ['dye', 'Краситель', 'plasterDye'],
             ] as const).map(([key, label, category]) => (
               <div className="holder-edit__pair" key={key}>
-                {category && <EditField label={label}><EditMaterial category={category} value={draft.mat[key]} onChange={v =>
+                {category && <InkwellField label={label}><EditMaterial category={category} value={draft.mat[key]} onChange={v =>
                   set({ mat: { ...draft.mat, [key]: v || undefined }, ...(key === 'dye' && !draft.dyeColor ? { dyeColor: dyeColorOf(d, v) } : {}) })} />
-                </EditField>}
-                <EditField label={`${label}, г`}><EditQuantity fractions value={draft.grams[key]}
-                  onChange={v => set({ grams: { ...draft.grams, [key]: v } })} /></EditField>
+                </InkwellField>}
+                <InkwellField label={`${label}, г`}><EditQuantity fractions value={draft.grams[key]}
+                  onChange={v => set({ grams: { ...draft.grams, [key]: v } })} /></InkwellField>
               </div>
             ))}
             <div className="holder-edit__pair">
-              <EditField label="Цвет красителя"><InkwellInput value={draft.dyeColor} onChange={e => set({ dyeColor: e.currentTarget.value })} /></EditField>
-              <EditField label="Вид красителя"><span className="holder-edit__select">
-                <select className="inkwell-input" value={draft.dyeForm ?? ''} onChange={e => {
+              <InkwellField label="Цвет красителя"><InkwellInput value={draft.dyeColor} onChange={e => set({ dyeColor: e.currentTarget.value })} /></InkwellField>
+              <InkwellField label="Вид красителя">
+                <EditSelect value={draft.dyeForm ?? ''} onChange={e => {
                   const value = e.currentTarget.value
                   set({ dyeForm: value === 'liquid' || value === 'solid' ? value : undefined })
                 }}>
                   <option value="">—</option><option value="liquid">Жидкий</option><option value="solid">Твёрдый</option>
-                </select>
-                <img src={chevronDown} alt="" />
-              </span></EditField>
+                </EditSelect>
+              </InkwellField>
             </div>
           </section>}
         </div>
