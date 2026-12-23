@@ -1,5 +1,6 @@
 /* Inkwell Modern D2. Opt-in roots only; keep Chakra's existing --g-* themes intact. */
-.inkwell {
+.inkwell,
+html[data-workshop] {
   --inkwell-page: #1c2738;
   --inkwell-chrome: #101625;
   --inkwell-surface: #242d40;

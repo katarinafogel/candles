@@ -4,6 +4,7 @@ import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { InkwellButton, InkwellInput } from '../components/inkwell/Controls'
 import { InkwellProgress, InkwellTicket } from '../components/inkwell/ListCard'
 import { InkwellCheck, InkwellMultiFilter } from '../components/inkwell/ListFilters'
+import { HolderEmptyState, HolderQuickAdd } from '../components/inkwell/HolderEmptyState'
 import { WorkshopCardList } from '../components/inkwell/WorkshopCardList'
 import { HolderControls, useDryingClock } from '../components/HolderControls'
 import { holderFilters } from '../components/holderFilters'
@@ -29,7 +30,7 @@ export default function Holders() {
   useEffect(() => {
     if (searchOpen) searchInput.current?.focus()
   }, [searchOpen])
-  const { matches, list, stages, molds, mixes, query, follow, canSelectAll } = holderFilters(byId(d.holders), sp)
+  const { matches, list, stages, molds, mixes, query, follow, canSelectAll, emptyState } = holderFilters(byId(d.holders), sp)
   const selected = list.filter((h) => sel.includes(h.id))
   const clear = () => setSel([])
   const listKey = sp.toString()
@@ -53,8 +54,8 @@ export default function Holders() {
   }
 
   return (
-    <section className="inkwell-holders" aria-label="Подсвечники">
-      <header className="inkwell-holders__toolbar">
+    <section className="inkwell-holders" aria-label="Подсвечники" data-empty-state={emptyState ?? undefined}>
+      {emptyState !== 'no-items' && <header className="inkwell-holders__toolbar">
         <div className="inkwell-holders__filters" role="group" aria-label="Фильтры подсвечников">
           <InkwellMultiFilter label="Статусы" placeholder="Все статусы" values={stages}
             onToggle={(v) => toggle('stage', stages, v)} onClear={() => setFilter('stage', [])}
@@ -87,25 +88,22 @@ export default function Holders() {
             onMouseDown={(e) => { if (searchOpen && e.button === 0) e.preventDefault() }}
             onClick={() => { setSp({}, { replace: true }); clear(); setSearchOpen(false) }}>Сбросить</InkwellButton>
         </div>
-        {canSelectAll && <div className="inkwell-holders__select-all">
-          <InkwellCheck showLabel label="Выбрать все" checked={selected.length === list.length}
+        {(canSelectAll || emptyState === 'no-results') && <div className="inkwell-holders__select-all">
+          <InkwellCheck showLabel label="Выбрать все" checked={canSelectAll && selected.length === list.length} disabled={!canSelectAll}
             mixed={selected.length > 0 && selected.length < list.length}
             onChange={(v) => setSel(v ? list.map((h) => h.id) : [])} />
         </div>}
-        <div className="inkwell-holders__create">
+        {!emptyState && <div className="inkwell-holders__create">
           <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
             <RouterLink to="/holders/new">Добавить готовый</RouterLink>
           </InkwellButton>
           <InkwellButton tone="primary" className="inkwell-button--compact" asChild>
             <RouterLink to="/mixes/new">Новый замес</RouterLink>
           </InkwellButton>
-        </div>
-      </header>
+        </div>}
+      </header>}
       <WorkshopCardList label="Список подсвечников" resetKey={listKey}>
-        {!list.length && <p className="inkwell-holders__empty">
-          {stages.length || molds.length || mixes.length || query ? 'Ничего не найдено' : 'Здесь пока пусто.'}
-        </p>}
-        <div className="inkwell-holders__grid">
+        {emptyState ? <HolderEmptyState kind={emptyState} /> : <div className="inkwell-holders__grid">
           {list.map((h) => {
             const mold = d.molds[h.moldId]
             const on = sel.includes(h.id)
@@ -147,9 +145,10 @@ export default function Holders() {
               </InkwellTicket>
             )
           })}
-        </div>
+        </div>}
         {!!selected.length && <div aria-hidden="true" className="inkwell-holders__spacer" />}
       </WorkshopCardList>
+      {emptyState && <HolderQuickAdd />}
       {!!selected.length && (
         <div className="inkwell-holders__actions" role="group" aria-label="Действия с выбранными подсвечниками">
           <span className="inkwell-holders__selected">Выбрано: {selected.length}

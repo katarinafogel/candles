@@ -1,0 +1,6 @@
+@import '../../src/components/inkwell/tokens.css';
+
+/* The document's canvas can show through at the ends of elastic scrolling. */
+html[data-workshop], html[data-workshop] body {
+  background-color: var(--inkwell-page);
+}
