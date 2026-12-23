@@ -23,8 +23,11 @@
 .inkwell-calendar__trigger:is(:focus-visible, [data-state="open"]) { border-color: var(--inkwell-gold); outline: none; }
 .inkwell-calendar__trigger[aria-invalid="true"] { border-color: var(--inkwell-error); }
 .inkwell-calendar__trigger:disabled { opacity: .4; }
-.inkwell-calendar__positioner { z-index: 3; }
+/* Zag sets inline z-index: var(--z-index) and copies the content's computed layer. */
+.inkwell-calendar__positioner { --z-index: 3; }
 .inkwell-calendar__content:not([hidden]) {
+  position: relative;
+  z-index: 3;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

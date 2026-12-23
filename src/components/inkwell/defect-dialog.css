@@ -66,10 +66,12 @@
 .inkwell-defect__actions { margin-top: 4px; }
 .inkwell .inkwell-defect__actions .inkwell-button { min-width: 104px; font-size: 13px; font-weight: 400; }
 .inkwell .inkwell-defect__actions .inkwell-button[data-inkwell-tone="danger"] { min-width: 110px; }
-.inkwell-defect__menu-scrim {
+.inkwell-defect__menu-scrim, .inkwell-defect__calendar-shield {
   position: absolute;
   inset: 0;
   z-index: 2;
+}
+.inkwell-defect__menu-scrim {
   opacity: 0;
   pointer-events: none;
   background: color-mix(in srgb, var(--inkwell-chrome) 65%, transparent);

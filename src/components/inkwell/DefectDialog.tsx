@@ -99,11 +99,10 @@ export function DefectDialog({ kind, ids, onClose }: {
                 <InkwellButton tone="danger" className="inkwell-button--compact" type="submit">В брак</InkwellButton>
               </div>
             </form>
-            <div className="inkwell-defect__menu-scrim" data-state={reasonOpen || dateOpen ? 'open' : 'closed'}
-              aria-hidden="true" onClick={() => {
-                if (reasonOpen) { setReasonOpen(false); reasonTrigger.current?.focus() }
-                if (dateOpen) { setDateOpen(false); dateTrigger.current?.focus() }
-              }} />
+            <div className="inkwell-defect__menu-scrim" data-state={reasonOpen ? 'open' : 'closed'}
+              aria-hidden="true" onClick={() => { setReasonOpen(false); reasonTrigger.current?.focus() }} />
+            {dateOpen && <div className="inkwell-defect__calendar-shield" aria-hidden="true"
+              onClick={() => { setDateOpen(false); dateTrigger.current?.focus() }} />}
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>
