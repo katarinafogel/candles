@@ -86,6 +86,7 @@
   scrollbar-width: none;
   overscroll-behavior: contain;
   display: grid;
+  row-gap: 2px;
   padding: 5px;
   border: 1px solid var(--inkwell-control-border, var(--inkwell-muted));
   border-radius: var(--inkwell-control-radius);
