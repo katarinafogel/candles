@@ -1,6 +1,5 @@
-import { defectReasonLabel, holderStageLabel, holderStageOrder } from '@workshop-core/lib/labels'
-import { applicableStages } from '@workshop-core/lib/workflow'
-import type { DefectReason, Holder, HolderStage, StageEntry } from '@workshop-core/types'
+import { defectReasonLabel, holderStageLabel } from '@workshop-core/lib/labels'
+import type { DefectReason, HolderStage, StageEntry } from '@workshop-core/types'
 
 export function holderDetailBack(state: unknown) {
   const back = state && typeof state === 'object' && 'back' in state ? state.back : undefined
@@ -28,14 +27,4 @@ export function holderTimeline(entries: readonly StageEntry[], stage: HolderStag
       ].filter(Boolean).join(' · ')
       return { entry, index, mark, label, comment: premade ? undefined : entry.comment }
     })
-}
-
-
-/** Potential manufacturing stages, not entries in the actual history. */
-export function holderUpcomingStages(holder: Pick<Holder, 'purpose' | 'stage' | 'history'>, allowHardware?: boolean) {
-  const at = holderStageOrder.indexOf(holder.stage)
-  if (at < 0 || at >= holderStageOrder.indexOf('ready')) return []
-  const allowed = new Set(applicableStages({ purpose: holder.purpose, allowHardware }))
-  const recorded = new Set(holder.history.map(entry => entry.stage))
-  return holderStageOrder.slice(at + 1).filter(stage => allowed.has(stage) && !recorded.has(stage))
 }

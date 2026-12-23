@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StageEntry } from '@workshop-core/types'
-import { holderDetailBack, holderTimeline, holderUpcomingStages } from '../holderDetail'
+import { holderDetailBack, holderTimeline } from '../holderDetail'
 
 const entry = (stage: string, extra: Partial<StageEntry> = {}): StageEntry => ({
   stage, date: '2026-11-23T10:30:00Z', consumption: [], ...extra,
@@ -24,21 +24,17 @@ describe('holder detail presentation', () => {
       .toMatch(/^Брак · /)
   })
 
-  it('previews only applicable later manufacturing stages', () => {
-    expect(holderUpcomingStages({ purpose: 'figurine', stage: 'dried', history: [] }, false)).toEqual([
-      'painted', 'varnishingOut', 'varnishingOutDrying', 'varnishedOut', 'dampers', 'ready',
+  it('interleaves recorded skips with finished and current stages, without inventing events', () => {
+    const original = [entry('dried'), entry('priming', { skipped: true }),
+      entry('primingDrying', { skipped: true }), entry('painted'),
+      entry('varnishingOut', { skipped: true }), entry('dampers')]
+    const shown = holderTimeline(original, 'dampers', true)
+    expect(shown.map(x => [x.entry.stage, x.mark])).toEqual([
+      ['dampers', 'current'], ['varnishingOut', 'skipped'], ['painted', 'done'],
+      ['primingDrying', 'skipped'], ['priming', 'skipped'], ['dried', 'done'],
     ])
-    expect(holderUpcomingStages({ purpose: 'holder', stage: 'primed', history: [] }, true))
-      .toEqual(['varnishingIn', 'varnishingInDrying', 'varnishedIn', 'painted',
-        'varnishingOut', 'varnishingOutDrying', 'varnishedOut', 'hardware', 'dampers', 'ready'])
-  })
-
-  it('does not predict finished or defective workflows, or duplicate previously recorded stages', () => {
-    for (const stage of ['ready', 'used', 'defect'] as const) {
-      expect(holderUpcomingStages({ purpose: 'holder', stage, history: [] }, true)).toEqual([])
-    }
-    const history = [entry('dampers', { skipped: true }), entry('painted')]
-    expect(holderUpcomingStages({ purpose: 'figurine', stage: 'varnishedOut', history }, false)).toEqual(['ready'])
+    expect(holderTimeline(original, 'dampers', false).map(x => x.entry.stage))
+      .toEqual(['dampers', 'painted', 'dried'])
   })
 
   it('returns to the holder list with its original filters only', () => {
