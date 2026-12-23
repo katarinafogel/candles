@@ -213,10 +213,9 @@
   width: 40.32px;
   height: 40.32px;
   border-radius: 50%;
-  padding-inline-start: 7.35px;
-  padding-block-start: 3.36px;
+  display: grid;
+  place-items: center;
   background: var(--inkwell-subdued);
-  font: 500 29.4px/normal var(--inkwell-display);
 }
 .inkwell-ticket__heading { grid-column: 3; padding-top: 1px; overflow-wrap: anywhere; }
 .inkwell-ticket__heading h2 { font: 600 16.8px/19px var(--inkwell-display); }

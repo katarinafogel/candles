@@ -19,7 +19,12 @@ export function InkwellTicket({ title, meta, color, swatch, badge, selected, sel
       <div className="inkwell-ticket__body">
         <header className="inkwell-ticket__header">
           {selection}
-          <span className="inkwell-ticket__icon" aria-hidden="true">✧</span>
+          <span className="inkwell-ticket__icon" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24">
+              <path fill="currentColor" fillRule="evenodd"
+                d="M12 0Q14.1 9.9 24 12Q14.1 14.1 12 24Q9.9 14.1 0 12Q9.9 9.9 12 0ZM12 4Q13.45 10.55 20 12Q13.45 13.45 12 20Q10.55 13.45 4 12Q10.55 10.55 12 4Z" />
+            </svg>
+          </span>
           <div className="inkwell-ticket__heading">
             <h2>{title}</h2>
             <p className="inkwell-ticket__meta">{meta}</p>

@@ -126,7 +126,7 @@
   }
   .inkwell-holders__filters {
     display: grid;
-    grid-template-columns: minmax(0, 148px) repeat(2, minmax(0, 132px)) auto 96px;
+    grid-template-columns: minmax(0, var(--holder-status-wide, 148px)) repeat(2, minmax(0, var(--holder-filter-wide, 132px))) auto 96px;
   }
   .workshop-shell__legacy:has(> .inkwell-holders) {
     padding-block-start: 4px;
@@ -136,6 +136,13 @@
   .inkwell-holders__actions {
     inset-inline: calc(var(--workshop-sidebar-width) + 32px) 32px;
     max-width: calc(100% - var(--workshop-sidebar-width) - 64px);
+  }
+}
+
+@container (min-width: 56rem) {
+  .inkwell-holders__filters {
+    --holder-status-wide: 192px;
+    --holder-filter-wide: 172px;
   }
 }
 
