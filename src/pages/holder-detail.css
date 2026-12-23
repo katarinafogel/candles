@@ -106,6 +106,7 @@
 .holder-detail__recipe > div { display: grid; gap: 4px; padding: 10px 12px 12px; }
 .holder-detail__materials, .holder-detail__timeline { list-style: none; padding: 0; }
 .holder-detail__materials { display: grid; gap: 5px; }
+.holder-detail__comment-head { margin-inline-end: calc(20px - var(--holder-detail-panel-end)); }
 .holder-detail__comment { white-space: pre-wrap; }
 .holder-detail textarea {
   display: block;
