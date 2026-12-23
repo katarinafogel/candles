@@ -23,6 +23,7 @@ describe('holder history toggle', () => {
     const html = renderToStaticMarkup(<HolderDetailHistory holder={{ ...holder, history: [skipped, ...holder.history] }} />)
     expect(html).toContain('Показывать пропущенные этапы')
     expect(html).toContain('aria-pressed="false"')
-    expect(html).not.toContain('Грунтовка')
+    expect(html).toMatch(/<li data-mark="skipped" aria-hidden="true">.*Грунтовка/)
+    expect(html.indexOf('Покраска')).toBeLessThan(html.indexOf('Грунтовка'))
   })
 })

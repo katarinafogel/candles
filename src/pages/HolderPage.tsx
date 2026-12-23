@@ -1,9 +1,10 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HolderControls, useDryingClock } from '../components/HolderControls'
 import { MixRecipe } from '../components/MixRecipe'
 import { InkwellButton } from '../components/inkwell/Controls'
 import { HolderDetailHistory } from '../components/inkwell/HolderDetailHistory'
+import { HolderDetailReveal } from '../components/inkwell/HolderDetailReveal'
 import { InkwellProgress } from '../components/inkwell/ListCard'
 import { holderDetailBack } from '../components/inkwell/holderDetail'
 import { holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
@@ -22,29 +23,71 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return <div><dt>{label}</dt><dd>{children}</dd></div>
 }
 
+function PlasterRecipe({ recipe }: { recipe: Parameters<typeof MixRecipe>[0]['mix'] }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div className="holder-detail__recipe">
+      <button type="button" className="holder-detail__recipe-toggle" aria-expanded={open} aria-controls={id}
+        onClick={() => setOpen(value => !value)}>
+        Рецепт гипса <img src={chevron} alt="" />
+      </button>
+      <HolderDetailReveal id={id} open={open}>
+        <div className="holder-detail__recipe-body"><MixRecipe mix={recipe} variant="inkwell" /></div>
+      </HolderDetailReveal>
+    </div>
+  )
+}
+
 function Comment({ value, save }: { value?: string; save: (value: string) => void }) {
-  const [draft, setDraft] = useState<string>()
+  const [draft, setDraft] = useState('')
+  const [editing, setEditing] = useState(false)
+  const id = useId()
   const field = useRef<HTMLTextAreaElement>(null)
   const edit = useRef<HTMLButtonElement>(null)
-  const stop = () => { setDraft(undefined); requestAnimationFrame(() => edit.current?.focus()) }
+  const stop = () => { edit.current?.focus({ preventScroll: true }); setEditing(false) }
+
+  function start() {
+    if (editing) { field.current?.focus(); return }
+    setDraft(value ?? '')
+    setEditing(true)
+    requestAnimationFrame(() => field.current?.focus({
+      preventScroll: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    }))
+  }
+
   return (
     <section className="holder-detail__panel holder-detail__comment-panel">
       <div className="holder-detail__panel-head">
         <h2>Комментарий</h2>
         <button type="button" ref={edit} className="holder-detail__icon" aria-label="Редактировать комментарий"
-          onClick={() => { setDraft(value ?? ''); requestAnimationFrame(() => field.current?.focus()) }}>
+          aria-expanded={editing} aria-controls={id} onClick={start}>
           <img src={pen} alt="" />
         </button>
       </div>
-      {draft !== undefined ? (
-        <form onSubmit={e => { e.preventDefault(); if (draft.trim() !== (value ?? '').trim()) save(draft.trim()); stop() }}>
-          <textarea ref={field} aria-label="Комментарий" value={draft} onChange={e => setDraft(e.currentTarget.value)} />
-          <div className="holder-detail__comment-actions">
-            <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={stop}>Отмена</InkwellButton>
-            <InkwellButton tone="primary" className="inkwell-button--compact" type="submit">Сохранить</InkwellButton>
-          </div>
-        </form>
-      ) : <p className="holder-detail__comment">{value || 'Нет комментария'}</p>}
+      <div>
+        <HolderDetailReveal open={!editing}>
+          <p className="holder-detail__comment">{value || 'Нет комментария'}</p>
+        </HolderDetailReveal>
+        <HolderDetailReveal id={id} open={editing} afterOpen={() => {
+          if (document.activeElement === field.current) field.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        }}>
+          <form onSubmit={e => {
+            e.preventDefault()
+            if (!editing) return
+            if (draft.trim() !== (value ?? '').trim()) save(draft.trim())
+            stop()
+          }}>
+            <fieldset disabled={!editing}>
+              <textarea ref={field} aria-label="Комментарий" value={draft} onChange={e => setDraft(e.currentTarget.value)} />
+              <div className="holder-detail__comment-actions">
+                <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={stop}>Отмена</InkwellButton>
+                <InkwellButton tone="primary" className="inkwell-button--compact" type="submit">Сохранить</InkwellButton>
+              </div>
+            </fieldset>
+          </form>
+        </HolderDetailReveal>
+      </div>
     </section>
   )
 }
@@ -159,10 +202,7 @@ function HolderDetail({ h }: { h: Holder }) {
                 {h.usedAt && <Fact label="Дата использования">{fmtDateTime(h.usedAt)}</Fact>}
                 {h.useKind === 'gift' && <Fact label="Подарок">{d.people[h.personId ?? '']?.name ?? h.personId ?? '—'}</Fact>}
               </dl>
-              {recipe && <details className="holder-detail__recipe">
-                <summary>Рецепт гипса <img src={chevron} alt="" /></summary>
-                <div><MixRecipe mix={recipe} variant="inkwell" /></div>
-              </details>}
+              {recipe && <PlasterRecipe recipe={recipe} />}
             </section>
             {!!materials.length && <section className="holder-detail__panel">
               <h2>Материалы</h2>
