@@ -33,6 +33,20 @@ describe('holder list URL filters', () => {
     expect(filter('stage=cast&stage=ready').canSelectAll).toBe(true)
     expect(filter('q=missing').canSelectAll).toBe(false)
   })
+  it('distinguishes an empty inventory from an empty filter result', () => {
+    expect(holderFilters([], new URLSearchParams()).emptyState).toBe('no-items')
+    expect(holderFilters([], new URLSearchParams('q=P-9999')).emptyState).toBe('no-items')
+    expect(filter('q=P-9999').emptyState).toBe('no-results')
+    expect(filter('stage=used&mix=G2').emptyState).toBe('no-results')
+    expect(filter('q=P-02').emptyState).toBeNull()
+  })
+
+  it('does not report an empty inventory when the default view hides finished items', () => {
+    const terminal = items.filter((h) => h.stage === 'used' || h.stage === 'defect')
+    expect(holderFilters(terminal, new URLSearchParams()).emptyState).toBe('no-results')
+    expect(holderFilters(terminal, new URLSearchParams('stage=used')).emptyState).toBeNull()
+  })
+
   it('follows a single stage only without batch and search restrictions', () => {
     expect(filter('stage=cast&mold=A').follow).toBe('cast')
     for (const extra of ['&stage=ready', '&mix=G1', '&q=p-01']) expect(filter('stage=cast' + extra).follow).toBe('')

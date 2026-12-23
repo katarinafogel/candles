@@ -2,12 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import './list.css'
 
-export function InkwellCheck({ label, checked, onChange, mixed = false, showLabel = false }: {
+export function InkwellCheck({ label, checked, onChange, mixed = false, showLabel = false, disabled = false }: {
   label: string
   checked: boolean
   onChange: (value: boolean) => void
   mixed?: boolean
   showLabel?: boolean
+  disabled?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -15,7 +16,7 @@ export function InkwellCheck({ label, checked, onChange, mixed = false, showLabe
   }, [mixed])
   return (
     <label className="inkwell-check" data-checked={checked || undefined} data-mixed={mixed || undefined}>
-      <input ref={input} type="checkbox" checked={checked} aria-label={label}
+      <input ref={input} type="checkbox" disabled={disabled} checked={checked} aria-label={label}
         aria-checked={mixed ? 'mixed' : undefined} onChange={(e) => onChange(e.currentTarget.checked)} />
       <span className="inkwell-check__diamond" aria-hidden="true" />
       {showLabel && <span>{label}</span>}
