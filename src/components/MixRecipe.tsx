@@ -25,7 +25,7 @@ const dyeFormLabel = (form?: string) => (form === 'liquid' ? 'жидкий' : fo
  * `table` — the mix itself: calculated and actual amounts side by side, the way step 2 of the mix
  * wizard asks for them.
  */
-export function MixRecipe({ mix, variant = 'rows' }: { mix: Recipe; variant?: 'rows' | 'table' }) {
+export function MixRecipe({ mix, variant = 'rows' }: { mix: Recipe; variant?: 'rows' | 'table' | 'inkwell' }) {
   const d = useData()
   const mat = (p: MixPart) => (p.materialId ? d.materials[p.materialId]?.name : undefined)
 
@@ -70,17 +70,21 @@ export function MixRecipe({ mix, variant = 'rows' }: { mix: Recipe; variant?: 'r
     )
   }
 
+  const inkwell = variant === 'inkwell'
+  const renderRow = (label: string, text: string) => inkwell
+    ? <p>{label} · {text}</p>
+    : <Row label={label}>{text}</Row>
   const solutionG = mix.water.factG + mix.plaster.factG
   const line = (label: string, p: RecipePart, factBase?: number) => {
     const factPct = factBase && factBase > 0 ? (p.factG / factBase) * 100 : undefined
-    return (
-      <Row label={label}>
-        {fmt(p.factG)} г{factPct != null && ` · ${fmt(factPct)}%`}
-        {mat(p) ? ` · ${mat(p)}` : ''}
-        {p.color ? ` · ${p.color}` : ''}
-        {p.form ? ` · ${dyeFormLabel(p.form)}` : ''}
-      </Row>
-    )
+    const parts = [
+      `${fmt(p.factG)} г`,
+      factPct != null && `${fmt(factPct)}%`,
+      mat(p),
+      p.color,
+      p.form && dyeFormLabel(p.form),
+    ]
+    return renderRow(label, parts.filter(Boolean).join(' · '))
   }
   return (
     <>
@@ -89,8 +93,8 @@ export function MixRecipe({ mix, variant = 'rows' }: { mix: Recipe; variant?: 'r
       {line('Пластификатор', mix.plasticizer, mix.plaster.factG)}
       {line('Пеногаситель', mix.defoamer, mix.plaster.factG)}
       {line('Краситель', mix.dye, mix.plaster.factG)}
-      {!!mix.lossPct && <Row label="Запас на потери">{fmt(mix.lossPct)}%</Row>}
-      {mix.comment && <Row label="Комментарий">{mix.comment}</Row>}
+      {!!mix.lossPct && renderRow(inkwell ? 'Потери' : 'Запас на потери', `${fmt(mix.lossPct)}%`)}
+      {mix.comment && renderRow('Комментарий', mix.comment)}
     </>
   )
 }

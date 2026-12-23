@@ -1,144 +1,184 @@
-import { Button, HStack, Stack, Text } from '@chakra-ui/react'
-import { LuPencil, LuTrash2 } from 'react-icons/lu'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import { History } from '../components/History'
-import { DryingProgress, HolderControls, useDryingClock } from '../components/HolderControls'
-import { confirmAction, Empty, IdBadge, Link, notify, PageHeader, Row, Section } from '@shared/components/ui'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { HolderControls, useDryingClock } from '../components/HolderControls'
+import { MixRecipe } from '../components/MixRecipe'
+import { InkwellButton } from '../components/inkwell/Controls'
+import { HolderDetailHistory } from '../components/inkwell/HolderDetailHistory'
+import { InkwellProgress } from '../components/inkwell/ListCard'
+import { holderDetailBack } from '../components/inkwell/holderDetail'
+import { holderDryingTime, holderLayerLabel, holderSwatch } from '../components/inkwell/holderDisplay'
+import backIcon from '../components/inkwell/assets/detail-back.svg'
+import chevron from '../components/inkwell/assets/detail-chevron.svg'
+import pen from '../components/inkwell/assets/detail-pen.svg'
+import { confirmAction, Empty, notify } from '@shared/components/ui'
 import { fmtDate, fmtDateTime } from '@workshop-core/lib/calc'
 import { candleStageLabel, defectReasonLabel, holderStageLabel, moldPurposeLabel } from '@workshop-core/lib/labels'
-import { holderTitle } from '@workshop-core/lib/selectors'
 import { useAppDispatch, useData } from '../store'
-import { actions, canCancelCandle } from '@workshop-core/store/dataSlice'
-import { MixRecipe } from '../components/MixRecipe'
+import { actions, canCancelCandle, coatingOf, dryingProgress, varnishTarget } from '@workshop-core/store/dataSlice'
+import type { Holder, HolderStage } from '@workshop-core/types'
+import './holder-detail.css'
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return <div><dt>{label}</dt><dd>{children}</dd></div>
+}
+
+function Comment({ value, save }: { value?: string; save: (value: string) => void }) {
+  const [draft, setDraft] = useState<string>()
+  const field = useRef<HTMLTextAreaElement>(null)
+  const edit = useRef<HTMLButtonElement>(null)
+  const stop = () => { setDraft(undefined); requestAnimationFrame(() => edit.current?.focus()) }
+  return (
+    <section className="holder-detail__panel">
+      <div className="holder-detail__panel-head">
+        <h2>Комментарий</h2>
+        <button type="button" ref={edit} className="holder-detail__icon" aria-label="Редактировать комментарий"
+          onClick={() => { setDraft(value ?? ''); requestAnimationFrame(() => field.current?.focus()) }}>
+          <img src={pen} alt="" />
+        </button>
+      </div>
+      {draft !== undefined ? (
+        <form onSubmit={e => { e.preventDefault(); if (draft.trim() !== (value ?? '').trim()) save(draft.trim()); stop() }}>
+          <textarea ref={field} aria-label="Комментарий" value={draft} onChange={e => setDraft(e.currentTarget.value)} />
+          <div className="holder-detail__comment-actions">
+            <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={stop}>Отмена</InkwellButton>
+            <InkwellButton tone="primary" className="inkwell-button--compact" type="submit">Сохранить</InkwellButton>
+          </div>
+        </form>
+      ) : <p className="holder-detail__comment">{value || 'Нет комментария'}</p>}
+    </section>
+  )
+}
 
 export default function HolderPage() {
   const { id = '' } = useParams()
   const d = useData()
+  const h = d.holders[id]
+  return h ? <HolderDetail key={id} h={h} /> : <Empty>Изделие {id} не найдено</Empty>
+}
+
+function HolderDetail({ h }: { h: Holder }) {
+  const d = useData()
   const dispatch = useAppDispatch()
   const nav = useNavigate()
+  const { state } = useLocation()
   const now = useDryingClock()
-  const h = d.holders[id]
-  if (!h) return <Empty>Изделие {id} не найдено</Empty>
+  const back = holderDetailBack(state)
+  const id = h.id
   const mold = d.molds[h.moldId]
   const candle = h.candleId ? d.candles[h.candleId] : undefined
-  const mat = (mid?: string) => (mid ? d.materials[mid]?.name ?? '—' : '—')
+  const mat = (mid?: string) => mid ? d.materials[mid]?.name : undefined
   const mix = h.mixId ? d.mixes[h.mixId] : undefined
   const recipe = mix ?? h.mix
+  const color = recipe?.dye.color
   const added = h.history[0]?.date
   const canDelete = candle ? candle.holderId === id && canCancelCandle(d, candle)
-    : !h.candleId && !Object.values(d.candles).some((c) => c.holderId === id)
+    : !h.candleId && !Object.values(d.candles).some(c => c.holderId === id)
+  const coating = coatingOf(h.stage)
+  const currentMaterial = coating ? mat(h[coating]?.materialId) : undefined
+  const count = coating ? h.layersDone ?? h[coating]?.layers ?? 0 : 0
+  const target = coating ? varnishTarget(d, coating) : 0
+  const stage = holderStageLabel[h.stage]
+  const drying = dryingProgress(h, d.settings, now)
+  const time = drying && holderDryingTime(h.stage, drying.start, drying.end, now)
+  const plural = new Intl.PluralRules('ru')
+  const layerCount = (n: number) => `${n} ${plural.select(n) === 'one' ? 'слой' : plural.select(n) === 'few' ? 'слоя' : 'слоёв'}`
+  const finish = (name: string, key: 'primer' | 'varnishIn' | 'varnishOut') => {
+    const value = h[key]
+    return value && [name, mat(value.materialId), coating === key ? holderLayerLabel(count, target) : layerCount(value.layers)].filter(Boolean).join(' · ')
+  }
+  const materials = [
+    finish('Грунтовка', 'primer'),
+    finish('Лак внутри', 'varnishIn'),
+    h.painting?.done && ['Покраска', h.painting.description, h.painting.paintIds.map(mat).filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+    finish('Лак снаружи', 'varnishOut'),
+    h.hardware && ['Фурнитура', mat(h.hardware.materialId), `${h.hardware.count} шт.`].filter(Boolean).join(' · '),
+    h.dampers && ['Демпферы', mat(h.dampers.materialId), `${h.dampers.count} шт.`].filter(Boolean).join(' · '),
+  ].filter((label): label is string => typeof label === 'string')
+
+  async function remove() {
+    const withCandle = candle ? ` Вместе с ним удалится свеча ${candle.id} и её отзывы.` : ''
+    if (!(await confirmAction(`Удалить изделие ${id}?${withCandle} Материалы на склад не вернутся.`))) return
+    dispatch(actions.deleteItem({ kind: 'holder', id, date: new Date().toISOString() }))
+    notify('Изделие удалено')
+    nav(back)
+  }
 
   return (
-    <>
-      <PageHeader title={holderTitle(d, h)} back="/holders">
-        <HolderControls items={[h]} />
-        <Button asChild size="sm" variant="outline">
-          <RouterLink to={`/holders/${id}/edit`}>
-            <LuPencil /> Редактировать
-          </RouterLink>
-        </Button>
-        {canDelete && <Button
-          size="sm"
-          variant="ghost"
-          colorPalette="red"
-          onClick={async () => {
-            const withCandle = candle ? ` Вместе с ним удалится свеча ${candle.id} и её отзывы.` : ''
-            if (!(await confirmAction(`Удалить изделие ${id}?${withCandle} Материалы на склад не вернутся.`))) return
-            dispatch(actions.deleteItem({ kind: 'holder', id, date: new Date().toISOString() }))
-            notify('Изделие удалено')
-            nav('/holders')
-          }}
-        >
-          <LuTrash2 /> Удалить
-        </Button>}
-      </PageHeader>
-
-      <Section title={moldPurposeLabel[h.purpose].replace(/^./, (c) => c.toUpperCase())}>
-        <Row label="Этап">
-          <Text color={h.stage === 'defect' ? 'red.400' : 'emerald.300'}>{holderStageLabel[h.stage]}</Text>
-        </Row>
-        <DryingProgress item={h} now={now} />
-        <Row label="Форма">{mold ? <Link to={`/molds/${mold.id}`}>{mold.name}</Link> : '—'}</Row>
-        {h.mixId ? (
-          <Row label="Замес">
-            {mix ? <Link to={`/mixes/${mix.id}`} state={{ back: `/holders/${id}` }}>{mix.id} · {fmtDate(mix.date)}</Link> : h.mixId}
-          </Row>
-        ) : added && <Row label="Дата добавления">{fmtDateTime(added)}</Row>}
-        {h.dryStart && (!h.premade || h.history.some((e) => e.stage === 'drying')) && (
-          <Row label="Распалубка">{fmtDate(h.dryStart)}</Row>
-        )}
-        {h.dryEnd && <Row label="Конец сушки гипса">{fmtDateTime(h.dryEnd)}</Row>}
-        {recipe?.dye.color && <Row label="Цвет">{recipe.dye.color}</Row>}
-        {h.primer && (
-          <Row label="Грунтовка">
-            {mat(h.primer.materialId)} · слоёв: {h.primer.layers}
-          </Row>
-        )}
-        {h.comment && <Row label="Комментарий">{h.comment}</Row>}
-        {h.varnishIn && (
-          <Row label="Лак внутри">
-            {mat(h.varnishIn.materialId)} · слоёв: {h.varnishIn.layers}
-          </Row>
-        )}
-        {h.painting && (
-          <Row label="Покраска">
-            {h.painting.done
-              ? `${h.painting.description || 'да'}${h.painting.paintIds.length ? ` · ${h.painting.paintIds.map(mat).join(', ')}` : ''}`
-              : 'нет'}
-          </Row>
-        )}
-        {h.varnishOut && (
-          <Row label="Лак снаружи">
-            {mat(h.varnishOut.materialId)} · слоёв: {h.varnishOut.layers}
-          </Row>
-        )}
-        {h.hardware && (
-          <Row label="Фурнитура">
-            {mat(h.hardware.materialId)} · {h.hardware.count} шт
-          </Row>
-        )}
-        {h.dampers && (
-          <Row label="Демпферы">
-            {mat(h.dampers.materialId)} · {h.dampers.count} шт
-          </Row>
-        )}
-        {h.defect && (
-          <Row label="Брак">
-            <Text color="red.400">
-              {defectReasonLabel[h.defect.reason]} на этапе «{holderStageLabel[h.defect.stage as never] ?? h.defect.stage}»
-              {h.defect.comment && ` — ${h.defect.comment}`}
-            </Text>
-          </Row>
-        )}
-        {h.usedAt && <Row label="Дата использования">{fmtDateTime(h.usedAt)}</Row>}
-        {h.useKind === 'gift' && <Row label="Подарок">{d.people[h.personId ?? '']?.name ?? h.personId ?? '—'}</Row>}
-        {(h.purpose === 'holder' || candle) && h.useKind !== 'gift' && (
-          <Row label="Свеча">
-            {candle ? (
-              <HStack>
-                <IdBadge id={candle.id} to={`/candles/${candle.id}`} state={{ back: `/holders/${id}` }} />
-                <Text>
-                  {candle.name} · {candleStageLabel[candle.stage]}
-                </Text>
-              </HStack>
-            ) : (
-              '—'
+    <HolderControls items={[h]} appearance="inkwell" renderDetail={({ headerActions, stageActions, layers }) => (
+      <article className="holder-detail">
+        <header className="holder-detail__header">
+          <div className="holder-detail__heading">
+            <Link className="holder-detail__back holder-detail__icon" to={back} aria-label="Назад к подсвечникам"><img src={backIcon} alt="" /></Link>
+            <div>
+              <h1>{mold?.name ?? id}</h1>
+              <p>{moldPurposeLabel[h.purpose]} · {id}</p>
+            </div>
+          </div>
+          <div className="holder-detail__header-actions">
+            {h.stage !== 'defect' && (
+              <InkwellButton tone="secondary" className="inkwell-button--compact" asChild>
+                <Link to={`/holders/${id}/edit`}>Редактировать</Link>
+              </InkwellButton>
             )}
-          </Row>
-        )}
-      </Section>
-
-      {recipe && (
-        <Section title="Рецепт гипса">
-          <MixRecipe mix={recipe} />
-        </Section>
-      )}
-
-      <Section title="История этапов">
-        <Stack>
-          <History entries={h.history} labels={holderStageLabel} />
-        </Stack>
-      </Section>
-    </>
+            {headerActions}
+            {canDelete && <InkwellButton tone="danger" className="inkwell-button--compact" onClick={remove}>Удалить</InkwellButton>}
+          </div>
+        </header>
+        <div className="holder-detail__columns">
+          <div className="holder-detail__main" role="region" aria-label="Данные подсвечника" tabIndex={0}>
+            <section className="holder-detail__panel holder-detail__stage">
+              <h2>Текущий этап</h2>
+              <p className="holder-detail__stage-name">{stage}{coating && ` · ${holderLayerLabel(count, target)}`}</p>
+              {(currentMaterial || layers) && (
+                <div className="holder-detail__coating">
+                  {currentMaterial && <p className="holder-detail__meta">{currentMaterial}</p>}
+                  {layers}
+                </div>
+              )}
+              {drying && time && <InkwellProgress label={stage} value={drying.progress} caption={time.caption} detail={time.detail} />}
+              {stageActions && <div className="holder-detail__stage-actions">{stageActions}</div>}
+            </section>
+            <section className="holder-detail__panel">
+              <h2>Изделие</h2>
+              <dl className="holder-detail__facts">
+                <Fact label="Форма">{mold ? <Link to={`/molds/${mold.id}`}>{mold.name}</Link> : '—'}</Fact>
+                {h.mixId ? (
+                  <Fact label="Замес">
+                    {mix ? <><Link className="holder-detail__gold" to={`/mixes/${mix.id}`} state={{ back: `/holders/${id}` }}>{mix.id}</Link><span className="holder-detail__meta holder-detail__fact-date">{fmtDate(mix.date)}</span></> : h.mixId}
+                  </Fact>
+                ) : added && <Fact label="Дата добавления">{fmtDateTime(added)}</Fact>}
+                {color && <Fact label="Цвет"><span className="holder-detail__swatch" style={{ '--swatch': holderSwatch(color) } as CSSProperties} />{color}</Fact>}
+                {h.dryStart && (!h.premade || h.history.some(e => e.stage === 'drying')) && <Fact label="Распалубка">{fmtDate(h.dryStart)}</Fact>}
+                {h.dryEnd && <Fact label="Конец сушки гипса">{fmtDateTime(h.dryEnd)}</Fact>}
+                {h.usedAt && <Fact label="Дата использования">{fmtDateTime(h.usedAt)}</Fact>}
+                {h.useKind === 'gift' && <Fact label="Подарок">{d.people[h.personId ?? '']?.name ?? h.personId ?? '—'}</Fact>}
+              </dl>
+              {recipe && <details className="holder-detail__recipe">
+                <summary>Рецепт гипса <img src={chevron} alt="" /></summary>
+                <div><MixRecipe mix={recipe} variant="inkwell" /></div>
+              </details>}
+            </section>
+            {!!materials.length && <section className="holder-detail__panel">
+              <h2>Материалы</h2>
+              <ul className="holder-detail__materials">{materials.map(label => <li key={label}>{label}</li>)}</ul>
+            </section>}
+            {(h.comment || h.stage !== 'cast') && <Comment value={h.comment} save={comment => {
+              dispatch(actions.editHolder({ id, details: { comment: comment || undefined } }))
+              notify('Комментарий сохранён')
+            }} />}
+            {h.defect && <section className="holder-detail__panel">
+              <h2>Причина брака</h2>
+              <p>{defectReasonLabel[h.defect.reason]} · {holderStageLabel[h.defect.stage as HolderStage] ?? h.defect.stage}</p>
+              {h.defect.comment && <p className="holder-detail__comment">{h.defect.comment}</p>}
+            </section>}
+            {candle && <section className="holder-detail__panel">
+              <h2>Связанная свеча</h2>
+              <p><Link className="holder-detail__gold" to={`/candles/${candle.id}`} state={{ back: `/holders/${id}` }}>{candle.id}</Link> · {candle.name} · {candleStageLabel[candle.stage]}</p>
+            </section>}
+          </div>
+          <HolderDetailHistory holder={h} />
+        </div>
+      </article>
+    )} />
   )
 }
