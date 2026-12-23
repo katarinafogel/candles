@@ -51,6 +51,8 @@
 .inkwell-holders__search-button svg { width: 22px; height: 22px; }
 .inkwell .inkwell-button.inkwell-holders__reset { min-width: 96px; }
 .inkwell-holders__select-all {
+  margin-inline-start: auto;
+  justify-self: end;
   font: 600 16px/1.15 var(--inkwell-display);
 }
 .inkwell-holders__select-all .inkwell-check { gap: 16px; }
@@ -137,18 +139,7 @@
   }
 }
 
-@container (min-width: 72rem) {
-  .inkwell-holders__toolbar { grid-template-columns: minmax(0, max-content) auto minmax(max-content, 1fr); }
-}
-
 @media (min-width: 84rem) {
-  .inkwell-holders__select-all .inkwell-check {
-    padding-inline-start: 53px;
-    transition: padding-inline-start var(--holder-search-transition);
-  }
-  .inkwell-holders__toolbar:has(.inkwell-holders__search[data-open]) .inkwell-holders__select-all .inkwell-check {
-    padding-inline-start: 0;
-  }
   .inkwell-holders__spacer { height: 100px; }
 }
 
@@ -184,9 +175,6 @@
   display: grid;
   place-items: center;
   min-height: 230px;
-}
-.inkwell-holders[data-empty-state="no-results"] .inkwell-holders__toolbar {
-  grid-template-columns: minmax(0, max-content) auto;
 }
 .inkwell-holders[data-empty-state="no-results"] .inkwell-holders__search[data-open] { width: 190px; }
 .inkwell-holders[data-empty-state] .inkwell-check:has(:disabled) { cursor: default; }
