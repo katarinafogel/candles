@@ -36,7 +36,7 @@
   border-radius: var(--inkwell-control-radius);
 }
 .holder-detail__back { min-width: 24px; min-height: 39px; }
-.holder-detail__icon:disabled { cursor: default; }
+.holder-detail__icon:disabled { cursor: default; opacity: .55; }
 .holder-detail__icon:not(:disabled):hover { background: var(--inkwell-raised); }
 .holder-detail :is(.holder-detail__icon, .holder-detail__recipe-toggle, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--inkwell-gold);

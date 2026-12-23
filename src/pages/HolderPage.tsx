@@ -45,10 +45,13 @@ function Comment({ value, save }: { value?: string; save: (value: string) => voi
   const id = useId()
   const field = useRef<HTMLTextAreaElement>(null)
   const edit = useRef<HTMLButtonElement>(null)
-  const stop = () => { edit.current?.focus({ preventScroll: true }); setEditing(false) }
+  const stop = () => {
+    setEditing(false)
+    requestAnimationFrame(() => edit.current?.focus({ preventScroll: true }))
+  }
 
   function start() {
-    if (editing) { field.current?.focus(); return }
+    if (editing) return
     setDraft(value ?? '')
     setEditing(true)
     requestAnimationFrame(() => field.current?.focus({
@@ -61,7 +64,7 @@ function Comment({ value, save }: { value?: string; save: (value: string) => voi
       <div className="holder-detail__panel-head">
         <h2>Комментарий</h2>
         <button type="button" ref={edit} className="holder-detail__icon" aria-label="Редактировать комментарий"
-          aria-expanded={editing} aria-controls={id} onClick={start}>
+          aria-expanded={editing} aria-controls={id} disabled={editing} onClick={start}>
           <img src={pen} alt="" />
         </button>
       </div>
