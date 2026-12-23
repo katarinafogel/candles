@@ -131,12 +131,7 @@ function EditHolderForm({ holder: h }: { holder: Holder }) {
   return (
     <form className="holder-edit" onSubmit={e => { e.preventDefault(); save() }}>
       <header className="holder-edit__header">
-        <div>
-          <button type="button" className="holder-edit__back" onClick={leave} aria-label="Назад к подсвечнику">
-            ‹  {mold?.name ?? 'Подсвечник'} · {h.id}
-          </button>
-          <h1>Редактирование подсвечника</h1>
-        </div>
+        <h1>Редактирование подсвечника</h1>
         <div className="holder-edit__actions">
           <InkwellButton tone="secondary" className="inkwell-button--compact" onClick={leave}>Отмена</InkwellButton>
           <InkwellButton tone="primary" className="inkwell-button--compact" type="submit">Сохранить</InkwellButton>
